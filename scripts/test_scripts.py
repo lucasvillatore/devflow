@@ -57,7 +57,16 @@ with tempfile.TemporaryDirectory() as home:
     assert r.returncode == 0 and data_block(open(os.path.join(home, "en.html")).read())["title"] == "devflow overview"
     assert run("overview.py", "--out", home=home).returncode == 2
 
-    # catalog: lists every Area and skill, marks off Areas, skips maintenance backlog entries
+    # catalog: lists every Area and skill, marks off Areas; planned = open issues through gh, priority first, left out when gh fails
+    fakebin = os.path.join(home, "bin")
+    os.makedirs(fakebin)
+    gh = os.path.join(fakebin, "gh")
+    issues = [{"number": 3, "title": "Later thing", "labels": []}, {"number": 7, "title": "Next thing", "labels": [{"name": "priority"}]}]
+    with open(gh, "w") as handle:
+        handle.write("#!/bin/sh\n" f"cat <<'JSON'\n{json.dumps(issues)}\nJSON\n")
+    os.chmod(gh, 0o755)
+    env_path = os.environ["PATH"]
+    os.environ["PATH"] = fakebin + os.pathsep + env_path
     r = run("catalog.py", home=home)
     assert r.returncode == 0, r.stderr
     for name, area in areas.items():
@@ -65,7 +74,12 @@ with tempfile.TemporaryDirectory() as home:
         for skill in area.get("skills", []):
             assert f"/devflow:{skill}" in r.stdout, skill
     assert "## experimental (off)" in r.stdout
-    assert "(maintenance" not in r.stdout
+    assert r.stdout.index("- #7 Next thing (priority)") < r.stdout.index("- #3 Later thing"), r.stdout
+    with open(gh, "w") as handle:
+        handle.write("#!/bin/sh\nexit 1\n")
+    r = run("catalog.py", home=home)
+    os.environ["PATH"] = env_path
+    assert r.returncode == 0 and "## planned" not in r.stdout and "## base" in r.stdout, r.stdout
 
     # tools: check reports shape and install instructions; project tools are never installed
     r = run("tools.py", "check", "stryker", home=home)

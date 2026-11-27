@@ -41,7 +41,7 @@ The knowledge base of a company or team, in a configurable folder: glossary, con
 _Avoid_: KB folder, docs
 
 **Personal layer**:
-The user's own git repo (e.g. `ai-setup`) with preferences (`AGENTS.md`), personal hooks and devflow choices. Travels between the user's machines. Deferred: see `docs/backlog.md`.
+The user's own git repo (e.g. `ai-setup`) with preferences (`AGENTS.md`), personal hooks and devflow choices. Travels between the user's machines. Deferred: see the repository issues.
 _Avoid_: dotfiles, profile
 
 **Guardrail**:

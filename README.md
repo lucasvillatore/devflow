@@ -51,7 +51,7 @@ The move from one to the other is gradual and happens per journey: a fully docum
 
 Influences: *Living Documentation* (Cyrille Martraire), Domain-Driven Design's knowledge crunching and ubiquitous language (Eric Evans), and Specification by Example (Gojko Adzic).
 
-Status: early, used by a small team. Next on the list ([docs/backlog.md](docs/backlog.md)): journeys with a completeness status, so a partial journey says so; reconciling knowledge when a new exploration meets an existing note; and an agent that explores journeys on its own and proposes new knowledge.
+Status: early, used by a small team. Next on the list ([issues labelled `priority`](https://github.com/lucasvillatore/devflow/issues?q=is%3Aopen+label%3Apriority)): journeys with a completeness status, so a partial journey says so; reconciling knowledge when a new exploration meets an existing note; and an agent that explores journeys on its own and proposes new knowledge.
 
 ## Layers
 
@@ -64,7 +64,7 @@ Status: early, used by a small team. Next on the list ([docs/backlog.md](docs/ba
 
 Work happens in a workspace, `<vault>/issues/<ISSUE-KEY or name>/` (git-ignored), so it can be browsed in Obsidian.
 
-See [CONTEXT.md](CONTEXT.md) for the vocabulary, [docs/adr](docs/adr) for the structural decisions and [docs/backlog.md](docs/backlog.md) for what is deferred.
+See [CONTEXT.md](CONTEXT.md) for the vocabulary, [docs/adr](docs/adr) for the structural decisions and the [issues](https://github.com/lucasvillatore/devflow/issues) for what is planned (`priority` marks what comes next).
 
 ## Areas and Components
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print the devflow catalog: what devflow is, every Area with its skills and agents, which Areas are on, and what is planned.
+"""Print the devflow catalog: what devflow is, every Area with its skills and agents, which Areas are on, and what is planned (open issues of the repository, through `gh`; left out when `gh` is missing or fails).
 
 Usage: python3 catalog.py
 Standard library only.
@@ -7,6 +7,7 @@ Standard library only.
 import json
 import os
 import re
+import subprocess
 
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(os.path.expanduser("~"), ".config", "devflow", "config.json")
@@ -23,6 +24,26 @@ def frontmatter(path):
         return {}
     block = text[4:text.find("\n---", 4)]
     return dict(re.findall(r"^([\w-]+):\s*(.*)$", block, re.M))
+
+
+def planned(repository):
+    """Open issues of the devflow repository, priority first, or None when gh is missing or fails."""
+    slug = re.sub(r"^https://github\.com/|\.git$", "", repository or "")
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", slug):
+        return None
+    try:
+        result = subprocess.run(["gh", "issue", "list", "--repo", slug, "--state", "open", "--limit", "200", "--json", "number,title,labels"],
+                                capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
+        return None
+    try:
+        issues = json.loads(result.stdout)
+    except ValueError:
+        return None
+    rows = [(any(label["name"] == "priority" for label in issue.get("labels", [])), issue["number"], issue["title"]) for issue in issues]
+    return sorted(rows, key=lambda row: (not row[0], row[1]))
 
 
 def main():
@@ -50,13 +71,11 @@ def main():
         for name in sorted(os.listdir(agents_dir)):
             meta = frontmatter(os.path.join(agents_dir, name))
             print(f"- devflow:{meta.get('name', name[:-3])}: {meta.get('description', '')}")
-    backlog = os.path.join(PLUGIN, "docs", "backlog.md")
-    if os.path.exists(backlog):
-        print("\n## planned (backlog, not available yet)")
-        for title in re.findall(r"^## (.+)$", read(backlog), re.M):
-            if "(maintenance" in title:
-                continue
-            print(f"- {title}")
+    rows = planned(plugin.get("repository"))
+    if rows is not None:
+        print("\n## planned (open issues on the repository, not available yet)")
+        for priority, number, title in rows:
+            print(f"- #{number} {title}" + (" (priority)" if priority else ""))
     print(f"\nRepository (for issues and suggestions): {plugin.get('repository', 'unknown')}")
 
 

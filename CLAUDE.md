@@ -5,10 +5,10 @@ This repository is the devflow plugin itself. Changes here change how every sess
 ## Before proposing anything
 
 1. Run `python3 scripts/catalog.py`: what exists, per Area, and what is planned.
-2. Read `docs/backlog.md`: the idea may already be designed there, with decisions taken.
+2. Read the open issues of the repository (`gh issue list --state open`; the `priority` label marks what comes next): the idea may already be designed in one, with decisions taken.
 3. Read `CONTEXT.md` (the vocabulary) and `docs/adr/` (decisions not to re-litigate).
 
-Then classify the request: it **exists** (point to it), it **extends** something (which skill, reference or script changes), it is a **new Component** (which Area; new ones start in `experimental`), or it is **in the backlog** (start from that design).
+Then classify the request: it **exists** (point to it), it **extends** something (which skill, reference or script changes), it is a **new Component** (which Area; new ones start in `experimental`), or it is **in an issue** (start from that design).
 
 ## Designing a change
 
@@ -16,7 +16,7 @@ Then classify the request: it **exists** (point to it), it **extends** something
 - Offer two or three ways when there is a real choice, each checked against the principles below.
 - Keep `CONTEXT.md` a glossary only: when a term is settled, add or fix it right away; when the user uses a term in two senses, point it out. No implementation details there.
 - Write an ADR in `docs/adr/` (next number, a title and one paragraph) only when the decision is hard to reverse, would surprise a future reader, **and** came from a real trade-off.
-- When the design is settled and the user confirms, build it; anything deferred goes to `docs/backlog.md` with the decisions already taken.
+- When the design is settled and the user confirms, build it; anything deferred becomes an issue on the repository, with the decisions already taken (title, labels and body shown and confirmed before `gh issue create`; the repository is public, so no company data). Labels: `priority` for what comes next, `area:<Area>` for the Area.
 
 ## Principles
 

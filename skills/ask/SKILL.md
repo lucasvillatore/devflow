@@ -12,7 +12,7 @@ argument-hint: "[question]"
 
 3. **With a question:** answer with the best fit:
    - **It exists:** name the skill (`/devflow:<skill>`), one sentence on why it fits, and what to pass to it. If its Area is off, say so and that `/devflow:setup` turns it on. If two skills fit, say which comes first.
-   - **It is planned:** say it is in the backlog and not available yet, and the closest thing that exists today, if any.
+   - **It is planned:** say it is planned (an open issue on the devflow repository, in the catalog output) and not available yet, and the closest thing that exists today, if any.
    - **It does not exist:** say so plainly, then ask whether the user wants to suggest it as an issue on the devflow repository (in the catalog output).
 
 4. **If the user wants the issue:** write a draft in English, in a code block, and stop:
