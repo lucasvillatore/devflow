@@ -13,6 +13,7 @@ O revisor confere cada item e aponta o arquivo, a linha e a correção sugerida.
 
 - [ ] Cada informação tem um único dono. Nada repete o que já está em outro documento: aponte com link.
 - [ ] Nenhum comportamento sem decisão de negócio aparece como regra. Ele está em "A confirmar".
+- [ ] A regra é uma decisão de negócio, não o conserto de um bug nem a definição de um termo. Se alguém do negócio diria "claro, é isso que X significa", não é regra: vai para o termo, para outra regra mais geral ou para a Issue.
 - [ ] Nada contradiz outro documento da base.
 - [ ] Os exemplos são concretos, com valores, e mostram cenários diferentes.
 

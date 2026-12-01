@@ -4,6 +4,13 @@
 
 Uma política do negócio e a consequência prática dela. Trata de um assunto só.
 
+Não é regra:
+- o comportamento esperado de uma correção ou o critério de aceite de uma Issue: fica na Issue;
+- o que decorre da definição de um termo ("reprovar não muda o publicado" é o que reprovar significa): vai para o termo;
+- a consequência de uma regra mais geral: entra como exemplo dessa regra.
+
+Teste: se alguém do negócio diria "claro, é isso que X significa", não é regra.
+
 ## Onde fica
 
 Solta na raiz do contexto que ela restringe: `Contextos de negócio/<Contexto>/<Nome da regra>.md`. Nunca dentro de uma jornada. Listada na seção "Regras" do `index.md` do contexto.

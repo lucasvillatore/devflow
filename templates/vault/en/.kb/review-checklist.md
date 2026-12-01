@@ -13,6 +13,7 @@ The reviewer checks each item and reports the file, the line and the suggested f
 
 - [ ] Each fact has a single owner. Nothing repeats another document: link to it.
 - [ ] No behavior without a business decision appears as a rule. It is under "To be confirmed".
+- [ ] The rule is a business decision, not a bug fix nor a term's definition. If someone from the business would say "of course, that is what X means", it is not a rule: it goes to the term, to a broader rule or to the Issue.
 - [ ] Nothing contradicts another document of the base.
 - [ ] Examples are concrete, with values, and show different scenarios.
 

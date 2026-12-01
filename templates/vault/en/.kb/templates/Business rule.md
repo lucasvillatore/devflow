@@ -4,6 +4,13 @@
 
 A business policy and its practical consequence. It covers a single subject.
 
+Not a rule:
+- the expected behavior of a fix or an Issue's acceptance criteria: it stays in the Issue;
+- what follows from a term's definition ("rejecting does not change the published product" is what rejecting means): it goes to the term;
+- the consequence of a broader rule: it becomes an example of that rule.
+
+Test: if someone from the business would say "of course, that is what X means", it is not a rule.
+
 ## Where it lives
 
 Standalone at the root of the context it constrains: `Business contexts/<Context>/<Rule name>.md`. Never inside a journey. Listed in the "Rules" section of the context's `index.md`.
