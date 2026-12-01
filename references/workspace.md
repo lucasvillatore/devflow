@@ -5,6 +5,12 @@ Where devflow skills exchange files: `<vault>/issues/<id>/` (Vault path in `~/.c
 - an **Issue key** from the tracker (`[A-Z][A-Z0-9]+-\d+`, e.g. `CAT-5924`): the workspace of that Issue;
 - a **name** for work without an Issue: lowercase words with hyphens (e.g. `vendor-service-update`, `slow-job`). A name never looks like a key.
 
+## Terms
+
+- **Contract**: a workspace file that one Component writes and another reads (`index.md`, a Task file, an Analysis). Components depend on Contracts, never on each other.
+- **Planning**: the first Task of a workspace (`1-planning.md`, named in the configured language): the interview's decisions, what is left to record in the Vault, and a checklist linking every Task.
+- **Analysis**, **Investigation**, **Diagnosis**: three views of a problem, each from its own Component. The Analysis reads the code and is neutral about the problem; the Investigation gathers facts by running things (reproduction, logs, data); the Diagnosis judges, crossing the problem with both, into a root cause (confirmed or probable) and a recommendation.
+
 ## Finding it
 
 1. From the argument: a key, a browse link (take the key) or a name.

@@ -64,7 +64,13 @@ Status: early, used by a small team. Next on the list ([issues labelled `priorit
 
 Work happens in a workspace, `<vault>/issues/<ISSUE-KEY or name>/` (git-ignored), so it can be browsed in Obsidian.
 
-See [CONTEXT.md](CONTEXT.md) for the vocabulary, [docs/adr](docs/adr) for the structural decisions and the [issues](https://github.com/lucasvillatore/devflow/issues) for what is planned (`priority` marks what comes next).
+A **Component** is any self-contained part of devflow (a skill, an agent, a script); an **Area** groups the Components of one phase or concern and is turned on or off in the setup. The [issues](https://github.com/lucasvillatore/devflow/issues) hold what is planned (`priority` marks what comes next).
+
+## Design decisions
+
+- **Plugin, Vault, machine.** devflow is generic and public-safe; everything specific to a company (AWS accounts, pipeline names, repository profiles, code conventions) lives in a Vault whose path is configured in the setup, and the setup reads it and wires the machine. A single repository with everything was rejected: the plugin must be usable by anyone, outside one company. Credentials go into neither: they stay in the machine's secret store (`pass`).
+- **One plugin, Areas toggled by config.** A marketplace with one plugin per Area would give native on/off, but the Areas are re-cut often as the workflow changes, and one place to evolve matters more. Components never call each other; they exchange files in the workspace, so turning one off degrades the flow instead of breaking it.
+- **The workspace lives in the Vault, git-ignored.** A folder inside the repository (`<repo>/.scratch/<KEY>/`) breaks for Issues that touch several repositories and is invisible to agents in worktrees; a separate folder is hard to find. Inside the Vault, Issues are browsed in Obsidian next to the knowledge they produce, agents read them by absolute path, and ignoring them in git keeps drafts out of the shared knowledge.
 
 ## Areas and Components
 

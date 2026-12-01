@@ -24,7 +24,7 @@ Adapted from Matt Pocock's `improve-codebase-architecture` and `codebase-design`
 - Look for: understanding one concept means bouncing between many small modules; **shallow** modules whose interface is nearly as complex as the implementation; pure functions extracted for testability while the bugs hide in how they are called (no locality); coupled modules leaking across seams; infrastructure that knows the use case; business rules in the wrong layer; parts untested or hard to test through their interface.
 - **Deletion test** for anything that looks shallow: would deleting it concentrate complexity (a real signal) or just move it?
 - Weight the **hot spots**: files that change often (`git log --oneline -- <path>`); deepening pays off where future changes land.
-- Do not re-suggest what an ADR in the repository settles, unless the friction is real enough to reopen it (say so).
+- Do not re-suggest what the repository's recorded decisions settle (ADRs, architecture docs, when it has them), unless the friction is real enough to reopen it (say so).
 - **Worth it when**: a module is hard to change or test, or the same area keeps showing up in commits and bugs.
 
 ## Testability (planned)
