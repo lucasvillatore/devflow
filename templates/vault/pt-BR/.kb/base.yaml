@@ -26,12 +26,17 @@ status:
 required_fields: [type, title, description, status, timestamp]
 
 # Seções obrigatórias de cada tipo, na ordem. "draft_sections" é o mínimo enquanto o status é rascunho.
+# Pasta de cada tipo (folder: journeys, contexts ou glossary). O kb_verify acusa um documento fora dela.
+# Termo fica em qualquer pasta de glossário (na raiz ou dentro de um contexto); Regra de negócio fica
+# num contexto, fora das pastas de glossário.
 types:
   Jornada:
+    folder: journeys
     sections: [Objetivo, Passos]
     draft_sections: [Objetivo]
     template: templates/Jornada.md
   Regra de negócio:
+    folder: contexts
     sections: [Regra, Exemplo]
     template: templates/Regra de negócio.md
   Parte do processo:
@@ -40,10 +45,19 @@ types:
     sections: [O que é, Campos mínimos, O que ela faz, Resultado, Impacto, Exemplo]
     template: templates/Parte do processo.md
   Termo:
+    folder: glossary
     sections: [Definição, Exemplo]
     template: templates/Termo.md
   Guia:
     sections: []
+
+# Índices gerados pelo kb_index.py. No index.md de cada contexto, a seção "rules" lista as regras da
+# pasta e a seção "journeys" lista as jornadas que apontam para elas. O resto do índice é escrito à mão.
+index:
+  item: "- [{title}]({link}): {description}"
+  sections:
+    rules: Regras
+    journeys: Jornadas
 
 names:
   rule: "Nome de negócio, primeira letra maiúscula, com espaços e acentos. Sem hífen, sem nome de sistema."

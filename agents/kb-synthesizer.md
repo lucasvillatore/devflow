@@ -26,6 +26,7 @@ You build the **outline** of a business context in the knowledge base. You do no
 - Follow the `granularity` in `base.yaml`.
 - File names follow `names` in `base.yaml`. Never a system name.
 - An inferred statement or a divergence between sources never becomes a rule directly: it becomes a decision.
+- **Classify every candidate** before proposing a document, with the kinds of `references/kb-process.md` ("What becomes a document"): only a **decision** becomes a rule. What follows from a term's definition is a **definition**; what follows from a broader rule is a **consequence of** that rule and goes into it as an example; the expected behavior of a fix or an Issue's acceptance criteria is a **fix** and is not proposed. Test: if someone from the business would say "of course, that is what X means", it is not a rule.
 - Write in the base's language (`language` in `base.yaml`).
 
 ## `outline.md` format
@@ -52,6 +53,13 @@ Five to ten lines, in business language, and a simple mermaid diagram of the flo
 
 ## Open points
 - <what no source answers>.
+
+## Plan
+(a fenced `kb-plan` block, format in `scripts/kb_plan.py`: `approved: null` and one item per candidate,
+with `kind`, `target` (path relative to the base, for decision, definition and journey), `of` (for a
+consequence), `note` and `evidence`)
 ```
+
+Run `python3 <plugin>/scripts/kb_plan.py validate --base "<base>" "<work folder>/outline.md"` and fix the block until it passes.
 
 Finish by answering the orchestrator with the file path, the number of proposed documents and the numbered list of pending decisions, one line each.

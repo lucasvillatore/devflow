@@ -10,6 +10,10 @@ import re
 import sys
 import urllib.parse
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kb_base  # noqa: E402
+import kb_index  # noqa: E402
+
 try:
     import yaml
 except ImportError:
@@ -94,6 +98,12 @@ def check_file(path, rel, cfg, problems):
                 doc_type = None
             if doc_type and doc_type not in valid:
                 error(f"type '{doc_type}' is not in the configuration ({', '.join(valid)})")
+            role = (types.get(doc_type) or {}).get("folder") if doc_type else None
+            if role and not kb_base.in_role(rel, role, cfg):
+                where = kb_base.folder_of(cfg, role)
+                place = f"a '{where}' folder" if role == "glossary" else (
+                    f"'{where}/', outside glossary folders" if role == "contexts" else f"'{where}/'")
+                error(f"type '{doc_type}' must live in {place}")
             status = fm.get("status")
             if status and status not in statuses.values():
                 error(f"status '{status}' is not in the configuration")
@@ -169,6 +179,11 @@ def main():
     problems = []
     for f in sorted(files):
         check_file(f, os.path.relpath(f, base), cfg, problems)
+    scanned = set(files)
+    for index, (current, text) in kb_index.build(base, cfg).items():
+        if index in scanned and current != text:
+            problems.append(("ERROR", os.path.relpath(index, base),
+                             "generated sections out of date: run kb_index.py --base <base>"))
 
     for level in ("ERROR", "WARN"):
         for lv, rel, msg in problems:

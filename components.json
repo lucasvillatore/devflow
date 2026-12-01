@@ -50,7 +50,8 @@
         "diagnose",
         "investigate-issue",
         "refactor",
-        "refactor-plan"
+        "refactor-plan",
+        "kb-edit"
       ]
     }
   }

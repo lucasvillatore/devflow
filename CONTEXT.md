@@ -48,6 +48,10 @@ _Avoid_: dotfiles, profile
 A rule that steers the agent, created from feedback: a hook when the rule is mechanical, a rule file (`~/.claude/rules/`) when it needs judgement, a Vault convention when it belongs to the team.
 _Avoid_: lint rule, policy
 
+**kb plan**:
+A fenced `kb-plan` block (in a work folder's `outline.md` or `plan.md`, or in a retro) listing the candidates of a knowledge base change, each with its kind (decision, definition, journey, consequence, operational, fix), and the date the user approved it. Only an approved plan lets a base document be written (`kb_guard.py`).
+_Avoid_: outline (the outline is the synthesizer's whole proposal), changeset
+
 **Tracker status**:
 The status of an Issue in the issue tracker, mirrored in the Issue's `index.md`. Discovered from the tracker's transitions; the known list only grows.
 _Avoid_: Task status

@@ -32,15 +32,17 @@ Wait for all of them. Do not research in parallel yourself.
 ## Phase 3: outline
 
 1. Run the `kb-synthesizer` agent with the base path, the context and the work folder.
-2. Read `outline.md` and show the user: the proposed tree, the divergences and the pending decisions, each with its suggestion.
-3. **Stop.** Write no base document until the user answers the decisions and approves the outline. "Go ahead" approves every suggestion.
-4. Write the answers to `decisions.md`, dated, one decision per item. If the user changes the tree, update `outline.md`.
+2. Run `python3 <plugin>/scripts/kb_plan.py validate --base "<base>" "<work folder>/outline.md"`. With errors, send the synthesizer back with them.
+3. Read `outline.md` and show the user: the proposed tree with the **kind** of each candidate (decision, definition, consequence of, journey, operational, fix), the divergences and the pending decisions, each with its suggestion. Say which candidates will not become documents (consequence, operational, fix) and where they go.
+4. **Stop.** Write no base document until the user answers the decisions and approves the outline. "Go ahead" approves every suggestion.
+5. Write the answers to `decisions.md`, dated, one decision per item. If the user changes the tree or a kind, update `outline.md` (the text and the `kb-plan` block).
+6. Record the approval: `python3 <plugin>/scripts/kb_plan.py approve --base "<base>" "<work folder>/outline.md"`. Without it, the plugin's hook blocks writing the documents.
 
 ## Phase 4: writing
 
 1. Split the approved documents into groups of up to five, by type or by dependency (terms first, then process parts, then rules).
 2. Run one `kb-writer` agent per group, in parallel, with the base path, the work folder and the list of documents.
-3. Update the `index.md` files of the context, the glossary and the contexts folder yourself, in the format `* [Title](file.md) - description`. The context index starts with the introduction and a "where to start" section.
+3. Run `python3 <plugin>/scripts/kb_index.py --base "<base>"`: it builds the rules and journeys sections of the context indexes. Write by hand only the rest: the context index's introduction and "where to start", and the glossary and contexts folder indexes, in the format of `index.item` in `base.yaml`.
 
 ## Phase 5: verification and review
 
@@ -53,3 +55,4 @@ Wait for all of them. Do not research in parallel yourself.
 
 - Every format, naming or style correction from the user becomes a convention in `.kb/` (see `kb-process.md`).
 - When the user approves, tell them to run `/devflow:kb-close <context>`.
+- A change to one document later (a fix, a new example, one more rule) goes through `/devflow:kb-edit`, not this skill.

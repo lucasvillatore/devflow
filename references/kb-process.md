@@ -34,9 +34,35 @@ Each business context under construction has a work folder. Each phase delivers 
 <base>/.kb/work/<Context>/
 ├── sources.md            repositories and branches used
 ├── findings/<repo>.md    researcher output, one per repository
-├── outline.md            synthesizer output: proposed tree, divergences, pending decisions
+├── outline.md            synthesizer output: proposed tree, divergences, pending decisions, kb-plan block
+├── plan.md               kb-plan block of a change made without research (`kb-edit`, `kb-journey`)
 └── decisions.md          the user's decisions, dated
 ```
+
+## What becomes a document
+
+Every candidate gets a **kind** before anything is written, recorded in a `kb-plan` block (format in `scripts/kb_plan.py`):
+
+- **decision**: a business rule, in a context folder. Only decisions become rules.
+- **definition**: a term, in a glossary folder.
+- **journey**: a journey, in the journeys folder.
+- **consequence** of a broader rule: it goes into that rule (as an example or a sentence), not into a new document.
+- **operational**: a repository fact; repository profile or investigate notes, not the base.
+- **fix**: the expected behavior of a fix or an Issue's acceptance criteria; it stays in the Issue and the PR.
+
+Test for a decision: if someone from the business would say "of course, that is what X means", it is not a rule.
+
+## Scripts
+
+Deterministic work goes through the plugin's scripts (`<plugin>/scripts/`), never by hand:
+
+| Script | Does |
+| :-- | :-- |
+| `kb_verify.py` | mechanical checks: frontmatter, types, the folder of each type, sections, links, forbidden phrases, generated index sections up to date |
+| `kb_index.py` | builds the generated sections of the context indexes (rules of the folder, journeys that cite them) |
+| `kb_plan.py` | validates a kb-plan block, records the user's approval (`approve`), adds an item (`add`), answers whether a path is covered (`allows`) |
+| `kb_close.py` | draft -> active, timestamp, the entry in the context's `log.md`, archiving the work folder |
+| `kb_guard.py` | plugin hook: blocks writing a base document that no approved kb plan covers |
 
 Downloaded code stays outside the base, in the session's temporary directory.
 
@@ -44,7 +70,7 @@ Downloaded code stays outside the base, in the session's temporary directory.
 
 The process has mandatory stops. A stop only ends with an explicit answer from the user in the chat.
 
-1. **Research** → **Outline** → **stop: the user decides and approves the outline**.
+1. **Research** → **Outline** → **stop: the user decides and approves the outline**. The approval is recorded with `kb_plan.py approve <outline.md>`; only then can the documents be written (`kb_guard.py`).
 2. **Draft writing** → **Verification** → **Review** → **stop: the user reviews the documents**.
 3. **Closing**: only documents the user approved move from the draft status to the active status.
 
@@ -66,3 +92,6 @@ When the user corrects format, naming, style, structure or a diagram:
 - Present a code behavior as a business rule when nobody decided it. Use the base's `to_be_confirmed` marker from `base.yaml`.
 - Move a document to the active status without the user's approval.
 - Write the name of a system, service, queue, endpoint, table or class in the base.
+- Write a base document outside a kb skill, or before the user approved its kind in the chat. The hook blocks it; do not work around it with shell commands.
+- Turn an Issue's acceptance criteria or a fix's expected behavior into a rule (kind **fix**).
+- Edit the generated sections of an index by hand: run `kb_index.py`.

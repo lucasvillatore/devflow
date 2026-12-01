@@ -29,6 +29,14 @@ CASES = {
                 "---\ntype: Regra de negócio\ntitle: D\ndescription: d\nstatus: ativo\ntimestamp: 2026-01-15\n---\n"
                 "# Regra\nO prazo é sempre de pelo menos 1 dia.\n# Exemplo\nUm caso.\n",
             "issues/ABC-1/0-issue.md": "sem frontmatter\n",
+            "Contextos de negócio/X/Jornada perdida.md":
+                "---\ntype: Jornada\ntitle: J\ndescription: d\nstatus: rascunho\ntimestamp: 2026-01-15\n---\n# Objetivo\nx\n",
+            "Contextos de negócio/X/Glossário/Regra no glossário.md":
+                "---\ntype: Regra de negócio\ntitle: R\ndescription: d\nstatus: rascunho\ntimestamp: 2026-01-15\n---\n# Regra\nx\n# Exemplo\ny\n",
+            "Contextos de negócio/X/Glossário/Termo certo.md":
+                "---\ntype: Termo\ntitle: T\ndescription: d\nstatus: rascunho\ntimestamp: 2026-01-15\n---\n# Definição\nx\n# Exemplo\ny\n",
+            "Glossário/Termo na raiz.md":
+                "---\ntype: Termo\ntitle: T2\ndescription: d\nstatus: rascunho\ntimestamp: 2026-01-15\n---\n# Definição\nx\n# Exemplo\ny\n",
         },
         "expected": [
             "type 'Regrinha' is not in the configuration",
@@ -42,14 +50,17 @@ CASES = {
             "system term 'worker'",
             "system term 'payload'",
             "anchor link '#regra'",
+            "Jornada perdida.md: type 'Jornada' must live in 'Jornadas/'",
+            "Regra no glossário.md: type 'Regra de negócio' must live in 'Contextos de negócio/', outside glossary folders",
+            "Contextos de negócio/X/index.md: generated sections out of date",
         ],
-        "clean": ["Certo.md", "issues/"],
+        "clean": ["Certo.md", "issues/", "Termo certo.md", "Termo na raiz.md"],
     },
     "en": {
         "files": {
             "Business contexts/X/No example.md":
                 "---\ntype: Business rule\ntitle: C\ndescription: d\nstatus: active\ntimestamp: 2026-01-15\n---\n# Rule\nx\n",
-            "Business contexts/X/Draft journey.md":
+            "Journeys/Draft journey.md":
                 "---\ntype: Journey\ntitle: J\ndescription: d\nstatus: draft\ntimestamp: 2026-01-15\n---\n# Goal\nx\n",
             "Business contexts/X/Bad.md":
                 "---\ntype: Business rule\ntitle: B\ndescription: d\nstatus: rascunho\ntimestamp: 2026-01-15\n---\n"
@@ -58,6 +69,8 @@ CASES = {
             "Business contexts/Y/Not a map.md": "---\njust a line\n---\n# Rule\nx\n",
             "Business contexts/Y/Empty front.md": "---\n\n---\n# Rule\nx\n",
             "Business contexts/Y/index.md": "---\na: [\n---\n",
+            "Business contexts/Y/Term here.md":
+                "---\ntype: Term\ntitle: T\ndescription: d\nstatus: draft\ntimestamp: 2026-01-15\n---\n# Definition\nx\n# Example\ny\n",
             "Business contexts/Y/List type.md": "---\ntype: [Term]\ntitle: L\ndescription: d\nstatus: active\ntimestamp: 2026-01-15\n---\n# Term\nx\n",
         },
         "expected": [
@@ -68,6 +81,7 @@ CASES = {
             "No example.md: missing required section of template 'Business rule': # Example",
             "status 'rascunho' is not in the configuration",
             "forbidden phrase",
+            "Business contexts/Y/Term here.md: type 'Term' must live in a 'Glossary' folder",
         ],
         "clean": ["Draft journey.md", "devflow/"],
     },

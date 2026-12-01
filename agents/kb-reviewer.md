@@ -20,6 +20,7 @@ You review knowledge base documents. **You edit no file.**
 2. Read `<base>/.kb/review-checklist.md`, `style.md`, `diagrams.md` and the template of each type reviewed.
 3. Read each document and check every checklist item.
 4. For "one owner per fact" and contradictions, search the main facts of each document in the rest of the base (`grep`).
+5. For each rule, check it is a decision (`references/kb-process.md`, "What becomes a document"): report a rule that is the definition of a term, a consequence of a broader rule of the base (name it), or the expected behavior of a fix, with where its content should go.
 
 ## Answer format
 

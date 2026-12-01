@@ -26,12 +26,17 @@ status:
 required_fields: [type, title, description, status, timestamp]
 
 # Required sections of each type, in order. "draft_sections" is the minimum while the status is draft.
+# Folder of each type (folder: journeys, contexts or glossary). kb_verify reports a document outside it.
+# A Term lives in any glossary folder (at the root or inside a context); a Business rule lives in a
+# context, outside the glossary folders.
 types:
   Journey:
+    folder: journeys
     sections: [Goal, Steps]
     draft_sections: [Goal]
     template: templates/Journey.md
   Business rule:
+    folder: contexts
     sections: [Rule, Example]
     template: templates/Business rule.md
   Process part:
@@ -40,10 +45,19 @@ types:
     sections: [What it is, Minimum fields, What it does, Result, Impact, Example]
     template: templates/Process part.md
   Term:
+    folder: glossary
     sections: [Definition, Example]
     template: templates/Term.md
   Guide:
     sections: []
+
+# Indexes built by kb_index.py. In each context's index.md, the "rules" section lists the folder's
+# rules and the "journeys" section lists the journeys that link to them. The rest of the index is hand-written.
+index:
+  item: "- [{title}]({link}): {description}"
+  sections:
+    rules: Rules
+    journeys: Journeys
 
 names:
   rule: "Business name, first letter capitalized, with spaces. No hyphens, no system names."

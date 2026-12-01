@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Test of kb_index.py, kb_close.py, kb_plan.py and kb_guard.py on a fake pt-BR base and a fake HOME.
+
+Usage: python3 test_kb_tools.py
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PLUGIN = os.path.dirname(HERE)
+
+
+def run(script, *args, home=None, stdin=None):
+    env = {**os.environ, "HOME": home} if home else None
+    return subprocess.run([sys.executable, os.path.join(HERE, script), *args],
+                          capture_output=True, text=True, env=env, input=stdin)
+
+
+def doc(type_, title, desc, status="rascunho", body=""):
+    return f"---\ntype: {type_}\ntitle: {title}\ndescription: {desc}\nstatus: {status}\ntimestamp: 2026-01-15\n---\n\n{body}"
+
+
+RULE = "# Regra\nO prazo é sempre de pelo menos 1 dia.\n\n# Exemplo\nUm caso.\n"
+FILES = {
+    "Contextos de negócio/Pedido/index.md": "# Pedido\n\nIntrodução escrita à mão.\n\n## Regras\n\n- velho\n\n## Outra\n\nfica\n",
+    "Contextos de negócio/Pedido/Prazo mínimo.md": doc("Regra de negócio", "Prazo mínimo", "Define o prazo mínimo.", body=RULE),
+    "Contextos de negócio/Pedido/Análise única.md": doc("Regra de negócio", "Análise única", "Define as análises.", body=RULE),
+    "Contextos de negócio/Pedido/Glossário/Pedido.md": doc("Termo", "Pedido", "O que é um pedido.", body="# Definição\nx\n\n# Exemplo\ny\n"),
+    "Jornadas/Compra.md": doc("Jornada", "Compra", "Caminho da compra.",
+                              body="# Objetivo\nx\n\n# Passos\n1. Vale o [Prazo mínimo](../Contextos%20de%20neg%C3%B3cio/Pedido/Prazo%20m%C3%ADnimo.md).\n"),
+    "Jornadas/Outra.md": doc("Jornada", "Outra", "Não cita regra.", body="# Objetivo\nx\n"),
+}
+
+with tempfile.TemporaryDirectory() as base:
+    shutil.copytree(os.path.join(PLUGIN, "templates", "vault", "pt-BR", ".kb"), os.path.join(base, ".kb"))
+    for rel, content in FILES.items():
+        path = os.path.join(base, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        open(path, "w", encoding="utf-8").write(content)
+    index = os.path.join(base, "Contextos de negócio/Pedido/index.md")
+
+    # kb_index: --check flags, then builds rules (sorted by title) and journeys (only those citing a rule)
+    r = run("kb_index.py", "--base", base, "--check")
+    assert r.returncode == 1 and "out of date: Contextos de negócio/Pedido/index.md" in r.stdout, r.stdout + r.stderr
+    r = run("kb_index.py", "--base", base)
+    assert r.returncode == 0, r.stdout + r.stderr
+    text = open(index, encoding="utf-8").read()
+    assert "Introdução escrita à mão." in text and "## Outra\n\nfica" in text and "- velho" not in text, text
+    a, p = text.index("[Análise única]"), text.index("[Prazo mínimo]")
+    assert a < p, "rules not sorted by title"
+    assert "[Compra](../../Jornadas/Compra.md): Caminho da compra." in text and "[Outra]" not in text, text
+    assert "## Jornadas" in text, text
+    assert run("kb_index.py", "--base", base, "--check").returncode == 0
+    r = run("kb_verify.py", "--base", base)
+    assert r.returncode == 0, r.stdout
+    print("ok kb_index: builds rules and journeys sections, keeps hand-written parts, --check and kb_verify agree")
+
+    # kb_plan: validate kinds and targets; add + approve; allows
+    bad = os.path.join(base, "bad.md")
+    open(bad, "w").write("```kb-plan\napproved: null\nitems:\n"
+                         "  - kind: decision\n    target: Glossário/X.md\n"
+                         "  - kind: consequence\n"
+                         "  - kind: fix\n    target: Contextos de negócio/Pedido/Y.md\n"
+                         "  - kind: palpite\n```\n")
+    r = run("kb_plan.py", "validate", "--base", base, bad)
+    for msg in ("is not in a Contextos de negócio folder", "needs 'of'", "(fix): no target", "kind 'palpite'"):
+        assert msg in r.stdout, (msg, r.stdout)
+    target = "Contextos de negócio/Pedido/Nova.md"
+    r = run("kb_plan.py", "allows", "--base", base, target)
+    assert r.returncode == 1, r.stdout
+    r = run("kb_plan.py", "add", "--base", base, "--work", "nova", "--kind", "decision", "--target", target)
+    assert r.returncode == 0 and "not approved" in r.stdout, r.stdout + r.stderr
+    assert run("kb_plan.py", "allows", "--base", base, target).returncode == 1
+    plan = os.path.join(base, ".kb/work/nova/plan.md")
+    r = run("kb_plan.py", "approve", "--base", base, plan, "--today", "2026-02-01")
+    assert r.returncode == 0 and "approved 2026-02-01" in r.stdout, r.stdout + r.stderr
+    assert run("kb_plan.py", "allows", "--base", base, target).returncode == 0
+    r = run("kb_plan.py", "add", "--base", base, "--work", "nova", "--kind", "consequence",
+            "--of", "Contextos de negócio/Pedido/Prazo mínimo.md")
+    assert run("kb_plan.py", "allows", "--base", base, target).returncode == 1, "adding must drop the approval"
+    print("ok kb_plan: rejects wrong kinds and targets, add drops the approval, approve and allows")
+
+    # kb_guard: blocks base documents without an approved plan, allows indexes and covered files
+    with tempfile.TemporaryDirectory() as home:
+        os.makedirs(os.path.join(home, ".config", "devflow"))
+        json.dump({"vault": base}, open(os.path.join(home, ".config", "devflow", "config.json"), "w"))
+
+        def guard(path, tool="Write"):
+            payload = {"tool_name": tool, "tool_input": {"file_path": os.path.join(base, path), "content": "x"}}
+            return run("kb_guard.py", home=home, stdin=json.dumps(payload)).returncode
+
+        assert guard("Contextos de negócio/Pedido/Prazo mínimo.md", "Edit") == 2
+        assert guard("Contextos de negócio/Pedido/index.md") == 0
+        assert guard("issues/ABC-1/retro.md") == 0
+        assert guard(".kb/work/nova/plan.md") == 0
+        run("kb_plan.py", "approve", "--base", base, plan)
+        assert guard("Contextos de negócio/Pedido/Prazo mínimo.md", "Edit") == 0, "the 'of' of a consequence is covered"
+        assert guard(target) == 0
+        payload = {"tool_name": "Write", "tool_input": {"file_path": "/tmp/fora.md", "content": "x"}}
+        assert run("kb_guard.py", home=home, stdin=json.dumps(payload)).returncode == 0
+    print("ok kb_guard: blocks uncovered base documents, allows plans, indexes, other folders and covered files")
+
+    # kb_close: refuses with errors, activates drafts, skips others, writes the log on top, archives the work folder
+    broken = "Contextos de negócio/Pedido/Quebrada.md"
+    open(os.path.join(base, broken), "w").write(doc("Regra de negócio", "Q", "d", body="# Regra\nx\n"))
+    r = run("kb_close.py", "--base", base, broken, "Contextos de negócio/Pedido/Prazo mínimo.md")
+    assert r.returncode != 0 and "nothing closed" in r.stderr, r.stdout + r.stderr
+    assert "status: rascunho" in open(os.path.join(base, "Contextos de negócio/Pedido/Prazo mínimo.md")).read()
+    os.remove(os.path.join(base, broken))
+    decisions = os.path.join(base, ".kb/work/nova/decisions.md")
+    open(decisions, "w").write("# Decisões\n\n- O prazo mínimo vale para todo pedido.\n")
+    log = os.path.join(base, "Contextos de negócio/Pedido/log.md")
+    open(log, "w").write("# Log\n\n## 2026-01-01\n\nantiga\n")
+    r = run("kb_close.py", "--base", base, "Contextos de negócio/Pedido/Prazo mínimo.md",
+            "Contextos de negócio/Pedido/Glossário/Pedido.md", "--decisions", decisions,
+            "--archive-work", ".kb/work/nova", "--today", "2026-03-01")
+    assert r.returncode == 0, r.stdout + r.stderr
+    rule = open(os.path.join(base, "Contextos de negócio/Pedido/Prazo mínimo.md")).read()
+    assert "status: ativo" in rule and "timestamp: 2026-03-01" in rule and "# Regra" in rule, rule
+    text = open(log).read()
+    assert text.index("## 2026-03-01") < text.index("## 2026-01-01"), text
+    assert "[Prazo mínimo](Prazo%20m%C3%ADnimo.md)" in text and "[Pedido](Gloss%C3%A1rio/Pedido.md)" in text, text
+    assert "- O prazo mínimo vale para todo pedido." in text, text
+    assert os.path.isdir(os.path.join(base, ".kb/work/archived/nova 2026-03-01"))
+    r = run("kb_close.py", "--base", base, "Contextos de negócio/Pedido/Prazo mínimo.md")
+    assert "skipped" in r.stdout, r.stdout
+    print("ok kb_close: refuses with errors, activates drafts, logs on top with decisions, archives, skips non-drafts")
