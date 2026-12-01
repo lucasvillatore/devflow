@@ -8,9 +8,6 @@ folders:
   journeys: Jornadas
   contexts: Contextos de negócio
   glossary: Glossário
-  # Pastas que agrupam as partes de um processo dentro de um contexto.
-  # Os documentos dentro delas seguem o molde "Parte do processo".
-  process_parts: []
 
 
 reserved: [index.md, log.md]
@@ -30,24 +27,30 @@ required_fields: [type, title, description, status, timestamp]
 types:
   Jornada:
     folder: journeys
-    sections: [Objetivo, Passos]
+    sections: [Objetivo, Atores, Passos]
     draft_sections: [Objetivo]
     template: templates/Jornada.md
   Regra de negócio:
     folder: contexts
     sections: [Regra, Exemplo]
     template: templates/Regra de negócio.md
-  Parte do processo:
-    # Não é um valor de type: os documentos usam type "Regra de negócio" e ficam numa pasta de process_parts.
-    template_only: true
-    sections: [O que é, Campos mínimos, O que ela faz, Resultado, Impacto, Exemplo]
-    template: templates/Parte do processo.md
   Termo:
     folder: glossary
     sections: [Definição, Exemplo]
     template: templates/Termo.md
-  Guia:
-    sections: []
+
+# Rastreabilidade: todo documento ativo existe porque uma jornada precisa dele (kb_verify, kb_plan, kb_close).
+# - regra ativa: alguma jornada aponta para ela;
+# - termo ativo: citado (link ou nome no texto, com plural) por pelo menos min_term_citations documentos;
+#   termo da raiz usado por um contexto só desce para o glossário desse contexto (aviso);
+# - contexto (pasta com index.md em contexts): tem pelo menos uma regra;
+# - jornada ativa: lista os atores no frontmatter; cada ator aparece num passo; cada passo começa por
+#   **<ator>:** ou cita uma regra; o fluxo tem uma faixa (subgraph) por ator quando há dois ou mais.
+traceability:
+  actors_field: atores
+  steps_section: Passos
+  flow_section: Fluxo
+  min_term_citations: 2
 
 # Índices gerados pelo kb_index.py. No index.md de cada contexto, a seção "rules" lista as regras da
 # pasta e a seção "journeys" lista as jornadas que apontam para elas. O resto do índice é escrito à mão.
@@ -85,9 +88,9 @@ forbidden:
   # Links para títulos dentro de arquivos (arquivo.md#titulo).
   anchor_links: true
 
-# Tipos que citam termos e frases proibidos como exemplo do que não fazer.
-no_writing_warnings: [Guia]
+
 
 granularity: >-
-  Uma regra vira arquivo próprio quando vale em mais de uma parte do processo,
-  ou quando alguém a procuraria pelo nome. Senão, fica dentro da parte do processo.
+  Uma regra vira arquivo quando é uma decisão do negócio e algum passo de jornada depende dela.
+  Um termo vira arquivo quando é citado por dois ou mais documentos e não se explica sozinho;
+  senão, ele é explicado no texto que o usa.

@@ -1,19 +1,21 @@
 ---
 name: kb-context
-description: Create or complete a business context in the knowledge base from the code of one or more repositories. Researches in parallel, builds an outline with pending decisions, stops for the user, then writes drafts, verifies and reviews. Use when asked to document a business subject, create a context, or extract the rules of a process from repositories.
-argument-hint: "<Context> <owner/repo[@branch]> ... [--base <path>]"
+description: Extract from the code of one or more repositories the rules and terms a journey's steps depend on, into business contexts of the knowledge base. Researches in parallel, builds an outline per step with pending decisions, stops for the user, then writes drafts, verifies and reviews. Use when asked to document a business subject or extract the rules of a process from repositories.
+argument-hint: "<Journey> <owner/repo[@branch]> ... [--base <path>]"
 ---
 
 # Document a business context
 
 First read `references/kb-process.md` at the root of this plugin (two levels above this skill's directory). It defines the configuration, the work folder, the gates and where corrections go.
 
-Arguments: the context name (a business name, quoted if it has spaces), one or more repositories `owner/repo[@branch]` and, optionally, `--base <path>`. Without repositories, ask which ones. Without a branch, use the repository's default branch.
+Arguments: the journey (its name, quoted if it has spaces), one or more repositories `owner/repo[@branch]` and, optionally, `--base <path>`. Without repositories, ask which ones. Without a branch, use the repository's default branch.
+
+The journey comes first: every rule written here exists because one of its steps depends on it. If the journey does not exist yet, or has no steps, map it first with `/devflow:kb-journey` and come back. The work folder is named after the journey.
 
 ## Phase 1: preparation
 
 1. Find the base and check that `<base>/.kb/base.yaml` exists (see `kb-process.md`).
-2. Create the work folder `<base>/.kb/work/<Context>/` with `findings/`.
+2. Read the journey: its actors and steps. Create the work folder `<base>/.kb/work/<Journey>/` with `findings/`.
 3. If the folder already has `outline.md` or `decisions.md`, this context is in progress. Show which phase it stopped at and continue from there, without redoing the research unless the user asks.
 4. Download each repository into the session's temporary directory, one empty directory per repository:
    `gh api repos/<owner>/<repo>/tarball/<branch> > <tmp>/<repo>.tgz && tar xzf <tmp>/<repo>.tgz -C <tmp>/<repo> --strip-components=1`
@@ -23,7 +25,7 @@ Arguments: the context name (a business name, quoted if it has spaces), one or m
 
 Run one `kb-researcher` agent per repository, **all in the same message**, so they run in parallel. In each request:
 
-- the context and one sentence about the subject;
+- the journey and its numbered steps: research what each step decides (the rules behind it);
 - the code path and the output path `findings/<repo>.md`;
 - one line about the role of the other repositories, so it can explain the link.
 
@@ -31,7 +33,7 @@ Wait for all of them. Do not research in parallel yourself.
 
 ## Phase 3: outline
 
-1. Run the `kb-synthesizer` agent with the base path, the context and the work folder.
+1. Run the `kb-synthesizer` agent with the base path, the journey and the work folder.
 2. Run `python3 <plugin>/scripts/kb_plan.py validate --base "<base>" "<work folder>/outline.md"`. With errors, send the synthesizer back with them.
 3. Read `outline.md` and show the user: the proposed tree with the **kind** of each candidate (decision, definition, consequence of, journey, operational, fix), the divergences and the pending decisions, each with its suggestion. Say which candidates will not become documents (consequence, operational, fix) and where they go.
 4. **Stop.** Write no base document until the user answers the decisions and approves the outline. "Go ahead" approves every suggestion.
@@ -40,7 +42,7 @@ Wait for all of them. Do not research in parallel yourself.
 
 ## Phase 4: writing
 
-1. Split the approved documents into groups of up to five, by type or by dependency (terms first, then process parts, then rules).
+1. Split the approved documents into groups of up to five, by dependency: rules first, then the terms they use.
 2. Run one `kb-writer` agent per group, in parallel, with the base path, the work folder and the list of documents.
 3. Run `python3 <plugin>/scripts/kb_index.py --base "<base>"`: it builds the rules and journeys sections of the context indexes. Write by hand only the rest: the context index's introduction and "where to start", and the glossary and contexts folder indexes, in the format of `index.item` in `base.yaml`.
 

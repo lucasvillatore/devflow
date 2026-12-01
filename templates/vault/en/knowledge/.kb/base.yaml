@@ -8,9 +8,6 @@ folders:
   journeys: Journeys
   contexts: Business contexts
   glossary: Glossary
-  # Folders that group the parts of a process inside a context.
-  # Documents inside them follow the "Process part" template.
-  process_parts: []
 
 
 reserved: [index.md, log.md]
@@ -30,24 +27,30 @@ required_fields: [type, title, description, status, timestamp]
 types:
   Journey:
     folder: journeys
-    sections: [Goal, Steps]
+    sections: [Goal, Actors, Steps]
     draft_sections: [Goal]
     template: templates/Journey.md
   Business rule:
     folder: contexts
     sections: [Rule, Example]
     template: templates/Business rule.md
-  Process part:
-    # Not a type value: documents use type "Business rule" and live in a process_parts folder.
-    template_only: true
-    sections: [What it is, Minimum fields, What it does, Result, Impact, Example]
-    template: templates/Process part.md
   Term:
     folder: glossary
     sections: [Definition, Example]
     template: templates/Term.md
-  Guide:
-    sections: []
+
+# Traceability: every active document exists because a journey needs it (kb_verify, kb_plan, kb_close).
+# - active rule: some journey links to it;
+# - active term: cited (a link, or its name in the text, plural too) by at least min_term_citations documents;
+#   a root term used by a single context moves down to that context's glossary (warning);
+# - context (a folder with index.md under contexts): has at least one rule;
+# - active journey: lists its actors in the frontmatter; each actor appears in a step; each step starts with
+#   **<actor>:** or cites a rule; the flow has one lane (subgraph) per actor when there are two or more.
+traceability:
+  actors_field: actors
+  steps_section: Steps
+  flow_section: Flow
+  min_term_citations: 2
 
 # Indexes built by kb_index.py. In each context's index.md, the "rules" section lists the folder's
 # rules and the "journeys" section lists the journeys that link to them. The rest of the index is hand-written.
@@ -85,9 +88,9 @@ forbidden:
   # Links to headings inside files (file.md#heading).
   anchor_links: true
 
-# Types that quote forbidden terms and phrases as examples of what not to do.
-no_writing_warnings: [Guide]
+
 
 granularity: >-
-  A rule gets its own file when it applies to more than one process part,
-  or when someone would look it up by name. Otherwise it stays inside the process part.
+  A rule becomes a file when it is a business decision and some journey step depends on it.
+  A term becomes a file when two or more documents cite it and it does not explain itself;
+  otherwise it is explained in the text that uses it.

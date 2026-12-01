@@ -39,12 +39,25 @@ Each business context under construction has a work folder. Each phase delivers 
 └── decisions.md          the user's decisions, dated
 ```
 
+## What each document is
+
+Based on DDD. The journey is the root: every other document exists because a journey needs it.
+
+| Document | In DDD | What it is | Exists only if |
+| :-- | :-- | :-- | :-- |
+| Journey | close to Domain Storytelling | the path one or more actors take to a goal, in steps | it is the root; active only with actors and steps |
+| Business rule | policy / invariant | a decision the business made that could have been otherwise | a journey step depends on it (a journey links to it) |
+| Term | Ubiquitous Language | a word with its own sense in the business | two or more documents cite it and it does not explain itself |
+| Business context | Bounded Context | the boundary where each word has one sense and the rules apply: a folder with an index | it has at least one rule |
+
+New knowledge starts from a journey: map its steps and actors (`kb-journey`), then, per step, the decisions it depends on (rules), then the words that need a definition (terms), then the context each rule belongs to. Terms belong to the context's glossary; the root glossary holds only terms shared by several contexts. An actor that appears in two or more journeys is a term. With the `traceability` block of `base.yaml`, `kb_verify` reports every active document that breaks this chain, and `kb_plan.py` refuses an item without its origin.
+
 ## What becomes a document
 
 Every candidate gets a **kind** before anything is written, recorded in a `kb-plan` block (format in `scripts/kb_plan.py`):
 
-- **decision**: a business rule, in a context folder. Only decisions become rules.
-- **definition**: a term, in a glossary folder.
+- **decision**: a business rule, in a context folder. Only decisions become rules. Its origin: `from`, the journey whose step needs it.
+- **definition**: a term, in a glossary folder. Its origin: `used_by`, at least two documents that use it; with fewer, the word is explained in the text instead.
 - **journey**: a journey, in the journeys folder.
 - **consequence** of a broader rule: it goes into that rule (as an example or a sentence), not into a new document.
 - **operational**: a repository fact; the repository profile (`references/projects.md`), not the base.
@@ -58,10 +71,10 @@ Deterministic work goes through the plugin's scripts (`<plugin>/scripts/`), neve
 
 | Script | Does |
 | :-- | :-- |
-| `kb_verify.py` | mechanical checks: frontmatter, types, the folder of each type, sections, links, forbidden phrases, generated index sections up to date |
+| `kb_verify.py` | mechanical checks: frontmatter, types, the folder of each type, sections, links, forbidden phrases, generated index sections up to date, and traceability (orphan rules, terms cited too little, contexts without rules, journeys' actors and steps) |
 | `kb_index.py` | builds the generated sections of the context indexes (rules of the folder, journeys that cite them) |
-| `kb_plan.py` | validates a kb-plan block, records the user's approval (`approve`), adds an item (`add`), answers whether a path is covered (`allows`) |
-| `kb_close.py` | draft -> active, timestamp, the entry in the context's `log.md`, archiving the work folder |
+| `kb_plan.py` | validates a kb-plan block (with the origin of each rule and term), records the user's approval (`approve`), adds an item (`add`, with `--from` and `--used-by`), answers whether a path is covered (`allows`) |
+| `kb_close.py` | draft -> active after checking each document as active (sections and traceability), timestamp, the entry in the base's single `log.md`, archiving the work folder |
 | `kb_search.py` | searches the base by type, tag, actor, status or text and shows who cites whom (links and term names); reads the base on each call, `--dump` writes the result to a file |
 | `kb_guard.py` | plugin hook: blocks writing a base document that no approved kb plan covers, and every base document while `.kb/base.yaml` is missing |
 
@@ -85,7 +98,7 @@ When the user corrects format, naming, style, structure or a diagram:
 4. If the correction contradicts an existing convention, replace the old one. Do not keep both.
 5. Never record the convention only in the agent's memory. The configuration is what other users and the reviewer see.
 
-**Business** decisions (what is a rule, what is a defect, what a term means) are not conventions. They go to the context's `decisions.md` and, on closing, to the context's `log.md`.
+**Business** decisions (what is a rule, what is a defect, what a term means) are not conventions. They go to the work folder's `decisions.md` and, on closing, to the base's `log.md`.
 
 ## Never
 

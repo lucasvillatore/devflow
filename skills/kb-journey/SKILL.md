@@ -1,6 +1,6 @@
 ---
 name: kb-journey
-description: Create or evolve a journey in the knowledge base following its template - the path a person takes to a goal, with steps that point to rules and contexts, detours and open points. Use when asked to create, draw, complete or reorganize a journey.
+description: Create or evolve a journey in the knowledge base - the path actors take to a goal, with steps that point to rules - and derive from its steps the rules and terms the base still lacks. The journey is where new knowledge starts. Use when asked to create, draw, complete or reorganize a journey, or to document a flow of the product.
 argument-hint: "<Journey name> [what to change] [--base <path>]"
 ---
 
@@ -9,13 +9,14 @@ argument-hint: "<Journey name> [what to change] [--base <path>]"
 First read `references/kb-process.md` at the root of this plugin (two levels above this skill's directory).
 
 1. Find the base and read the journey template in `.kb/templates/`, `.kb/style.md` and `.kb/diagrams.md`.
-2. Check it is a journey: a **person** walks the path. If it is a process the business runs on its own, tell the user it is a business context and suggest the `kb-context` skill.
-3. Read the journeys `index.md` and, if the journey exists, its file.
-4. Read the indexes of the contexts the journey crosses, to point each step to the right place. Use the rules and contexts that exist. What does not exist goes to the open points section. Do not invent steps.
-5. Show the user the proposed steps, detours and open points. **Stop** and wait for approval before writing, unless the request already says exactly what to change.
-6. Record the approval: `python3 <plugin>/scripts/kb_plan.py add --base "<base>" --work "journey <name>" --kind journey --target "<journey path>" --approve`. Without it, the plugin's hook blocks writing.
-7. Write with the draft status (or keep the current status of an active journey, if the change is small and the user asked).
-8. Update the journeys `index.md`, grouped by who walks the path, and run `python3 <plugin>/scripts/kb_index.py --base "<base>"`: it lists the journey in the index of every context whose rules it cites.
-9. Run `python3 <plugin>/scripts/kb_verify.py --base "<base>"` and fix the errors.
+2. Check it is a journey: one or more **people** walk the path. If it is a process the business runs on its own, it is a business context: map the journey of the person who starts it instead.
+3. Read the journeys `index.md` and, if the journey exists, its file. Find what the base already has with `python3 <plugin>/scripts/kb_search.py --text "<subject>"` and `--actor "<actor>"` (`<plugin>` is two levels above this skill's directory).
+4. **Actors and steps.** Name the actors (who does something) and write the steps in order, each starting with its actor (`**<actor>:**`); a step the business does on its own has no actor and cites the rule that decides. Use the rules and contexts that exist. What does not exist goes to the open points. Do not invent steps.
+5. **What the steps need.** For each step, list the decisions it depends on that the base does not have yet (candidate rules, `from` this journey) and the words that need a definition, with the documents that use them (candidate terms, `used_by`; fewer than two users: explain the word in the step instead). An actor that appears in another journey too is a candidate term.
+6. Show the user the actors, steps, detours, open points and the candidate rules and terms. **Stop** and wait for approval, unless the request already says exactly what to change.
+7. Record the approval, one call per item: the journey (`--kind journey --target "<journey path>"`), each rule (`--kind decision --target "<rule path>" --from "<journey path>"`) and each term (`--kind definition --target "<term path>" --used-by "<path>" --used-by "<path>"`), with `python3 <plugin>/scripts/kb_plan.py add --base "<base>" --work "journey <name>" ...`, then `kb_plan.py approve --base "<base>" "<base>/.kb/work/journey <name>/plan.md"`. Without it, the plugin's hook blocks writing.
+8. Write the journey with the draft status (or keep the current status of an active journey, if the change is small and the user asked). A candidate rule whose decision needs the code of a repository goes to `/devflow:kb-context <journey> <repos>`; the others are written here from their templates.
+9. Update the journeys `index.md`, grouped by who walks the path, and run `python3 <plugin>/scripts/kb_index.py --base "<base>"`.
+10. Run `python3 <plugin>/scripts/kb_verify.py --base "<base>"` and fix the errors.
 
 Every format correction from the user becomes a convention in the journey template or in `.kb/style.md`.

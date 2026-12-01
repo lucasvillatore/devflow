@@ -2,9 +2,8 @@
 """Close approved knowledge base documents: draft -> active, timestamp today, and an entry in the log.md.
 
 Each document is verified first (kb_verify) as it will be once active, with every section its type requires;
-with an error, nothing changes. The log entry goes to the
-log.md of the document's context: the nearest folder above it with an index.md, skipping glossary
-folders (for a journey or a root term, its own folder). Newest entries go on top.
+with an error, nothing changes. The log entry goes to the base's single log.md, at its root. Newest entries
+go on top.
 
 Usage: python3 kb_close.py --base <path> <document> [<document> ...]
        [--decisions <file>] [--archive-work <work folder>] [--today YYYY-MM-DD]
@@ -29,13 +28,8 @@ LABELS = {
 
 
 def log_folder(base, cfg, path):
-    glossary = kb_base.folder_of(cfg, "glossary")
-    d = os.path.dirname(path)
-    while os.path.commonpath([d, base]) == base and d != base:
-        if os.path.basename(d) != glossary and os.path.exists(os.path.join(d, "index.md")):
-            return d
-        d = os.path.dirname(d)
-    return os.path.dirname(path)
+    """The base keeps one log.md, at its root."""
+    return base
 
 
 def add_entry(log, entry):
@@ -76,6 +70,7 @@ def main():
             sys.exit(f"not found: {rel}")
         kb_verify.check_file(path, os.path.relpath(path, base), as_active, problems)
         paths.append(path)
+    kb_verify.check_traceability(base, cfg, set(paths), problems, as_active=set(paths))
     errors = [p for p in problems if p[0] == "ERROR"]
     if errors:
         for _, rel, msg in errors:

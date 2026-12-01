@@ -2,7 +2,9 @@
 
 ## What it is
 
-A business policy and its practical consequence. It covers a single subject.
+A decision the business made and that could have been otherwise ("only", "never", "always", a condition), and its practical consequence. It covers a single subject.
+
+**It exists only if** some journey step depends on it: at least one journey links to the rule.
 
 Not a rule:
 - the expected behavior of a fix or an Issue's acceptance criteria: it stays in the Issue;

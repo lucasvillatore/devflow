@@ -28,6 +28,10 @@ CASES = {
             "Contextos de negócio/X/Certo.md":
                 "---\ntype: Regra de negócio\ntitle: D\ndescription: d\nstatus: ativo\ntimestamp: 2026-01-15\n---\n"
                 "# Regra\nO prazo é sempre de pelo menos 1 dia.\n# Exemplo\nUm caso.\n",
+            "Jornadas/Boa.md":
+                "---\ntype: Jornada\ntitle: Boa\ndescription: d\natores: [Cliente]\nstatus: ativo\ntimestamp: 2026-01-15\n---\n"
+                "# Objetivo\nx\n# Atores\n- **Cliente**: compra.\n# Passos\n"
+                "1. **Cliente:** segue o [D](../Contextos%20de%20neg%C3%B3cio/X/Certo.md).\n",
             "Contextos de negócio/X/Jornada perdida.md":
                 "---\ntype: Jornada\ntitle: J\ndescription: d\nstatus: rascunho\ntimestamp: 2026-01-15\n---\n# Objetivo\nx\n",
             "Contextos de negócio/X/Glossário/Regra no glossário.md":
@@ -53,7 +57,7 @@ CASES = {
             "Regra no glossário.md: type 'Regra de negócio' must live in 'Contextos de negócio/', outside glossary folders",
             "Contextos de negócio/X/index.md: generated sections out of date",
         ],
-        "clean": ["Certo.md", "Termo certo.md", "Termo na raiz.md"],
+        "clean": ["Certo.md", "Termo certo.md", "Termo na raiz.md", "Boa.md"],
     },
     "en": {
         "files": {
@@ -85,7 +89,46 @@ CASES = {
     },
 }
 
-for language, case in CASES.items():
+T = "---\ntype: {}\ntitle: {}\ndescription: d\n{}status: ativo\ntimestamp: 2026-01-15\n---\n{}"
+RULE_LINK = "../Contextos%20de%20neg%C3%B3cio/Loja/"
+CASES["traceability"] = {
+    "language": "pt-BR",
+    "files": {
+        "Jornadas/Boa.md": T.format("Jornada", "Boa", "atores: [Cliente, Atendente]\n",
+            "# Objetivo\nx\n# Atores\n- **Cliente**: compra.\n- **Atendente**: atende.\n# Fluxo\n```mermaid\nflowchart LR\n"
+            "  subgraph c[Cliente]\n    a[A]\n  end\n  subgraph t[Atendente]\n    b[B]\n  end\n  a --> b\n```\n# Passos\n"
+            f"1. **Cliente:** escolhe a retirada, conforme o [Prazo]({RULE_LINK}Prazo.md).\n"
+            "2. A loja confirma a entrega.\n".replace("2. A loja confirma a entrega.", f"2. A loja segue o [Prazo]({RULE_LINK}Prazo.md).")
+            + "3. **Atendente:** entrega o produto.\n"),
+        "Contextos de negócio/Loja/Prazo.md": T.format("Regra de negócio", "Prazo", "",
+            "# Regra\nToda retirada e toda entrega têm prazo.\n# Exemplo\nx\n"),
+        "Contextos de negócio/Loja/Órfã.md": T.format("Regra de negócio", "Órfã", "",
+            "# Regra\nA entrega nunca passa de 10 dias.\n# Exemplo\nx\n"),
+        "Contextos de negócio/Loja/Glossário/Termo bom.md": T.format("Termo", "Retirada", "", "# Definição\nx\n# Exemplo\ny\n"),
+        "Contextos de negócio/Loja/Glossário/Vitrine.md": T.format("Termo", "Vitrine", "", "# Definição\nx\n# Exemplo\ny\n"),
+        "Glossário/Entrega.md": T.format("Termo", "Entrega", "", "# Definição\nx\n# Exemplo\ny\n"),
+        "Contextos de negócio/Vazio/index.md": "# Vazio\n",
+        "Jornadas/Ruim.md": T.format("Jornada", "Ruim", "", "# Objetivo\nx\n# Passos\n1. Escolhe a vitrine.\n"),
+        "Jornadas/Faixas.md": T.format("Jornada", "Faixas", "atores: [A, B]\n",
+            "# Objetivo\nx\n# Atores\n- **A**: a.\n- **B**: b.\n# Fluxo\n```mermaid\nflowchart LR\n  subgraph a[A]\n    x[X]\n  end\n```\n"
+            "# Passos\n1. **A:** faz.\n"),
+    },
+    "expected": [
+        "Órfã.md: orphan rule",
+        "Vitrine.md: not a term: cited by 1 document(s)",
+        "Glossário/Entrega.md: used only by Contextos de negócio/Loja",
+        "Vazio/index.md: context without rules",
+        "Ruim.md: an active journey lists its actors",
+        "Ruim.md: step 1 starts with no declared actor",
+        "Ruim.md: missing required section of template 'Jornada': # Atores",
+        "Faixas.md: actor 'B' appears in no step",
+        "Faixas.md: the flow has 1 lane(s) for 2 actors",
+    ],
+    "clean": ["Boa.md", "Loja/Prazo.md", "Termo bom.md"],
+}
+
+for name, case in CASES.items():
+    language = case.get("language", name)
     with tempfile.TemporaryDirectory() as base:
         shutil.copytree(os.path.join(PLUGIN, "templates", "vault", language, "knowledge", ".kb"), os.path.join(base, ".kb"))
         for rel, content in case["files"].items():
@@ -96,8 +139,8 @@ for language, case in CASES.items():
                            capture_output=True, text=True)
 
     missing = [e for e in case["expected"] if e not in r.stdout]
-    assert r.returncode == 1, f"{language}: expected exit code 1, got {r.returncode}\n{r.stdout}{r.stderr}"
-    assert not missing, f"{language}: not reported: {missing}\n\n{r.stdout}"
+    assert r.returncode == 1, f"{name}: expected exit code 1, got {r.returncode}\n{r.stdout}{r.stderr}"
+    assert not missing, f"{name}: not reported: {missing}\n\n{r.stdout}"
     for clean in case["clean"]:
-        assert clean not in r.stdout, f"{language}: reported a problem in {clean}:\n{r.stdout}"
-    print(f"ok {language}: {len(case['expected'])} defects reported, clean files untouched")
+        assert clean not in r.stdout, f"{name}: reported a problem in {clean}:\n{r.stdout}"
+    print(f"ok {name}: {len(case['expected'])} defects reported, clean files untouched")

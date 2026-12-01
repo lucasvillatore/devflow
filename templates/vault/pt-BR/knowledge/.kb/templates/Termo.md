@@ -2,7 +2,9 @@
 
 ## O que é
 
-O significado de um termo do negócio. Não contém regras.
+O significado de uma palavra com sentido próprio no negócio, que alguém de fora perguntaria "o que é isso?" (a linguagem do contexto, no DDD). Não contém regras.
+
+**Só existe se** pelo menos dois documentos o citam (link ou o nome no texto) e ele não se explica sozinho. Senão, a palavra é explicada no texto que a usa. Um ator que aparece em duas ou mais jornadas também é termo.
 
 ## Onde fica
 

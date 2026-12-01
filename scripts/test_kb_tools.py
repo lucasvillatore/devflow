@@ -24,7 +24,7 @@ def doc(type_, title, desc, status="rascunho", body=""):
     return f"---\ntype: {type_}\ntitle: {title}\ndescription: {desc}\nstatus: {status}\ntimestamp: 2026-01-15\n---\n\n{body}"
 
 
-RULE = "# Regra\nO prazo é sempre de pelo menos 1 dia.\n\n# Exemplo\nUm caso.\n"
+RULE = "# Regra\nO prazo do pedido é sempre de pelo menos 1 dia.\n\n# Exemplo\nUm caso.\n"
 FILES = {
     "Contextos de negócio/Pedido/index.md": "# Pedido\n\nIntrodução escrita à mão.\n\n## Regras\n\n- velho\n\n## Outra\n\nfica\n",
     "Contextos de negócio/Pedido/Prazo mínimo.md": doc("Regra de negócio", "Prazo mínimo", "Define o prazo mínimo.", body=RULE),
@@ -73,7 +73,17 @@ with tempfile.TemporaryDirectory() as vault_root:
     target = "Contextos de negócio/Pedido/Nova.md"
     r = run("kb_plan.py", "allows", "--base", base, target)
     assert r.returncode == 1, r.stdout
-    r = run("kb_plan.py", "add", "--base", base, "--work", "nova", "--kind", "decision", "--target", target)
+    r = run("kb_plan.py", "add", "--base", base, "--work", "sem-origem", "--kind", "decision", "--target", target)
+    assert r.returncode == 1 and "needs 'from'" in r.stdout, r.stdout
+    r = run("kb_plan.py", "add", "--base", base, "--work", "sem-origem", "--kind", "definition",
+            "--target", "Contextos de negócio/Pedido/Glossário/Frete.md", "--used-by", "Jornadas/Compra.md")
+    assert r.returncode == 1 and "at least 2 documents" in r.stdout, r.stdout
+    r = run("kb_plan.py", "add", "--base", base, "--work", "sem-origem", "--kind", "decision", "--target", target,
+            "--from", "Jornadas/Nao existe.md")
+    assert r.returncode == 1 and "is not a journey of the base" in r.stdout, r.stdout
+    shutil.rmtree(os.path.join(base, ".kb/work/sem-origem"), ignore_errors=True)
+    r = run("kb_plan.py", "add", "--base", base, "--work", "nova", "--kind", "decision", "--target", target,
+            "--from", "Jornadas/Compra.md")
     assert r.returncode == 0 and "not approved" in r.stdout, r.stdout + r.stderr
     assert run("kb_plan.py", "allows", "--base", base, target).returncode == 1
     plan = os.path.join(base, ".kb/work/nova/plan.md")
@@ -83,7 +93,7 @@ with tempfile.TemporaryDirectory() as vault_root:
     r = run("kb_plan.py", "add", "--base", base, "--work", "nova", "--kind", "consequence",
             "--of", "Contextos de negócio/Pedido/Prazo mínimo.md")
     assert run("kb_plan.py", "allows", "--base", base, target).returncode == 1, "adding must drop the approval"
-    print("ok kb_plan: rejects wrong kinds and targets, add drops the approval, approve and allows")
+    print("ok kb_plan: rejects wrong kinds and targets and items without origin, add drops the approval, approve and allows")
 
     # kb_guard: blocks base documents without an approved plan, allows indexes and covered files
     with tempfile.TemporaryDirectory() as home:
@@ -121,7 +131,7 @@ with tempfile.TemporaryDirectory() as vault_root:
     os.remove(os.path.join(base, broken))
     decisions = os.path.join(base, ".kb/work/nova/decisions.md")
     open(decisions, "w").write("# Decisões\n\n- O prazo mínimo vale para todo pedido.\n")
-    log = os.path.join(base, "Contextos de negócio/Pedido/log.md")
+    log = os.path.join(base, "log.md")
     open(log, "w").write("# Log\n\n## 2026-01-01\n\nantiga\n")
     r = run("kb_close.py", "--base", base, "Contextos de negócio/Pedido/Prazo mínimo.md",
             "Contextos de negócio/Pedido/Glossário/Pedido.md", "--decisions", decisions,
@@ -131,15 +141,19 @@ with tempfile.TemporaryDirectory() as vault_root:
     assert "status: ativo" in rule and "timestamp: 2026-03-01" in rule and "# Regra" in rule, rule
     text = open(log).read()
     assert text.index("## 2026-03-01") < text.index("## 2026-01-01"), text
-    assert "[Prazo mínimo](Prazo%20m%C3%ADnimo.md)" in text and "[Pedido](Gloss%C3%A1rio/Pedido.md)" in text, text
+    assert "[Prazo mínimo](Contextos%20de%20neg%C3%B3cio/Pedido/Prazo%20m%C3%ADnimo.md)" in text, text
+    assert "[Pedido](Contextos%20de%20neg%C3%B3cio/Pedido/Gloss%C3%A1rio/Pedido.md)" in text, text
+    assert not os.path.exists(os.path.join(base, "Contextos de negócio/Pedido/log.md")), "one log for the whole base"
     assert "- O prazo mínimo vale para todo pedido." in text, text
     assert os.path.isdir(os.path.join(base, ".kb/work/archived/nova 2026-03-01"))
     r = run("kb_close.py", "--base", base, "Contextos de negócio/Pedido/Prazo mínimo.md")
     assert "skipped" in r.stdout, r.stdout
+    r = run("kb_close.py", "--base", base, "Contextos de negócio/Pedido/Análise única.md")
+    assert r.returncode != 0 and "orphan rule" in r.stdout, "a rule no journey links to cannot become active"
     r = run("kb_close.py", "--base", base, "Jornadas/Outra.md")
     assert r.returncode != 0 and "# Passos" in r.stdout, "a draft that has only its draft sections cannot become active"
     assert "status: rascunho" in open(os.path.join(base, "Jornadas/Outra.md")).read()
-    print("ok kb_close: refuses with errors or missing active sections, activates drafts, logs on top with decisions, archives, skips non-drafts")
+    print("ok kb_close: refuses errors, missing active sections and orphans, activates drafts, one log on top with decisions, archives, skips non-drafts")
 
 # kb_search: filters by type, tag, actor, status and text; cites / cited_by count links and term names (plural too)
 with tempfile.TemporaryDirectory() as base:

@@ -9,6 +9,8 @@ A plan is a fenced block in a markdown file (a work folder's outline.md or plan.
       - kind: decision        # decision | definition | consequence | journey | operational | fix
         target: <path of the document, relative to the base>
         of: <path of the broader rule>   # consequence only
+        from: <journey path>             # decision: the journey whose step needs the rule
+        used_by: [<path>, <path>]        # definition: the documents that use the term
         note: one line
         evidence: <file:line or source>
     ```
@@ -18,10 +20,15 @@ folder); journey -> a journey (target in the journeys folder); consequence -> go
 (no new document); operational -> repository profile or investigate notes (no target in the base); fix -> the
 expected behavior of a fix or an Issue's acceptance criteria (stays in the Issue, no target).
 
+With a `traceability` block in base.yaml, every item says why it exists: a decision names the journey that needs
+it (`from`), a definition the documents that use it (`used_by`, at least min_term_citations). Each origin must be
+an existing document of the base or a target of the same plan.
+
 Usage:
   kb_plan.py validate --base <path> <file>
   kb_plan.py approve  --base <path> <file> [--today YYYY-MM-DD]
-  kb_plan.py add      --base <path> --work <name> --kind <kind> [--target <path>] [--of <path>] [--note <text>] [--approve]
+  kb_plan.py add      --base <path> --work <name> --kind <kind> [--target <path>] [--of <path>]
+                      [--from <journey path>] [--used-by <path> ...] [--note <text>] [--approve]
   kb_plan.py allows   --base <path> <path>      exit 0 when an approved plan in <base>/.kb/work/ covers the path
 """
 import argparse
@@ -55,11 +62,14 @@ def read_plan(path):
     return plan, m
 
 
-def problems(plan, cfg):
+def problems(plan, cfg, base=None):
     found = []
     items = plan.get("items")
     if not isinstance(items, list) or not items:
         return ["no items"]
+    tr = cfg.get("traceability")
+    planned = {os.path.normpath(str(it.get("target"))) for it in items if isinstance(it, dict) and it.get("target")}
+    known = lambda rel: os.path.normpath(str(rel)) in planned or bool(base and os.path.exists(os.path.join(base, str(rel))))  # noqa: E731
     for n, it in enumerate(items, 1):
         if not isinstance(it, dict):
             found.append(f"item {n}: not a list of fields")
@@ -74,7 +84,25 @@ def problems(plan, cfg):
                 found.append(f"item {n} ({kind}): needs a target .md path")
             elif not kb_base.in_role(os.path.normpath(str(target)), role, cfg):
                 found.append(f"item {n} ({kind}): target '{target}' is not in a {kb_base.folder_of(cfg, role)} folder")
-        elif kind == "consequence":
+        if tr and kind == "decision":
+            origin = it.get("from")
+            if not origin:
+                found.append(f"item {n} (decision): needs 'from', the journey whose step needs this rule")
+            elif not kb_base.in_role(os.path.normpath(str(origin)), "journeys", cfg) or not known(origin):
+                found.append(f"item {n} (decision): 'from' {origin} is not a journey of the base or of this plan")
+        if tr and kind == "definition":
+            users = it.get("used_by") or []
+            users = users if isinstance(users, list) else [users]
+            minimum = int(tr.get("min_term_citations", 2))
+            if len(users) < minimum:
+                found.append(f"item {n} (definition): needs 'used_by' with at least {minimum} documents that use the term; "
+                             "otherwise explain it in the text that uses it")
+            for u in users:
+                if not known(u):
+                    found.append(f"item {n} (definition): 'used_by' {u} is not a document of the base or of this plan")
+        if role:
+            continue
+        if kind == "consequence":
             if not of:
                 found.append(f"item {n} (consequence): needs 'of', the broader rule it goes into")
             if target:
@@ -113,7 +141,7 @@ def covered(base, cfg, rel):
                 plan, _ = read_plan(path)
             except ValueError:
                 continue
-            if not plan or not plan.get("approved") or problems(plan, cfg):
+            if not plan or not plan.get("approved") or problems(plan, cfg, base):
                 continue
             for it in plan["items"]:
                 for key in ("target", "of"):
@@ -131,6 +159,8 @@ def main():
     ap.add_argument("--kind", choices=list(KINDS))
     ap.add_argument("--target")
     ap.add_argument("--of")
+    ap.add_argument("--from", dest="origin")
+    ap.add_argument("--used-by", action="append")
     ap.add_argument("--note")
     ap.add_argument("--approve", action="store_true")
     ap.add_argument("--today", default=datetime.date.today().isoformat())
@@ -157,9 +187,15 @@ def main():
         plan, match = read_plan(path) if os.path.exists(path) else (None, None)
         plan = plan or {"approved": None, "items": []}
         item = {"kind": a.kind}
-        for key in ("target", "of", "note"):
+        for key in ("target", "of"):
             if getattr(a, key):
                 item[key] = getattr(a, key)
+        if a.origin:
+            item["from"] = a.origin
+        if a.used_by:
+            item["used_by"] = a.used_by
+        if a.note:
+            item["note"] = a.note
         plan.setdefault("items", []).append(item)
         plan["approved"] = None
     else:
@@ -170,7 +206,7 @@ def main():
         if plan is None:
             sys.exit(f"{path}: no kb-plan block")
 
-    found = problems(plan, cfg)
+    found = problems(plan, cfg, base)
     if found:
         for p in found:
             print(f"ERROR {p}")

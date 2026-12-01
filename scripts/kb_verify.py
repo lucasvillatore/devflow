@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Mechanical checks of a knowledge base, driven by <base>/.kb/base.yaml.
+"""Mechanical checks of a knowledge base, driven by <base>/.kb/base.yaml: frontmatter, types, folders, sections,
+links, forbidden phrases and terms, generated indexes and, with a `traceability` block, the traceability of every
+active document to a journey (orphan rules, terms cited too little, contexts without rules, journeys' actors).
 
 Usage: python3 kb_verify.py --base <path> [--config <.kb folder>] [--path <relative to the base>]
 Output: ERROR and WARN lines per file. Exit code 1 when there is an error.
@@ -151,6 +153,100 @@ def check_file(path, rel, cfg, problems):
                     error(f"body line {n}: broken link: {file_part}")
 
 
+def section(body, name):
+    """The lines of a level-1 section (code blocks included), up to the next level-1 heading outside code."""
+    out, inside, taking = [], False, False
+    for line in body.splitlines():
+        if FENCE.match(line.strip()):
+            inside = not inside
+        if not inside and line.startswith("# "):
+            if taking:
+                break
+            taking = line[2:].strip() == name
+            continue
+        if taking:
+            out.append(line)
+    return out
+
+
+def check_traceability(base, cfg, scope, problems, as_active=()):
+    """Every active document exists because a journey needs it (the `traceability` block of base.yaml).
+    scope: absolute paths to report on; as_active: paths to check as if already active (kb_close)."""
+    tr = cfg.get("traceability")
+    if not tr:
+        return
+    docs = kb_base.documents(base, cfg)
+    cited = kb_base.citations(docs, cfg)
+    active = (cfg.get("status") or {}).get("active")
+    journeys = set(kb_base.types_with_role(cfg, "journeys"))
+    rules = set(kb_base.types_with_role(cfg, "contexts"))
+    terms = set(kb_base.types_with_role(cfg, "glossary"))
+    glossary = kb_base.folder_of(cfg, "glossary")
+    contexts_root = os.path.join(base, kb_base.folder_of(cfg, "contexts") or "")
+    minimum = int(tr.get("min_term_citations", 2))
+    rel = lambda p: os.path.relpath(p, base)  # noqa: E731
+
+    def context_of(path):
+        """The nearest folder above a document that has a glossary folder: where its terms belong."""
+        d = os.path.dirname(path)
+        while d.startswith(contexts_root + os.sep):
+            if os.path.isdir(os.path.join(d, glossary)) and os.path.basename(d) != glossary:
+                return d
+            d = os.path.dirname(d)
+        return None
+
+    for path, fm in docs.items():
+        if path not in scope or not (fm.get("status") == active or path in as_active):
+            continue
+        kind = fm.get("type")
+        error = lambda msg: problems.append(("ERROR", rel(path), msg))  # noqa: E731
+        if kind in rules and not any(docs[q].get("type") in journeys for q in cited[path]):
+            error("orphan rule: no journey links to it")
+        elif kind in terms:
+            if len(cited[path]) < minimum:
+                error(f"not a term: cited by {len(cited[path])} document(s), minimum {minimum}; "
+                      "explain it in the text that uses it")
+            if rel(path).split(os.sep)[0] == glossary:
+                places = {context_of(q) for q in cited[path] if q.startswith(contexts_root + os.sep)}
+                if len(places) == 1 and None not in places:
+                    place = places.pop()
+                    problems.append(("WARN", rel(path), f"used only by {rel(place)}: move it to {rel(place)}/{glossary}/"))
+        elif kind in journeys:
+            actors = fm.get(tr.get("actors_field", "actors")) or []
+            actors = [str(a) for a in (actors if isinstance(actors, list) else [actors])]
+            if not actors:
+                error(f"an active journey lists its actors ({tr.get('actors_field', 'actors')} in the frontmatter)")
+            _, body = split_frontmatter(open(path, encoding="utf-8").read())
+            steps = [l for l in section(body, tr.get("steps_section", "Steps")) if re.match(r"\s*\d+\.", l)]
+            labels = {a.lower() for a in actors}
+            for a in actors:
+                if not any(f"**{a.lower()}:**" in l.lower() for l in steps):
+                    error(f"actor '{a}' appears in no step")
+            for line in steps:
+                m = re.match(r"\s*(\d+)\.\s*\*\*([^*]+?):\*\*", line)
+                if m and m.group(2).strip().lower() in labels:
+                    continue
+                targets = {os.path.normpath(os.path.join(os.path.dirname(path), urllib.parse.unquote(t.partition("#")[0])))
+                           for t in LINK.findall(line)}
+                if not any(docs.get(t, {}).get("type") in rules for t in targets):
+                    number = re.match(r"\s*(\d+)", line).group(1)
+                    error(f"step {number} starts with no declared actor (**<actor>:**) and cites no rule")
+            flow = section(body, tr.get("flow_section", "Flow"))
+            lanes = sum(1 for l in flow if re.match(r"\s*subgraph\b", l))
+            if flow and len(actors) > 1 and lanes < len(actors):
+                error(f"the flow has {lanes} lane(s) for {len(actors)} actors: one subgraph per actor")
+
+    if os.path.isdir(contexts_root):
+        for root, dirs, names in os.walk(contexts_root):
+            dirs[:] = [d for d in dirs if not d.startswith(".") and d != glossary]
+            index = os.path.join(root, "index.md")
+            if root == contexts_root or "index.md" not in names or index not in scope:
+                continue
+            if not any(p.startswith(root + os.sep) and fm.get("type") in rules and glossary not in rel(p).split(os.sep)
+                       for p, fm in docs.items()):
+                problems.append(("ERROR", rel(index), "context without rules: a context exists to group rules"))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--base", required=True)
@@ -180,6 +276,7 @@ def main():
     for f in sorted(files):
         check_file(f, os.path.relpath(f, base), cfg, problems)
     scanned = set(files)
+    check_traceability(base, cfg, {os.path.normpath(f) for f in files}, problems)
     for index, (current, text) in kb_index.build(base, cfg).items():
         if index in scanned and current != text:
             problems.append(("ERROR", os.path.relpath(index, base),

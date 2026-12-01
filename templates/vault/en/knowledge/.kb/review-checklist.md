@@ -6,7 +6,7 @@ The reviewer checks each item and reports the file, the line and the suggested f
 
 - [ ] The frontmatter has every required field, and the `type` exists in the configuration.
 - [ ] The sections follow the type's template, in order.
-- [ ] The document is in the right folder: journey in `Journeys/`, standalone rule at the context root, term in `Glossary/`, process part in the parts folder.
+- [ ] The document is in the right folder: journey in `Journeys/`, standalone rule at the context root, term in the context's `Glossary/` (at the root only the terms shared by several contexts).
 - [ ] The document is listed in the folder's `index.md`, with the same description as the frontmatter.
 
 ## Content

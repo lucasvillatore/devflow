@@ -6,7 +6,7 @@ O revisor confere cada item e aponta o arquivo, a linha e a correção sugerida.
 
 - [ ] O frontmatter tem todos os campos obrigatórios, e o `type` existe na configuração.
 - [ ] As seções seguem o molde do tipo, na ordem.
-- [ ] O documento está na pasta certa: jornada em `Jornadas/`, regra solta na raiz do contexto, termo no `Glossário/`, parte do processo na pasta de partes.
+- [ ] O documento está na pasta certa: jornada em `Jornadas/`, regra solta na raiz do contexto, termo no `Glossário/` do contexto (na raiz só os termos comuns a vários contextos).
 - [ ] O documento está listado no `index.md` da pasta, com a mesma description do frontmatter.
 
 ## Conteúdo

@@ -28,7 +28,7 @@
 
 ## Format
 
-- **No tables** in terms, rules and process parts.
+- **No tables** in terms and rules.
 - **Links always to the file**, never to a heading (`file.md#heading`).
 - **Relative markdown links**, with encoded spaces (`%20`).
 - **No "Citations" or "Where it applies" sections.** To see where a rule applies, look at the backlinks.

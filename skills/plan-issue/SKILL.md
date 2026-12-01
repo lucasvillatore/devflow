@@ -32,7 +32,7 @@ Read `references/interview.md` and the templates in `templates/issue/<language>/
 2. **Interview** following `references/interview.md`. After **each** answered round, write the settled decisions into the planning file before asking the next round:
    - **Context**: the decisions, one short line each, grouped by subject.
    - **How**: where the changes go, how the work is split, how data is read and stored.
-   - **Knowledge to record**: terms, business rules or repository facts that came up and are not in the Vault. Do not write them into the knowledge base.
+   - **Knowledge to record**: terms, business rules or repository facts that came up and are not in the Vault, each with its origin (the journey step a rule serves, the documents that use a term). Do not write them into the knowledge base.
    An Issue that spans several repositories is planned once: decisions usually hold for all of them. Ask which repository each change belongs to.
 
 3. **Stop** when no decision is open and wait for the user to confirm you are aligned.

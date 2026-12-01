@@ -2,7 +2,9 @@
 
 ## O que é
 
-Uma política do negócio e a consequência prática dela. Trata de um assunto só.
+Uma decisão que o negócio tomou e que poderia ter sido outra ("só", "nunca", "sempre", uma condição), e a consequência prática dela. Trata de um assunto só.
+
+**Só existe se** algum passo de jornada depende dela: pelo menos uma jornada aponta para a regra.
 
 Não é regra:
 - o comportamento esperado de uma correção ou o critério de aceite de uma Issue: fica na Issue;

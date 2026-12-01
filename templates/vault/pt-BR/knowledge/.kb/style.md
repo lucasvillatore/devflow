@@ -28,7 +28,7 @@
 
 ## Formato
 
-- **Sem tabelas** em termos, regras e partes do processo.
+- **Sem tabelas** em termos e regras.
 - **Links sempre para o arquivo**, nunca para um título (`arquivo.md#titulo`).
 - **Links relativos em markdown**, com espaços codificados (`%20`).
 - **Sem seções Citations nem "Onde vale".** Para saber onde uma regra vale, veja os backlinks.

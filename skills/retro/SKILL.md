@@ -71,7 +71,7 @@ Then ask which items to act on.
 
 - **Guardrail**: give the exact `/devflow:add-guardrail "..."` command for each; the user runs it (one guardrail per run).
 - **Vault convention, repository profile**: show the lines and the file, write after confirmation.
-- **Knowledge base** (term, rule, journey): never write base documents here, even when the user asks; the kb skills have the research, the outline and the gate that decide what is a rule. Record the candidates in `retro.md` as a `kb-plan` block (format in `<plugin>/scripts/kb_plan.py`, `approved: null`: a retro never approves) with their kind, target and evidence, and give the kb skill command (`/devflow:kb-edit` for one or a few documents, `/devflow:kb-context` for a subject that needs research, `/devflow:kb-journey` for a journey).
+- **Knowledge base** (term, rule, journey): never write base documents here, even when the user asks; the kb skills have the research, the outline and the gate that decide what is a rule. Record the candidates in `retro.md` as a `kb-plan` block (format in `<plugin>/scripts/kb_plan.py`, `approved: null`: a retro never approves) with their kind, target, origin (`from`: the journey a rule serves; `used_by`: the documents that use a term) and evidence, and give the kb skill command (`/devflow:kb-edit` for one or a few documents, `/devflow:kb-context` for a subject that needs research, `/devflow:kb-journey` for a journey).
 - **devflow issue**: show the draft; run `gh issue create` only if the user asks.
 
 ## 4. Record

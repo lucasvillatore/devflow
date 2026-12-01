@@ -2,7 +2,9 @@
 
 ## What it is
 
-The meaning of a business term. It contains no rules.
+The meaning of a word with its own sense in the business, that an outsider would ask "what is that?" about (the context's language, in DDD). It contains no rules.
+
+**It exists only if** at least two documents cite it (a link or its name in the text) and it does not explain itself. Otherwise the word is explained in the text that uses it. An actor that appears in two or more journeys is also a term.
 
 ## Where it lives
 
