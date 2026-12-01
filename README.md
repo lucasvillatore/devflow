@@ -78,7 +78,7 @@ A **Component** is any self-contained part of devflow (a skill, an agent, a scri
 
 The source of truth is [components.json](components.json): Areas, their skills, and which are required. To see what exists right now, with each skill's purpose and what is planned, run `/devflow:ask` or `python3 scripts/catalog.py`. New Components start in the `experimental` Area. Vault skeletons per language are in `templates/vault/`.
 
-Working on devflow itself: see [CLAUDE.md](CLAUDE.md) (principles, where things go, the tests to run).
+Working on devflow itself: see [AGENTS.md](AGENTS.md) (principles, where things go, the tests to run).
 
 Requirements: `gh` authenticated and Python 3 with PyYAML (knowledge Area).
 
