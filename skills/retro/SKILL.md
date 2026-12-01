@@ -35,7 +35,7 @@ Go through the session looking for:
 - **Missing knowledge**: facts the session had to discover that are not in the Vault. Look in particular for:
   - **diverging terms**: a term used differently from the glossary, or two names for the same thing (a candidate for a glossary entry or a flagged ambiguity);
   - **walked paths**: a flow followed end to end while investigating (e.g. cart → coupon → price calculation) that is not a journey, or is a step missing from an existing journey;
-  - **rules found in code**: a business rule understood only by reading the code (keep the `file:line` as evidence, the format `kb-context` uses);
+  - **decisions found in code**: a business decision the session revealed and that someone would look up by name (keep the `file:line` as evidence, the format `kb-context` uses). Not a candidate: the expected behavior of a fix or the Issue's acceptance criteria (they stay in the Issue and the PR). Test: if someone from the business would say "of course, that is what X means", it is not a rule;
   - **operational facts**: a repository's quirk, a command, how to reach some data.
 
 Drop anything that happened once for a reason that will not repeat.
@@ -65,7 +65,7 @@ Where the fix goes:
 
 Prefer a check to an instruction: an instruction costs context in every session and can be ignored; a check costs nothing until it fires.
 
-**Missing knowledge**, one line each: the fact, where it belongs (glossary term, business rule, journey, repository profile, investigate notes) and the evidence.
+**Missing knowledge**, one line each: the fact, its kind, where it belongs and the evidence. Kinds: **decision** (a business rule), **definition** (a glossary term), **consequence of** <a broader rule, existing or proposed> (it goes into that rule, not into a new one), **journey step**, **operational fact** (repository profile or investigate notes). A bug fix is not on the list.
 
 Then ask which items to act on.
 
@@ -73,7 +73,7 @@ Then ask which items to act on.
 
 - **Guardrail**: give the exact `/devflow:add-guardrail "..."` command for each; the user runs it (one guardrail per run).
 - **Vault convention, repository profile, investigate notes**: show the lines and the file, write after confirmation.
-- **Knowledge base** (term, rule, journey): suggest the kb skill that writes it (`/devflow:kb-context` or `/devflow:kb-journey`); do not write base documents here.
+- **Knowledge base** (term, rule, journey): never write base documents here, even when the user asks; the kb skills have the research, the outline and the gate that decide what is a rule. Record the candidates with their kind and evidence in `retro.md`, and give the kb skill command (`/devflow:kb-context` or `/devflow:kb-journey`).
 - **devflow issue**: show the draft; run `gh issue create` only if the user asks.
 
 ## 4. Record
