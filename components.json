@@ -51,7 +51,8 @@
         "investigate-issue",
         "refactor",
         "refactor-plan",
-        "kb-edit"
+        "kb-edit",
+        "kb-explore"
       ]
     }
   }

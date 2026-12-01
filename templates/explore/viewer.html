@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exploration</title>
+<style>
+  :root { --bg:#f6f6f4; --panel:#ffffff; --ink:#1c1c1e; --muted:#66666d; --line:#d9d9d4; --canvas:#fbfbfa; --soft:#eef1f8;
+          --frontier:#e0a800; --visited:#2f5bd3; --current:#d64545; --noaccess:#8a8a92; --out:#b9b9c0; --goal:#2e9d5b; --external:#8e5bd3;
+          --new:#2f5bd3; --inbase:#2e9d5b; --differs:#d64545; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#141416; --panel:#1d1d20; --ink:#ececf0; --muted:#9a9aa3; --line:#34343a; --canvas:#18181b; --soft:#232a3a;
+          --frontier:#f0c040; --visited:#7d9cff; --current:#ff6b6b; --noaccess:#6e6e76; --out:#4a4a52; --goal:#4cc27f; --external:#b48cff;
+          --new:#7d9cff; --inbase:#4cc27f; --differs:#ff6b6b; } }
+  :root[data-theme="dark"] { --bg:#141416; --panel:#1d1d20; --ink:#ececf0; --muted:#9a9aa3; --line:#34343a; --canvas:#18181b; --soft:#232a3a;
+          --frontier:#f0c040; --visited:#7d9cff; --current:#ff6b6b; --noaccess:#6e6e76; --out:#4a4a52; --goal:#4cc27f; --external:#b48cff;
+          --new:#7d9cff; --inbase:#4cc27f; --differs:#ff6b6b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 system-ui, -apple-system, sans-serif; }
+  header { padding:14px 16px 10px; border-bottom:1px solid var(--line); background:var(--panel); }
+  h1 { margin:0 0 4px; font-size:20px; }
+  h2 { font-size:15px; margin:18px 0 6px; }
+  h3 { font-size:14px; margin:12px 0 4px; }
+  .muted { color:var(--muted); }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .chip { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:1px 9px; font-size:12px; }
+  .tabs { display:flex; gap:6px; margin-top:10px; }
+  button { font:inherit; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:4px 10px; cursor:pointer; }
+  button[aria-pressed=true] { border-color:var(--ink); font-weight:600; }
+  button.danger { border-color:var(--differs); color:var(--differs); }
+  button:disabled { opacity:.45; cursor:default; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 400px; height:calc(100vh - 128px); min-height:480px; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; height:auto; } aside { border-left:none; border-top:1px solid var(--line); max-height:none; } .stage { height:60vh; } }
+  section { display:flex; flex-direction:column; min-width:0; }
+  .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 16px; border-bottom:1px solid var(--line); background:var(--panel); }
+  input[type=range] { flex:1; min-width:120px; }
+  .stage { position:relative; flex:1; background:var(--canvas); overflow:hidden; touch-action:none; cursor:grab; }
+  .stage svg { width:100%; height:100%; position:absolute; inset:0; }
+  aside { border-left:1px solid var(--line); background:var(--panel); padding:14px 16px; overflow:auto; }
+  ul { padding-left:18px; margin:4px 0; }
+  li { margin:3px 0; }
+  code { font-size:12px; color:var(--muted); word-break:break-all; }
+  .label { font-size:12px; fill:var(--ink); }
+  .sub { font-size:10px; fill:var(--muted); }
+  .item { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin:6px 0; }
+  .item.ok { border-color:var(--inbase); }
+  .tag { font-size:11px; font-weight:600; }
+  .tag.new { color:var(--new); } .tag.in-base { color:var(--inbase); } .tag.differs { color:var(--differs); }
+  textarea, input[type=text] { width:100%; font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:4px 6px; }
+  textarea { min-height:44px; resize:vertical; }
+  details { margin-top:8px; }
+  summary { cursor:pointer; color:var(--muted); }
+  .legend span { display:inline-flex; align-items:center; gap:4px; margin:0 10px 4px 0; font-size:12px; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  .nav button { margin:2px 4px 2px 0; }
+  #saved { font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div id="summary"></div>
+  <div class="row" id="counts" style="margin-top:6px"></div>
+  <div class="tabs"><button id="tab-journey"></button><button id="tab-search"></button><span id="saved" class="muted" style="margin-left:auto"></span></div>
+</header>
+<main>
+  <section>
+    <div class="controls" id="search-controls">
+      <button id="play"></button><button id="back">◀</button><button id="fwd">▶</button>
+      <input type="range" id="slider" min="0" value="0"><span id="clock" class="muted"></span>
+      <button id="fit"></button>
+    </div>
+    <div class="controls" id="journey-controls"><span id="journey-hint" class="muted"></span><button id="fit-j" style="margin-left:auto"></button></div>
+    <div class="stage" id="stage"><svg id="svg"><g id="view"><g id="edges"></g><g id="nodes"></g></g></svg></div>
+  </section>
+  <aside id="panel"></aside>
+</main>
+<script type="application/json" id="data">
+{}
+</script>
+<script>
+let D = JSON.parse(document.getElementById('data').textContent);
+const PT = (D.language || '').toLowerCase().startsWith('pt');
+const T = PT ? {
+  journey:'Jornada', search:'Busca', play:'Reproduzir', pause:'Pausar', fit:'Ajustar',
+  status:{frontier:'fronteira', visited:'visitado', current:'atual', 'no-access':'sem acesso', 'out-of-scope':'fora do escopo', capped:'limite de nós', external:'externo', 'after-goal':'depois do objetivo', pruned:'cortado', cut:'galho cortado'},
+  rule:{'new':'nova', 'in-base':'já na base', differs:'diverge da base'}, relation:{'new':'novo', same:'mesmo conceito', similar:'parecido'},
+  counts:{steps:'passos', rules_new:'regras novas', rules_in_base:'já na base', rules_differ:'divergem', concepts:'conceitos', gaps:'lacunas'},
+  pickStep:'Clique num passo para revisar.', pickNode:'Clique num nó. Com a página aberta pelo servidor, você pode cortar o galho.',
+  noJourney:'A jornada aparece aqui quando a busca terminar. Acompanhe na aba Busca.', hint:'Clique num passo; siga pelas próximas etapas.',
+  actors:'Atores', rules:'Regras', variants:'Desvios', concepts:'Conceitos', questions:'Para decidir', gaps:'Lacunas', technical:'Técnico',
+  next:'Próximas etapas', detours:'Desvios a partir daqui', prev:'Vem de', cutHere:'Cortar a partir daqui', cutBranch:'Cortar galho', undoCut:'Desfazer corte',
+  name:'Nome', suggested:'Sugerido', link:'Na base (link)', meaning:'O que é', inCode:'No código', answer:'Sua resposta', recommendation:'Recomendação',
+  readonly:'Somente leitura: abra com o servidor para revisar e cortar.', saved:'Salvo', context:'Contexto', inferred:'inferência', goal:'objetivo', edit:'Texto',
+  steps:'Passos', notes:'Notas gerais', overview:'Visão geral', repo:'Repositório', reason:'Entrou por', out:'Saídas', reviewed:'revisadas'
+} : {
+  journey:'Journey', search:'Search', play:'Play', pause:'Pause', fit:'Fit',
+  status:{frontier:'frontier', visited:'visited', current:'current', 'no-access':'no access', 'out-of-scope':'out of scope', capped:'node cap', external:'external', 'after-goal':'after the goal', pruned:'pruned', cut:'cut branch'},
+  rule:{'new':'new', 'in-base':'in the base', differs:'differs from the base'}, relation:{'new':'new', same:'same concept', similar:'similar'},
+  counts:{steps:'steps', rules_new:'new rules', rules_in_base:'in the base', rules_differ:'differ', concepts:'concepts', gaps:'gaps'},
+  pickStep:'Click a step to review it.', pickNode:'Click a node. With the page opened by the server, you can cut its branch.',
+  noJourney:'The journey shows here when the search ends. Follow it in the Search tab.', hint:'Click a step; follow the next steps.',
+  actors:'Actors', rules:'Rules', variants:'Detours', concepts:'Concepts', questions:'To decide', gaps:'Gaps', technical:'Technical',
+  next:'Next steps', detours:'Detours from here', prev:'Comes from', cutHere:'Cut from here', cutBranch:'Cut branch', undoCut:'Undo cut',
+  name:'Name', suggested:'Suggested', link:'In the base (link)', meaning:'What it is', inCode:'In the code', answer:'Your answer', recommendation:'Recommendation',
+  readonly:'Read only: open it through the server to review and cut.', saved:'Saved', context:'Context', inferred:'inference', goal:'goal', edit:'Text',
+  steps:'Steps', notes:'General notes', overview:'Overview', repo:'Repository', reason:'Entered through', out:'Out', reviewed:'reviewed'
+};
+document.documentElement.lang = PT ? 'pt-BR' : 'en';
+const NS = 'http://www.w3.org/2000/svg';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const COLORS = {frontier:'--frontier', visited:'--visited', current:'--current', 'no-access':'--noaccess', 'out-of-scope':'--out', capped:'--out', external:'--external', 'after-goal':'--out', pruned:'--out'};
+const $ = id => document.getElementById(id);
+const panel = $('panel');
+let tab = (D.journey && D.journey.steps && D.journey.steps.length) ? 'journey' : 'search';
+let review = D.review || {}; ['rules','concepts','steps','answers'].forEach(k => review[k] = review[k] || {});
+let selStep = null, selNode = null, t = 0, timer = null;
+
+// ---------- header ----------
+function header() {
+  const J = D.journey || {}, G = D.graph || {};
+  $('title').textContent = J.title || G.title || '';
+  $('summary').innerHTML = J.summary ? `<div>${esc(J.summary)}</div>` : `<div class="muted">${esc(G.explanation || '')}</div>`;
+  const c = J.counts || {};
+  $('counts').innerHTML = Object.keys(T.counts).filter(k => c[k] !== undefined).map(k => `<span class="chip"><b>${c[k]}</b> ${T.counts[k]}</span>`).join('')
+    + (J.actors || []).map(a => `<span class="chip" title="${esc(a.description)}">👤 ${esc(a.name)}</span>`).join('');
+  $('tab-journey').textContent = T.journey; $('tab-search').textContent = T.search;
+  $('tab-journey').setAttribute('aria-pressed', tab === 'journey'); $('tab-search').setAttribute('aria-pressed', tab === 'search');
+  $('search-controls').style.display = tab === 'search' ? '' : 'none';
+  $('journey-controls').style.display = tab === 'journey' ? '' : 'none';
+  $('fit').textContent = T.fit; $('fit-j').textContent = T.fit; $('journey-hint').textContent = T.hint;
+  if (!D.served) $('saved').textContent = T.readonly;
+}
+
+// ---------- pan and zoom (shared) ----------
+const stage = $('stage'), view = $('view');
+let k = 1, ox = 0, oy = 0, drag = null, moved = false, bounds = {w: 400, h: 300};
+const apply = () => view.setAttribute('transform', `translate(${ox},${oy}) scale(${k})`);
+function fit() { k = Math.min(stage.clientWidth / bounds.w, stage.clientHeight / bounds.h, 1.3) || 1; ox = 10; oy = 10; apply(); }
+stage.addEventListener('wheel', ev => { ev.preventDefault(); const f = ev.deltaY < 0 ? 1.1 : 0.9, r = stage.getBoundingClientRect();
+  const mx = ev.clientX - r.left, my = ev.clientY - r.top; ox = mx - (mx - ox) * f; oy = my - (my - oy) * f; k *= f; apply(); }, {passive:false});
+stage.addEventListener('pointerdown', ev => { drag = {x: ev.clientX - ox, y: ev.clientY - oy}; moved = false; });
+window.addEventListener('pointermove', ev => { if (drag) { moved = true; ox = ev.clientX - drag.x; oy = ev.clientY - drag.y; apply(); } });
+window.addEventListener('pointerup', () => { drag = null; });
+$('fit').onclick = fit; $('fit-j').onclick = fit;
+
+function wrap(text, n) {
+  const words = String(text || '').split(/\s+/), lines = [''];
+  words.forEach(w => { if ((lines[lines.length - 1] + ' ' + w).trim().length > n && lines.length < 3) lines.push(w); else lines[lines.length - 1] = (lines[lines.length - 1] + ' ' + w).trim(); });
+  if (lines.length === 3 && words.join(' ').length > n * 3) lines[2] = lines[2].slice(0, n - 1) + '…';
+  return lines;
+}
+function arrow(x1, y1, x2, y2, color, dashed) {
+  const p = document.createElementNS(NS, 'path'), mx = (x1 + x2) / 2;
+  p.setAttribute('d', `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`);
+  p.setAttribute('fill', 'none'); p.setAttribute('stroke', color); p.setAttribute('stroke-width', '1.6');
+  if (dashed) p.setAttribute('stroke-dasharray', '5 4');
+  p.setAttribute('marker-end', 'url(#arrow)');
+  return p;
+}
+function defs() {
+  let d = document.getElementById('defs');
+  if (!d) { d = document.createElementNS(NS, 'defs'); d.id = 'defs'; $('svg').insertBefore(d, view); }
+  d.innerHTML = `<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${css('--muted')}"/></marker>`;
+}
+
+// ---------- journey diagram ----------
+const stepById = () => Object.fromEntries(((D.journey || {}).steps || []).map(s => [s.id, s]));
+const isCutStep = s => (s.nodes || []).length > 0 && s.nodes.every(n => ((D.graph.nodes || {})[n] || {}).cut);
+function ruleStats(s) { const rs = s.rules || []; return [rs.filter(r => (review.rules[r.id] || {}).ok).length, rs.length]; }
+function drawJourney() {
+  const S = stepById(), J = D.journey || {};
+  const gE = $('edges'), gN = $('nodes'); gE.innerHTML = ''; gN.innerHTML = ''; defs();
+  if (!J.steps || !J.steps.length) { bounds = {w: 400, h: 200}; panel.innerHTML = `<p class="muted">${T.noJourney}</p>`; return; }
+  const depth = {}, order = [], queue = [[J.start || J.steps[0].id, 0]];
+  while (queue.length) { const [id, d] = queue.shift(); if (!S[id] || id in depth) continue; depth[id] = d; order.push(id);
+    (S[id].next || []).forEach(n => queue.push([n, d + 1])); (S[id].detours || []).forEach(n => queue.push([n, d + 1])); }
+  J.steps.forEach(s => { if (!(s.id in depth)) { depth[s.id] = 0; order.push(s.id); } });
+  const W = 270, H = 96, BW = 230, BH = 72, rows = {}, pos = {};
+  order.forEach(id => { const d = depth[id]; rows[d] = (rows[d] || 0); pos[id] = {x: 20 + d * W, y: 20 + rows[d] * H}; rows[d]++; });
+  bounds = {w: 40 + (Math.max(...Object.values(depth)) + 1) * W, h: 40 + Math.max(...Object.values(rows)) * H};
+  J.steps.forEach(s => {
+    [...(s.next || []).map(n => [n, false]), ...(s.detours || []).map(n => [n, true])].forEach(([n, dashed]) => {
+      if (!pos[n]) return; const a = pos[s.id], b = pos[n];
+      gE.appendChild(arrow(a.x + BW, a.y + BH / 2, b.x - 2, b.y + BH / 2, css(isCutStep(S[n]) ? '--out' : '--muted'), dashed));
+    });
+  });
+  J.steps.forEach(s => {
+    const p = pos[s.id], g = document.createElementNS(NS, 'g'), cut = isCutStep(s), [ok, total] = ruleStats(s);
+    const color = cut ? css('--out') : s.goal ? css('--goal') : (s.rules || []).some(r => r.status === 'differs') ? css('--differs') : css('--visited');
+    const text = (review.steps[s.id] || {}).text || s.text, lines = wrap(text, 34);
+    g.setAttribute('transform', `translate(${p.x},${p.y})`); g.style.cursor = 'pointer'; g.style.opacity = cut ? .45 : 1;
+    g.innerHTML = `<rect width="${BW}" height="${BH}" rx="10" fill="${s.id === selStep ? color + '33' : css('--panel')}" stroke="${color}" stroke-width="${s.id === selStep ? 3 : 1.6}" ${cut ? 'stroke-dasharray="5 4"' : ''}></rect>
+      <text class="label" x="10" y="18" font-weight="700">${esc(s.actor || '·')}</text>
+      ${lines.map((l, i) => `<text class="label" x="10" y="${35 + i * 14}">${esc(l)}</text>`).join('')}
+      ${total ? `<text class="sub" x="${BW - 8}" y="18" text-anchor="end">${ok}/${total}</text>` : ''}`;
+    g.addEventListener('click', () => { if (!moved) { selStep = s.id; drawJourney(); stepPanel(); } });
+    gN.appendChild(g);
+  });
+  if (!selStep) overviewPanel();
+}
+
+// ---------- review panel ----------
+let saveTimer = null;
+function save() {
+  if (!D.served) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => fetch('/api/review', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(review)})
+    .then(r => r.json()).then(r => { $('saved').textContent = `${T.saved} ${String(r.saved_at || '').slice(11)}`; }).catch(() => {}), 400);
+}
+const ro = () => D.served ? '' : 'disabled';
+function bindReview(root) {
+  root.querySelectorAll('[data-r]').forEach(el => {
+    const [kind, id, field] = el.dataset.r.split(':');
+    el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', () => {
+      if (kind === 'answers' || kind === 'notes') { if (kind === 'notes') review.notes = el.value; else review.answers[id] = el.value; }
+      else { review[kind][id] = review[kind][id] || {}; review[kind][id][field] = el.type === 'checkbox' ? el.checked : el.value; }
+      save(); if (tab === 'journey' && (el.type === 'checkbox' || field === 'text')) drawJourney();
+    });
+  });
+  root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { selStep = b.dataset.go; drawJourney(); stepPanel(); });
+  root.querySelectorAll('[data-cut]').forEach(b => b.onclick = () => cut(b.dataset.cut.split(','), b.dataset.undo === '1'));
+}
+function ruleHtml(r) {
+  const rv = review.rules[r.id] || {};
+  return `<div class="item ${rv.ok ? 'ok' : ''}">
+    <label class="row"><input type="checkbox" data-r="rules:${r.id}:ok" ${rv.ok ? 'checked' : ''} ${ro()}>
+      <span class="tag ${r.status}">${T.rule[r.status] || r.status}</span>${r.inferred ? `<span class="chip">${T.inferred}</span>` : ''}</label>
+    <textarea data-r="rules:${r.id}:text" ${ro()}>${esc(rv.text || r.text)}</textarea>
+    ${r.divergence ? `<div><b>${T.rule.differs}:</b> ${esc(r.divergence)}</div>` : ''}
+    ${r.kb ? `<div class="muted">↳ ${esc(r.kb)}</div>` : ''}
+    ${r.context ? `<div class="muted">${T.context}: ${esc(r.context)}${r.context_kb ? ` (${esc(r.context_kb)})` : ''}</div>` : ''}
+    ${(r.evidence || []).length ? `<details><summary>${T.technical}</summary>${r.evidence.map(e => `<code>${esc(e)}</code>`).join('<br>')}</details>` : ''}</div>`;
+}
+function conceptHtml(c) {
+  const rv = review.concepts[c.id] || {};
+  return `<div class="item ${rv.ok ? 'ok' : ''}">
+    <label class="row"><input type="checkbox" data-r="concepts:${c.id}:ok" ${rv.ok ? 'checked' : ''} ${ro()}><b>${esc(rv.name || c.suggested)}</b>
+      <span class="chip">${T.relation[c.relation] || c.relation}</span></label>
+    <div>${T.name}: <input type="text" data-r="concepts:${c.id}:name" value="${esc(rv.name || c.suggested)}" ${ro()}></div>
+    <div class="muted">${T.suggested}: ${esc(c.suggested)}</div>
+    <div>${T.meaning}: ${esc(c.meaning)}</div>
+    <div>${T.link}: <input type="text" data-r="concepts:${c.id}:kb" value="${esc(rv.kb ?? c.kb ?? '')}" placeholder="Glossário/…" ${ro()}></div>
+    <details><summary>${T.inCode}</summary>${(c.code_names || []).map(n => `<code>${esc(n)}</code>`).join(', ')}<br>${(c.evidence || []).map(e => `<code>${esc(e)}</code>`).join('<br>')}</details></div>`;
+}
+function questionHtml(q) {
+  return `<div class="item"><div>${esc(q.text)}</div><div class="muted">${T.recommendation}: ${esc(q.recommendation)}</div>
+    <textarea data-r="answers:${q.id}" placeholder="${T.answer}" ${ro()}>${esc(review.answers[q.id] || '')}</textarea></div>`;
+}
+function stepPanel() {
+  const J = D.journey, S = stepById(), s = S[selStep]; if (!s) return overviewPanel();
+  const from = J.steps.filter(x => (x.next || []).includes(s.id) || (x.detours || []).includes(s.id));
+  const concepts = (J.concepts || []).filter(c => (c.steps || []).includes(s.id));
+  const qs = (J.questions || []).filter(q => q.step === s.id);
+  const btn = (ids) => ids.filter(i => S[i]).map(i => `<button data-go="${i}">${esc(S[i].actor ? S[i].actor + ': ' : '')}${esc(((review.steps[i] || {}).text || S[i].text).slice(0, 48))}</button>`).join('');
+  const cutNow = isCutStep(s), tech = s.technical || {};
+  panel.innerHTML = `<button data-go="">← ${T.overview}</button>
+    <h2>${esc(s.actor ? s.actor + ': ' : '')}${esc((review.steps[s.id] || {}).text || s.text)}${s.goal ? ` <span class="chip">${T.goal}</span>` : ''}</h2>
+    <div class="muted">${esc(s.detail || '')}</div>
+    <h3>${T.edit}</h3><textarea data-r="steps:${s.id}:text" ${ro()}>${esc((review.steps[s.id] || {}).text || s.text)}</textarea>
+    ${from.length ? `<h3>${T.prev}</h3><div class="nav">${btn(from.map(x => x.id))}</div>` : ''}
+    ${(s.next || []).length ? `<h3>${T.next}</h3><div class="nav">${btn(s.next)}</div>` : ''}
+    ${(s.detours || []).length ? `<h3>${T.detours}</h3><div class="nav">${btn(s.detours)}</div>` : ''}
+    ${(s.rules || []).length ? `<h2>${T.rules}</h2>${s.rules.map(ruleHtml).join('')}` : ''}
+    ${(s.variants || []).length ? `<h2>${T.variants}</h2><ul>${s.variants.map(v => `<li>${esc(v)}</li>`).join('')}</ul>` : ''}
+    ${concepts.length ? `<h2>${T.concepts}</h2>${concepts.map(conceptHtml).join('')}` : ''}
+    ${qs.length ? `<h2>${T.questions}</h2>${qs.map(questionHtml).join('')}` : ''}
+    <details><summary>${T.technical}</summary><div>${T.repo}: <code>${esc(tech.repo || '')}</code> @ <code>${esc(tech.commit || '')}</code></div>
+      ${(tech.evidence || []).map(e => `<code>${esc(e)}</code>`).join('<br>')}<ul>${(tech.out || []).map(o => `<li><code>${esc(o)}</code></li>`).join('')}</ul></details>
+    ${(s.nodes || []).length ? `<p><button class="danger" data-cut="${esc(s.nodes.join(','))}" data-undo="${cutNow ? 1 : 0}" ${D.served ? '' : 'disabled'}>${cutNow ? T.undoCut : T.cutHere}</button></p>` : ''}`;
+  bindReview(panel);
+}
+function overviewPanel() {
+  selStep = null;
+  const J = D.journey || {};
+  if (!J.steps) { panel.innerHTML = `<p class="muted">${T.noJourney}</p>`; return; }
+  panel.innerHTML = `<p class="muted">${T.pickStep}</p>
+    ${(J.actors || []).length ? `<h2>${T.actors}</h2><ul>${J.actors.map(a => `<li><b>${esc(a.name)}</b>: ${esc(a.description)}</li>`).join('')}</ul>` : ''}
+    ${(J.concepts || []).length ? `<h2>${T.concepts}</h2>${J.concepts.map(conceptHtml).join('')}` : ''}
+    ${(J.questions || []).length ? `<h2>${T.questions}</h2>${J.questions.map(questionHtml).join('')}` : ''}
+    ${(J.gaps || []).length ? `<h2>${T.gaps}</h2><ul>${J.gaps.map(g => `<li><b>${esc(g.label)}</b> <span class="chip">${T.status[g.status] || g.status}</span> ${esc(g.why)}</li>`).join('')}</ul>` : ''}
+    <h2>${T.notes}</h2><textarea data-r="notes" ${ro()}>${esc(review.notes || '')}</textarea>`;
+  bindReview(panel);
+}
+
+// ---------- search animation ----------
+function searchLayout() {
+  const G = D.graph, nodes = Object.values(G.nodes || {}), first = {};
+  (G.events || []).forEach(e => { if (!(e.node in first)) first[e.node] = e.t; });
+  const byLevel = {}, pos = {};
+  nodes.sort((a, b) => (first[a.id] ?? 0) - (first[b.id] ?? 0)).forEach(n => (byLevel[n.level] = byLevel[n.level] || []).push(n));
+  Object.entries(byLevel).forEach(([lvl, list]) => list.forEach((n, i) => { pos[n.id] = {x: 20 + lvl * 220, y: 20 + i * 60}; }));
+  const xs = Object.values(pos);
+  bounds = {w: Math.max(...xs.map(p => p.x)) + 200, h: Math.max(...xs.map(p => p.y)) + 70};
+  return {nodes, pos};
+}
+function stateAt(t) {
+  const st = {}; let current = null;
+  (D.graph.events || []).slice(0, t).forEach(e => { st[e.node] = e.status; if (e.status === 'visited' || e.status === 'no-access') current = e.node; });
+  return {st, current};
+}
+function drawSearch() {
+  const G = D.graph, ev = G.events || [], {nodes, pos} = searchLayout(), {st, current} = stateAt(t);
+  const gE = $('edges'), gN = $('nodes'); gE.innerHTML = ''; gN.innerHTML = ''; defs();
+  (G.edges || []).forEach(e => { if (pos[e.from] && pos[e.to] && st[e.from] && st[e.to]) {
+    const a = pos[e.from], b = pos[e.to], cut = (G.nodes[e.to] || {}).cut;
+    gE.appendChild(arrow(a.x + 160, a.y + 18, b.x - 2, b.y + 18, css(cut ? '--out' : st[e.from] === 'visited' ? '--visited' : '--line'), cut)); } });
+  nodes.forEach(n => {
+    const s = st[n.id]; if (!s) return;
+    const g = document.createElementNS(NS, 'g'), p = pos[n.id], live = n.id === current && t < ev.length;
+    const color = css(live ? '--current' : n.cut ? '--out' : COLORS[s] || '--out');
+    g.setAttribute('transform', `translate(${p.x},${p.y})`); g.style.cursor = 'pointer'; g.style.opacity = n.cut ? .45 : 1;
+    g.innerHTML = `<rect width="160" height="36" rx="8" stroke-width="${n.id === selNode ? 3 : 2}" stroke="${n.goal && s === 'visited' ? css('--goal') : color}"
+      fill="${s === 'visited' || live ? color + '33' : css('--panel')}" ${['out-of-scope','capped','after-goal','no-access','pruned'].includes(s) || n.cut ? 'stroke-dasharray="4 3"' : ''}></rect>
+      <text class="label" x="8" y="15">${esc(n.label.length > 24 ? n.label.slice(0, 23) + '…' : n.label)}</text>
+      <text class="sub" x="8" y="29">${esc(n.repo || 'external')}</text><title>${esc(n.label)}</title>`;
+    g.addEventListener('click', () => { if (!moved) { selNode = n.id; drawSearch(); nodePanel(); } });
+    gN.appendChild(g);
+  });
+  $('slider').max = ev.length; $('slider').value = t; $('clock').textContent = `${t}/${ev.length}`;
+  $('play').textContent = timer ? T.pause : T.play;
+}
+function nodePanel() {
+  const G = D.graph, n = (G.nodes || {})[selNode];
+  const legend = `<div class="legend">${['current','frontier','visited','no-access','out-of-scope','external','pruned'].map(s => `<span><i class="dot" style="background:var(${COLORS[s] || '--current'})"></i>${T.status[s]}</span>`).join('')}<span><i class="dot" style="background:var(--goal)"></i>${T.goal}</span></div>`;
+  if (!n) { panel.innerHTML = legend + `<p class="muted">${T.pickNode}</p>`; return; }
+  const outs = (G.edges || []).filter(e => e.from === n.id), isCut = (G.pruned || []).includes(n.id);
+  panel.innerHTML = legend + `<h2>${esc(n.label)}</h2>
+    <div class="muted">${T.status[n.status] || n.status}${n.cut ? ' · ' + T.status.cut : ''}${n.goal ? ' · ' + T.goal : ''} · ${T.repo}: ${esc(n.repo || 'external')}</div>
+    <p><b>${T.reason}:</b> ${esc(n.reason)} ${n.evidence ? `<br><code>${esc(n.evidence)}</code>` : ''}</p>
+    ${n.step ? `<p>${n.step.actor ? `<b>${esc(n.step.actor)}:</b> ` : ''}${esc(n.step.text)}</p>` : ''}
+    ${(n.rules || []).length ? `<h3>${T.rules}</h3><ul>${n.rules.map(r => `<li>${esc(r.text)}<br><code>${esc(r.evidence)}</code></li>`).join('')}</ul>` : ''}
+    ${outs.length ? `<h3>${T.out}</h3><ul>${outs.map(e => `<li>${esc(e.kind)}: ${esc(e.label)}<br><code>${esc(e.evidence)}</code></li>`).join('')}</ul>` : ''}
+    ${n.id !== G.start ? `<p><button class="danger" data-cut="${esc(n.id)}" data-undo="${isCut ? 1 : 0}" ${D.served ? '' : 'disabled'}>${isCut ? T.undoCut : T.cutBranch}</button></p>` : ''}
+    ${n.notes ? `<p class="muted">${esc(n.notes)}</p>` : ''}`;
+  bindReview(panel);
+}
+function stop() { clearInterval(timer); timer = null; }
+$('play').onclick = () => { if (timer) { stop(); drawSearch(); return; } if (t >= (D.graph.events || []).length) t = 0;
+  timer = setInterval(() => { t++; if (t >= D.graph.events.length) stop(); drawSearch(); }, 450); drawSearch(); };
+$('back').onclick = () => { stop(); t = Math.max(0, t - 1); drawSearch(); };
+$('fwd').onclick = () => { stop(); t = Math.min(D.graph.events.length, t + 1); drawSearch(); };
+$('slider').oninput = () => { stop(); t = +$('slider').value; drawSearch(); };
+
+// ---------- cut, refresh, tabs ----------
+function cut(ids, undo) {
+  if (!D.served) return;
+  fetch('/api/prune', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ids, undo})})
+    .then(r => r.json()).then(data => { if (data.error) { $('saved').textContent = data.error; return; } D = Object.assign(D, data, {review: D.review}); render(false); });
+}
+function render(refit) {
+  header();
+  if (tab === 'journey') { drawJourney(); if (selStep) stepPanel(); }
+  else { const ev = (D.graph.events || []).length; if (!timer && (t === 0 || t > ev)) t = ev; drawSearch(); nodePanel(); }
+  if (refit) fit();
+}
+$('tab-journey').onclick = () => { tab = 'journey'; stop(); render(true); };
+$('tab-search').onclick = () => { tab = 'search'; render(true); };
+if (D.served) setInterval(() => fetch('/api/data').then(r => r.json()).then(data => {
+  const grew = (data.graph.events || []).length !== (D.graph.events || []).length, hadJourney = !!(D.journey || {}).steps;
+  const wasAtEnd = t >= (D.graph.events || []).length;
+  if (!grew && JSON.stringify(data.journey) === JSON.stringify(D.journey)) return;
+  D.graph = data.graph; D.journey = data.journey;
+  if (wasAtEnd) t = (D.graph.events || []).length;
+  if (!hadJourney && (D.journey || {}).steps) tab = 'journey';
+  const active = document.activeElement && ['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName);
+  if (!active) render(false);
+}).catch(() => {}), 3000);
+t = (D.graph.events || []).length;
+render(true);
+window.addEventListener('resize', fit);
+</script>
+</body>
+</html>

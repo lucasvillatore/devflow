@@ -146,3 +146,150 @@ with tempfile.TemporaryDirectory() as vault:
     assert role("Story", "in_code_review").returncode == 3, "a 'do not move' choice survives a rebuild"
     assert "Validação *" in run("tracker.py", "--vault", vault, "show").stdout
 print("ok tracker: build (dry run, suggestions), role (status, no role, unknown type), doubtful, set-role, rebuild keeps choices")
+
+with tempfile.TemporaryDirectory() as tmp:
+    g = os.path.join(tmp, "ws", "exploration", "j", "graph.json")
+    jg = lambda *a: run("journey_graph.py", *a)
+    def result(name, data):
+        path = os.path.join(tmp, name + ".json")
+        json.dump(data, open(path, "w"))
+        return path
+    def edge(label, repo, external=False):
+        return {"kind": "http", "label": label, "evidence": "a.ts:1", "to": {"label": label, "repo": repo, "kind": "route", "external": external}}
+    r = jg("init", g, "--title", "Buy", "--explanation", "a customer buys", "--label", "POST /cart", "--repo", "shop", "--mode", "scoped", "--max-outside", "1")
+    assert r.returncode == 0, r.stderr
+    start = r.stdout.strip()
+    assert jg("init", g, "--title", "x", "--explanation", "x", "--label", "x", "--repo", "x").returncode != 0, "init must not overwrite"
+    graph = json.load(open(g))
+    assert graph["scope"] == ["shop"] and graph["nodes"][start]["status"] == "frontier"
+    assert [n["id"] for n in json.loads(jg("next", g).stdout)] == [start]
+    r = jg("add", g, result("r0", {"node": start, "step": {"actor": "Customer", "text": "adds to cart"}, "edges": [
+        edge("GET /price", "shop"), edge("POST /stock", "stock"), edge("Gateway", None, external=True), edge("GET /price", "shop")]}))
+    assert r.returncode == 0, r.stderr
+    graph = json.load(open(g))
+    st = {n["label"]: n["status"] for n in graph["nodes"].values()}
+    assert st == {"POST /cart": "visited", "GET /price": "frontier", "POST /stock": "frontier", "Gateway": "external"}, st
+    assert len(graph["edges"]) == 3, "the same edge twice is one edge"
+    assert jg("add", g, result("again", {"node": start})).returncode != 0, "a visited node cannot be added again"
+    level1 = {n["label"]: n["id"] for n in json.loads(jg("next", g).stdout)}
+    assert set(level1) == {"GET /price", "POST /stock"}
+    jg("add", g, result("r1", {"node": level1["POST /stock"], "edges": [edge("stock.reserved", "stock2")]}))
+    jg("add", g, result("r2", {"node": level1["GET /price"], "status": "no-access", "edges": [edge("ignored", "shop")]}))
+    graph = json.load(open(g))
+    st = {n["label"]: n["status"] for n in graph["nodes"].values()}
+    assert st["stock.reserved"] == "out-of-scope" and "ignored" not in st, st
+    assert jg("next", g).stdout.strip() == "[]" and "done" in jg("status", g).stdout
+    g2 = os.path.join(tmp, "open.json")
+    s2 = jg("init", g2, "--title", "T", "--explanation", "e", "--label", "start", "--repo", "a").stdout.strip()
+    jg("add", g2, result("o0", {"node": s2, "goal_reached": True, "edges": [edge("after", "b")]}))
+    assert {n["label"]: n["status"] for n in json.load(open(g2))["nodes"].values()}["after"] == "after-goal"
+    g3 = os.path.join(tmp, "prune", "graph.json")
+    s3 = jg("init", g3, "--title", "P", "--explanation", "e", "--label", "start", "--repo", "a").stdout.strip()
+    jg("add", g3, result("p0", {"node": s3, "edges": [edge("A", "a"), edge("B", "a")]}))
+    ids = {n["label"]: n["id"] for n in json.load(open(g3))["nodes"].values()}
+    jg("add", g3, result("p1", {"node": ids["A"], "edges": [edge("C", "a")]}))
+    jg("add", g3, result("p2", {"node": ids["B"], "edges": [edge("C", "a")]}))
+    ids = {n["label"]: n["id"] for n in json.load(open(g3))["nodes"].values()}
+    st3 = lambda: {n["label"]: (n["status"], bool(n.get("cut"))) for n in json.load(open(g3))["nodes"].values()}
+    assert jg("prune", g3, ids["A"]).returncode == 0
+    assert st3()["C"] == ("frontier", False), "C is still reachable through B"
+    jg("prune", g3, ids["B"])
+    assert st3()["C"] == ("pruned", True) and st3()["A"] == ("visited", True) and jg("next", g3).stdout.strip() == "[]"
+    assert json.loads(jg("add", g3, result("p3", {"node": ids["C"]})).stdout)["status"] == "pruned", "a cut node is ignored by add"
+    jg("prune", g3, ids["B"], "--undo")
+    assert st3()["C"] == ("frontier", False) and [n["label"] for n in json.loads(jg("next", g3).stdout)] == ["C"]
+    assert jg("prune", g3, "nope").returncode != 0
+    home = os.path.join(tmp, "home")
+    os.makedirs(os.path.join(home, ".config", "devflow"))
+    vault = os.path.join(tmp, "vault")
+    json.dump({"language": "pt-BR", "vault": vault}, open(os.path.join(home, ".config", "devflow", "config.json"), "w"))
+    graph = json.load(open(g)); graph["title"] = "Buy </script>"; json.dump(graph, open(g, "w"))
+    journey = {"type": "Exploration", "title": "Compra </script>", "start": "s1", "steps": [{"id": "s1", "text": "x", "next": []}]}
+    json.dump(journey, open(os.path.join(os.path.dirname(g), "journey.json"), "w"))
+    r = run("journey_graph.py", "render", g, os.path.join(tmp, "out", "g.html"), home=home)
+    assert r.returncode == 0, r.stderr
+    page = open(os.path.join(tmp, "out", "g.html")).read()
+    assert page.count("</script>") == page.count("<script"), "an unescaped </script> broke the page"
+    data = data_block(page)
+    assert data["language"] == "pt-BR" and len(data["graph"]["nodes"]) == 5 and data["journey"] == journey
+    assert data["review"] == {} and data["served"] is False and "<title>Compra /script</title>" in page
+    import urllib.request
+    server = subprocess.Popen([sys.executable, os.path.join(HERE, "journey_graph.py"), "serve", g3], stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True, env={**os.environ, "HOME": home})
+    try:
+        url = server.stdout.readline().strip()
+        assert url.startswith("http://127.0.0.1:"), url
+        post = lambda path, body: json.loads(urllib.request.urlopen(urllib.request.Request(url + path, json.dumps(body).encode(),
+                                                                                             {"Content-Type": "application/json"})).read())
+        assert data_block(urllib.request.urlopen(url).read().decode())["served"] is True
+        assert json.loads(urllib.request.urlopen(url + "api/data").read())["graph"]["start"] == s3
+        assert ids["A"] in post("api/prune", {"ids": [ids["A"]]})["graph"]["pruned"] and json.load(open(g3))["pruned"] == [ids["A"]]
+        post("api/review", {"rules": {"r1": {"ok": True}}, "concepts": {"c1": {"ok": True, "name": "Reserva"}}})
+        saved = json.load(open(os.path.join(os.path.dirname(g3), "review.json")))
+        assert saved["concepts"]["c1"]["name"] == "Reserva" and saved["saved_at"], saved
+        try:
+            post("api/prune", {"ids": ["nope"]})
+            raise AssertionError("an unknown node must be refused")
+        except urllib.error.HTTPError as error:
+            assert error.code == 400
+    finally:
+        server.terminate()
+        server.wait(timeout=10)
+    upstream = os.path.join(tmp, "remote", "acme")
+    os.makedirs(upstream)
+    def commit(src, message):
+        subprocess.run(["git", "-C", src, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", message], check=True)
+    def bare(name):
+        src = os.path.join(tmp, "src", name)
+        os.makedirs(src)
+        subprocess.run(["git", "init", "-q", "-b", "production", src], check=True)
+        commit(src, "first")
+        subprocess.run(["git", "clone", "-q", "--bare", src, os.path.join(upstream, name + ".git")], check=True)
+        return src
+    shop_src = bare("shop"); bare("stock")
+    code = os.path.join(tmp, "code")
+    shop = os.path.join(code, "shop")
+    subprocess.run(["git", "clone", "-q", os.path.join(upstream, "shop.git"), shop], check=True)
+    subprocess.run(["git", "-C", shop, "remote", "set-url", "origin", "git@github.com:acme/shop.git"], check=True)
+    run("projects.py", "--vault", vault, "add", "shop", shop)
+    pol = json.loads(jg("policy", "--vault", vault).stdout)
+    assert pol["clone"] == "ask" and pol["clone_root"] == code and pol["org"] == "acme" and pol["host"] == "github.com" and pol["branch"] is None, pol
+    subprocess.run(["git", "-C", shop, "remote", "set-url", "origin", os.path.join(upstream, "shop.git")], check=True)
+    subprocess.run(["git", "-C", shop, "checkout", "-q", "-b", "my-feature"], check=True)
+    open(os.path.join(shop, "wip.txt"), "w").write("uncommitted")
+    commit(shop_src, "newer")
+    subprocess.run(["git", "-C", shop_src, "push", "-q", os.path.join(upstream, "shop.git"), "production"], check=True)
+    newest = subprocess.run(["git", "-C", shop_src, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+    json.dump({"branch": "production"}, open(os.path.join(vault, "local", "explore.json"), "w"))
+    r = jg("checkout", g, "shop", "--vault", vault)
+    assert r.returncode == 0, r.stderr
+    info = json.loads(r.stdout)
+    assert info["branch"] == "production" and info["commit"] == newest and info["path"].startswith(os.path.join(code, ".devflow-explore")), info
+    assert json.load(open(g))["repos"]["shop"] == info
+    assert subprocess.run(["git", "-C", shop, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True).stdout.strip() == "my-feature"
+    assert open(os.path.join(shop, "wip.txt")).read() == "uncommitted", "the user's work must stay"
+    assert json.loads(jg("checkout", g, "shop", "--vault", vault).stdout) == info, "the same exploration reuses its worktree"
+    assert jg("checkout", g3, "shop", "--vault", vault).returncode == 0
+    assert json.load(open(g3))["repos"]["shop"]["path"] != info["path"], "two explorations never share a worktree"
+    assert jg("checkout", g, "nope", "--vault", vault).returncode == 1
+    json.dump({"branch": "missing"}, open(os.path.join(vault, "local", "explore.json"), "w"))
+    assert jg("checkout", os.path.join(tmp, "open.json"), "shop", "--vault", vault).returncode == 3
+    json.dump({}, open(os.path.join(vault, "local", "explore.json"), "w"))
+    assert jg("cleanup", g).returncode == 0
+    assert not os.path.exists(info["path"]) and os.path.isdir(json.load(open(g3))["repos"]["shop"]["path"])
+    assert info["path"] not in subprocess.run(["git", "-C", shop, "worktree", "list"], capture_output=True, text=True).stdout
+    url = "file://" + os.path.join(upstream, "stock.git")
+    procs = [subprocess.Popen([sys.executable, os.path.join(HERE, "journey_graph.py"), "clone", "stock", "--url", url, "--vault", vault],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for _ in range(2)]
+    outs = [p.communicate(timeout=60) for p in procs]
+    assert all(p.returncode == 0 for p in procs), outs
+    assert {o[0].strip() for o in outs} == {os.path.join(code, "stock")}, outs
+    assert sorted(n for n in os.listdir(code) if not n.startswith(".")) == ["shop", "stock"], os.listdir(code)
+    assert json.load(open(os.path.join(vault, "local", "projects.json")))["stock"].endswith("stock")
+    assert jg("clone", "ghost", "--url", "file://" + os.path.join(upstream, "ghost.git"), "--vault", vault).returncode == 3
+    assert not any(n.startswith("ghost") for n in os.listdir(code)), "a failed clone leaves nothing behind"
+    json.dump({"clone": "never"}, open(os.path.join(vault, "local", "explore.json"), "w"))
+    assert jg("clone", "other", "--url", url, "--vault", vault).returncode not in (0, 3)
+    json.dump({"clone": "sometimes"}, open(os.path.join(vault, "local", "explore.json"), "w"))
+    assert jg("policy", "--vault", vault).returncode != 0
+print("ok journey_graph: stop rules, dedupe, prune and undo, render, serve (page, prune, review), policy, checkout on the latest commit without touching the clone, cleanup, concurrent clone, no access, never")

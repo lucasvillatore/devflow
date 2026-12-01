@@ -46,7 +46,9 @@ This table is the single source of who writes and reads what (`scripts/overview.
 | `Diagnosis` | verdict on the problem | diagnose | draw, plan-issue, open-pr |
 | `Refactor` | proof of one refactoring | refactor | open-pr |
 | `Retro` | retrospective of a session | retro | |
+| `Exploration` | `exploration/<journey slug>/journey.json` (a JSON file with `"type": "Exploration"`): the journey mapped from the code, for review on its page; the user's review in `review.json` next to it (`references/exploration.md`) | kb-explore | kb-journey |
 | `log.md` | dated changes to the Issue (no frontmatter) | pick-issue, plan-issue, refactor-plan, open-pr | plan-issue |
 | `diagrams/` | zoomable pages and their data | draw | |
+| `exploration/` | one folder per explored journey: `graph.json`, `results/`, `journey.json`, `review.json` (`references/exploration.md`) | kb-explore | |
 
-`log.md` has no frontmatter. Folders (`diagrams/`, `scripts/`, `refactor/`, `refactor-plan/`) hold supporting files, not typed documents; `refactor-plan/plan.md` is the refactor plan's own record.
+`log.md` has no frontmatter. Folders (`diagrams/`, `scripts/`, `refactor/`, `refactor-plan/`, `exploration/`) hold supporting files, not typed documents; `refactor-plan/plan.md` is the refactor plan's own record.

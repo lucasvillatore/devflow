@@ -70,9 +70,11 @@ def read_local(vault):
 
 def write_local(vault, data):
     os.makedirs(os.path.dirname(local_file(vault)), exist_ok=True)
-    with open(local_file(vault), "w", encoding="utf-8") as handle:
+    tmp = f"{local_file(vault)}.{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as handle:
         json.dump(dict(sorted(data.items())), handle, indent=2, ensure_ascii=False)
         handle.write("\n")
+    os.replace(tmp, local_file(vault))
 
 
 def discover(roots, depth):
