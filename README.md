@@ -8,6 +8,8 @@ The business knowledge of a system is a team's scarcest asset. In a legacy syste
 
 devflow captures this knowledge as a by-product of the work and gives it back to the next task. Call it **knowledge-driven development**: the knowledge base grows from development, and development grows from the knowledge base.
 
+The knowledge base describes how the product behaves: what a team delivers, in the words of the business. Every solution starts by consulting it; every change, to legacy code or new code, checks what the base already says and proposes what to add or update. devflow manages this documentation and keeps it open for the team's other tools.
+
 ## The loop
 
 ```
@@ -27,16 +29,16 @@ devflow captures this knowledge as a by-product of the work and gives it back to
 ## Two moments, one workflow
 
 - **Archaeology.** Legacy code, scattered knowledge, an empty base. devflow helps with the daily work (pick an Issue, investigate, plan) and maps the domain along the way, keeping the gaps visible.
-- **Steady state.** The base is the reference. Work starts from it, a rule change goes through it, and changes are checked against it.
+- **Steady state.** The base is the reference. Work starts from it, a rule change goes through it, changes are checked against it, and new code adds what the product now does.
 
 The move from one to the other is gradual and happens per journey: a fully documented journey already works in steady state while another is still archaeology.
 
 ## Principles
 
 1. **Knowledge is a by-product, not a task.** Nobody stops working to write documentation.
-2. **Product before engineering.** The base holds business knowledge first; improving the engineering of a product nobody understands does not help.
-3. **Honest coverage.** The base never presents incomplete knowledge as complete.
-4. **The agent proposes, people decide.** With evidence, a little at a time, never a batch of documents to review.
+2. **Product before engineering.** The base says how the product behaves, not how it is built. Engineering knowledge comes later, once the product is known.
+3. **Honest coverage.** The base holds what was validated, not everything that exists, and never presents incomplete knowledge as complete.
+4. **The agent proposes, people decide.** With evidence, a little at a time, never a batch of documents to review; people point out improvements and approve.
 5. **Open files.** Markdown in git, readable without devflow (in Obsidian, for example).
 6. **Generic tool, company data outside it.** The plugin ships no company knowledge; each team's knowledge, conventions and settings live in its own Vault.
 
