@@ -76,6 +76,35 @@ def links(path):
     return found
 
 
+def body_text(path):
+    """The body of a document, without frontmatter and without code blocks."""
+    _, body = split_frontmatter(open(path, encoding="utf-8").read())
+    return "\n".join(line for _, line in outside_code(body or ""))
+
+
+def mentions(title, text):
+    """Whether the text names the title as a whole word, singular or plural (s/es), ignoring case."""
+    return re.search(r"(?<!\w)" + re.escape(title) + r"(?:s|es)?(?!\w)", text, re.I) is not None
+
+
+def citations(docs, cfg):
+    """{document: set of documents that cite it}: a link to it, or, for a term (glossary role), its title
+    named in the other document's title or body. Built from documents(base, cfg)."""
+    terms = set(types_with_role(cfg, "glossary"))
+    texts = {p: body_text(p) for p in docs}
+    cited = {p: set() for p in docs}
+    for p in docs:
+        for target in links(p):
+            if target in cited and target != p:
+                cited[target].add(p)
+    for p, fm in docs.items():
+        if fm.get("type") in terms and isinstance(fm.get("title"), str):
+            for q, other in docs.items():
+                if q != p and (mentions(fm["title"], texts[q]) or mentions(fm["title"], str(other.get("title") or ""))):
+                    cited[p].add(q)
+    return cited
+
+
 def link_to(target_abs, from_dir_abs):
     """Relative, percent-encoded markdown link from a folder to a file."""
     return urllib.parse.quote(os.path.relpath(target_abs, from_dir_abs).replace(os.sep, "/"))

@@ -62,6 +62,7 @@ Deterministic work goes through the plugin's scripts (`<plugin>/scripts/`), neve
 | `kb_index.py` | builds the generated sections of the context indexes (rules of the folder, journeys that cite them) |
 | `kb_plan.py` | validates a kb-plan block, records the user's approval (`approve`), adds an item (`add`), answers whether a path is covered (`allows`) |
 | `kb_close.py` | draft -> active, timestamp, the entry in the context's `log.md`, archiving the work folder |
+| `kb_search.py` | searches the base by type, tag, actor, status or text and shows who cites whom (links and term names); reads the base on each call, `--dump` writes the result to a file |
 | `kb_guard.py` | plugin hook: blocks writing a base document that no approved kb plan covers, and every base document while `.kb/base.yaml` is missing |
 
 Downloaded code stays outside the base, in the session's temporary directory.

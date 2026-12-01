@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Close approved knowledge base documents: draft -> active, timestamp today, and an entry in the log.md.
 
-Each document is verified first (kb_verify); with an error, nothing changes. The log entry goes to the
+Each document is verified first (kb_verify) as it will be once active, with every section its type requires;
+with an error, nothing changes. The log entry goes to the
 log.md of the document's context: the nearest folder above it with an index.md, skipping glossary
 folders (for a journey or a root term, its own folder). Newest entries go on top.
 
@@ -65,12 +66,15 @@ def main():
     draft, active = statuses.get("draft"), statuses.get("active")
     labels = LABELS.get(cfg.get("language"), LABELS["en"])
 
+    # Check each document as it will be once active: the full sections of its type, not the draft minimum.
+    as_active = {**cfg, "types": {t: {k: v for k, v in (d or {}).items() if k != "draft_sections"}
+                                  for t, d in (cfg.get("types") or {}).items()}}
     paths, problems = [], []
     for rel in a.documents:
         path = os.path.normpath(os.path.join(base, rel))
         if not os.path.isfile(path):
             sys.exit(f"not found: {rel}")
-        kb_verify.check_file(path, os.path.relpath(path, base), cfg, problems)
+        kb_verify.check_file(path, os.path.relpath(path, base), as_active, problems)
         paths.append(path)
     errors = [p for p in problems if p[0] == "ERROR"]
     if errors:

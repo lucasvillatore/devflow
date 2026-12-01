@@ -136,4 +136,37 @@ with tempfile.TemporaryDirectory() as vault_root:
     assert os.path.isdir(os.path.join(base, ".kb/work/archived/nova 2026-03-01"))
     r = run("kb_close.py", "--base", base, "Contextos de negócio/Pedido/Prazo mínimo.md")
     assert "skipped" in r.stdout, r.stdout
-    print("ok kb_close: refuses with errors, activates drafts, logs on top with decisions, archives, skips non-drafts")
+    r = run("kb_close.py", "--base", base, "Jornadas/Outra.md")
+    assert r.returncode != 0 and "# Passos" in r.stdout, "a draft that has only its draft sections cannot become active"
+    assert "status: rascunho" in open(os.path.join(base, "Jornadas/Outra.md")).read()
+    print("ok kb_close: refuses with errors or missing active sections, activates drafts, logs on top with decisions, archives, skips non-drafts")
+
+# kb_search: filters by type, tag, actor, status and text; cites / cited_by count links and term names (plural too)
+with tempfile.TemporaryDirectory() as base:
+    shutil.copytree(os.path.join(PLUGIN, "templates", "vault", "pt-BR", "knowledge", ".kb"), os.path.join(base, ".kb"))
+    search_files = {
+        "Contextos de negócio/Loja/Prazo mínimo.md": doc("Regra de negócio", "Prazo mínimo", "Define o prazo.", "ativo",
+                                                         "# Regra\nTodos os volumes têm prazo.\n\n# Exemplo\nx\n").replace("status:", "tags: [entrega]\nstatus:"),
+        "Contextos de negócio/Loja/Glossário/Volume.md": doc("Termo", "Volume", "O que é um volume.", body="# Definição\nUma caixa.\n"),
+        "Jornadas/Compra.md": doc("Jornada", "Compra", "Caminho da compra.", "ativo",
+                                  "# Objetivo\nComprar.\n\n# Passos\n1. **Cliente:** escolhe o [Prazo mínimo](../Contextos%20de%20neg%C3%B3cio/Loja/Prazo%20m%C3%ADnimo.md) e um volume.\n"
+                                  ).replace("status:", "tags: [entrega, loja]\natores: [Cliente]\nstatus:"),
+    }
+    for rel, content in search_files.items():
+        path = os.path.join(base, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        open(path, "w", encoding="utf-8").write(content)
+    search = lambda *args: json.loads(run("kb_search.py", "--base", base, *args).stdout)  # noqa: E731
+    assert [e["title"] for e in search("--actor", "cliente")] == ["Compra"]
+    assert [e["title"] for e in search("--tag", "entrega", "--type", "regra de negócio")] == ["Prazo mínimo"]
+    assert [e["title"] for e in search("--tag", "entrega", "--tag", "loja")] == ["Compra"]
+    assert [e["title"] for e in search("--status", "rascunho")] == ["Volume"]
+    assert {e["title"] for e in search("--text", "caixa")} == {"Volume"}
+    rule = search("--type", "Regra de negócio")[0]
+    assert rule["cited_by"] == ["Jornadas/Compra.md"], rule
+    term = search("--type", "Termo")[0]
+    assert sorted(term["cited_by"]) == ["Contextos de negócio/Loja/Prazo mínimo.md", "Jornadas/Compra.md"], term
+    out = os.path.join(base, "dump.json")
+    run("kb_search.py", "--base", base, "--dump", out)
+    assert len(json.load(open(out))) == 3
+print("ok kb_search: type, tag, actor, status, text filters; links and term names (with plural) as citations; dump")
