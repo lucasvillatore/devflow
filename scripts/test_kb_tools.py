@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test of kb_index.py, kb_close.py, kb_plan.py and kb_guard.py on a fake pt-BR base and a fake HOME.
+"""Test of kb_index.py, kb_close.py, kb_plan.py, kb_guard.py and kb_check.py on a fake pt-BR base and a fake HOME.
 
 Usage: python3 test_kb_tools.py
 """
@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(HERE)
@@ -184,3 +185,43 @@ with tempfile.TemporaryDirectory() as base:
     run("kb_search.py", "--base", base, "--dump", out)
     assert len(json.load(open(out))) == 3
 print("ok kb_search: type, tag, actor, status, text filters; links and term names (with plural) as citations; dump")
+
+with tempfile.TemporaryDirectory() as vault_root, tempfile.TemporaryDirectory() as home:
+    base = os.path.join(vault_root, "knowledge")
+    shutil.copytree(os.path.join(PLUGIN, "templates", "vault", "pt-BR", "knowledge", ".kb"), os.path.join(base, ".kb"))
+    with open(os.path.join(base, ".kb", "base.yaml"), "a", encoding="utf-8") as cfg:
+        cfg.write("\nskip_folders: [Draft]\n")
+    os.makedirs(os.path.join(home, ".config", "devflow"))
+    json.dump({"vault": vault_root}, open(os.path.join(home, ".config", "devflow", "config.json"), "w"))
+
+    def write(rel, content):
+        path = os.path.join(base, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        open(path, "w", encoding="utf-8").write(content)
+        return path
+
+    def check(tool, path=None):
+        payload = {"tool_name": tool, "tool_input": {"file_path": path} if path else {"command": "sed -i x"}}
+        r = run("kb_check.py", home=home, stdin=json.dumps(payload))
+        assert r.returncode == 0, r.stderr
+        return json.loads(r.stdout) if r.stdout.strip() else None
+
+    good = write("Jornadas/Boa.md", doc("Jornada", "Boa", "Caminho bom.", body="# Objetivo\nx\n\n# Passos\n1. y\n"))
+    assert check("Write", good) is None
+    broken = write("Jornadas/Quebrada.md", doc("Jornada", "Quebrada", "Confere isto: mídia e blocklist.",
+                                               body="# Objetivo\nx\n"))
+    out = check("Edit", broken)
+    assert out and out["decision"] == "block" and "Jornadas/Quebrada.md" in out["reason"], out
+    draft = write("Draft/Jornadas/Rascunho.md", doc("Jornada", "Rascunho", "Caminho em revisão.",
+                                                   body="# Objetivo\nx\n"))
+    assert check("Write", draft) is None, "the folder error is expected in skip_folders"
+    out = check("Bash")
+    assert out and "Jornadas/Quebrada.md" in out["reason"] and "Rascunho" not in out["reason"], out
+    os.remove(broken)
+    old = time.time() - 600
+    for path in (good, draft):
+        os.utime(path, (old, old))
+    assert check("Bash") is None, "only files changed recently are checked after Bash"
+    assert check("Write", os.path.join(vault_root, "issues", "X", "retro.md")) is None
+    assert check("Write", os.path.join(base, ".kb", "work", "plan.md")) is None
+print("ok kb_check: reports kb_verify problems after writes and recent shell changes, ignores the folder error in skip_folders, the rest of the Vault and .kb")

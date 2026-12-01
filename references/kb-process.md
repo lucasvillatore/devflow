@@ -77,6 +77,7 @@ Deterministic work goes through the plugin's scripts (`<plugin>/scripts/`), neve
 | `kb_close.py` | draft -> active after checking each document as active (sections and traceability), timestamp, the entry in the base's single `log.md`, archiving the work folder |
 | `kb_search.py` | searches the base by type, tag, actor, status or text and shows who cites whom (links and term names); reads the base on each call, `--dump` writes the result to a file |
 | `kb_guard.py` | plugin hook: blocks writing a base document that no approved kb plan covers, and every base document while `.kb/base.yaml` is missing |
+| `kb_check.py` | plugin hook (after Write, Edit and Bash): runs `kb_verify.py` on the base documents just written and returns their problems to Claude; in `skip_folders` the folder error is ignored |
 
 Downloaded code stays outside the base, in the session's temporary directory.
 
