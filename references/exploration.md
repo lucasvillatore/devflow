@@ -1,14 +1,14 @@
 # Exploration
 
-The files of one journey exploration, in `<workspace>/exploration/<journey slug>/` (the folder name in the configured language, e.g. `exploracao/`; the files inside keep these names in every language). Written by `kb-explore` and `scripts/journey_graph.py`, read by `kb-journey`. The user sees them only through the page (`journey_graph.py serve`, or `render` for a read-only copy).
+The files of one journey exploration, in `<workspace>/exploration/<journey slug>/` (the folder name in the configured language, e.g. `exploracao/`; the files inside keep these names in every language). Written by `kb-explore` and `scripts/journey_graph.py`, read by `kb-journey`. The user sees them only through the page (`journey_graph.py render`), published as an Artifact or opened locally.
 
 | File | Written by | What |
 | :-- | :-- | :-- |
 | `graph.json` | `journey_graph.py` | the search: nodes (entry points), edges, events (for the animation), cuts, repositories read (branch, commit) |
 | `results/<node id>.json` | `journey-tracer` | what one node does (format in `agents/journey-tracer.md`) |
 | `journey.json` | `kb-explore` | the journey for review, product first (below); `"type": "Exploration"` |
-| `review.json` | the page, through `serve` | the user's review (below) |
-| `page.html` | `journey_graph.py render` | a read-only copy of the page |
+| `review.json` | `kb-explore`, from the page | the user's review (below) |
+| `page.html` | `journey_graph.py render` | the page, when it is opened locally instead of published |
 
 ## journey.json
 
@@ -45,9 +45,13 @@ Product words everywhere except `evidence` and `technical`. Ids are short and st
 
 A step is what the actor or the business does, not a hop of the graph: consecutive nodes that are one thing for the person share one step (`nodes` lists them). `next` is the main path; `detours` are the steps reached only on a variant.
 
+## The page's data
+
+Published as an Artifact (with the `db` capability), the page keeps what the user does in two documents of the artifact's database, collection `explore`: `cuts` (`{"ids": [...]}`, the whole set of cut nodes) and `review` (the format below). `graph.json` records the Artifact URL (`artifact`). Read them with the `ArtifactData` tool. Opened locally, the page keeps them in the browser and offers a "Copy review" button.
+
 ## review.json
 
-Saved by the page on every change; absent until the user reviews.
+Copied by `kb-explore` from the page when the user says the review is done; absent until then.
 
 ```json
 {

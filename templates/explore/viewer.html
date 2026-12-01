@@ -60,7 +60,7 @@
   <h1 id="title"></h1>
   <div id="summary"></div>
   <div class="row" id="counts" style="margin-top:6px"></div>
-  <div class="tabs"><button id="tab-journey"></button><button id="tab-search"></button><span id="saved" class="muted" style="margin-left:auto"></span></div>
+  <div class="tabs"><button id="tab-journey"></button><button id="tab-search"></button><span id="saved" class="muted" style="margin-left:auto"></span><button id="copy" style="display:none"></button></div>
 </header>
 <main>
   <section>
@@ -90,7 +90,7 @@ const T = PT ? {
   actors:'Atores', rules:'Regras', variants:'Desvios', concepts:'Conceitos', questions:'Para decidir', gaps:'Lacunas', technical:'Técnico',
   next:'Próximas etapas', detours:'Desvios a partir daqui', prev:'Vem de', cutHere:'Cortar a partir daqui', cutBranch:'Cortar galho', undoCut:'Desfazer corte',
   name:'Nome', suggested:'Sugerido', link:'Na base (link)', meaning:'O que é', inCode:'No código', answer:'Sua resposta', recommendation:'Recomendação',
-  readonly:'Somente leitura: abra com o servidor para revisar e cortar.', saved:'Salvo', context:'Contexto', inferred:'inferência', goal:'objetivo', edit:'Texto',
+  local:'Arquivo local: o que você faz fica neste navegador. Use "Copiar revisão" e cole na conversa.', copy:'Copiar revisão', copied:'Copiado', denied:'Sem permissão para salvar neste artifact.', offline:'Ainda não deu para ler o que foi salvo; pode estar desatualizado.', saved:'Salvo', context:'Contexto', inferred:'inferência', goal:'objetivo', edit:'Texto',
   steps:'Passos', notes:'Notas gerais', overview:'Visão geral', repo:'Repositório', reason:'Entrou por', out:'Saídas', reviewed:'revisadas'
 } : {
   journey:'Journey', search:'Search', play:'Play', pause:'Pause', fit:'Fit',
@@ -102,7 +102,7 @@ const T = PT ? {
   actors:'Actors', rules:'Rules', variants:'Detours', concepts:'Concepts', questions:'To decide', gaps:'Gaps', technical:'Technical',
   next:'Next steps', detours:'Detours from here', prev:'Comes from', cutHere:'Cut from here', cutBranch:'Cut branch', undoCut:'Undo cut',
   name:'Name', suggested:'Suggested', link:'In the base (link)', meaning:'What it is', inCode:'In the code', answer:'Your answer', recommendation:'Recommendation',
-  readonly:'Read only: open it through the server to review and cut.', saved:'Saved', context:'Context', inferred:'inference', goal:'goal', edit:'Text',
+  local:'Local file: what you do stays in this browser. Use "Copy review" and paste it in the conversation.', copy:'Copy review', copied:'Copied', denied:'No permission to save in this artifact.', offline:'Saved data not reachable yet; this may be out of date.', saved:'Saved', context:'Context', inferred:'inference', goal:'goal', edit:'Text',
   steps:'Steps', notes:'General notes', overview:'Overview', repo:'Repository', reason:'Entered through', out:'Out', reviewed:'reviewed'
 };
 document.documentElement.lang = PT ? 'pt-BR' : 'en';
@@ -129,7 +129,6 @@ function header() {
   $('search-controls').style.display = tab === 'search' ? '' : 'none';
   $('journey-controls').style.display = tab === 'journey' ? '' : 'none';
   $('fit').textContent = T.fit; $('fit-j').textContent = T.fit; $('journey-hint').textContent = T.hint;
-  if (!D.served) $('saved').textContent = T.readonly;
 }
 
 // ---------- pan and zoom (shared) ----------
@@ -201,14 +200,17 @@ function drawJourney() {
 }
 
 // ---------- review panel ----------
-let saveTimer = null;
-function save() {
-  if (!D.served) return;
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => fetch('/api/review', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(review)})
-    .then(r => r.json()).then(r => { $('saved').textContent = `${T.saved} ${String(r.saved_at || '').slice(11)}`; }).catch(() => {}), 400);
+let saveTimer = null, saving = Promise.resolve();
+function persist(key, value) {
+  if (store.db) {
+    saving = saving.then(() => store.db.doc('explore/' + key).set(value))
+      .then(() => { $('saved').textContent = `${T.saved} ${new Date().toLocaleTimeString()}`; })
+      .catch(() => { $('saved').textContent = T.denied; });
+  } else {
+    try { localStorage.setItem(`explore:${D.graph.id}:${key}`, JSON.stringify(value)); } catch (e) {}
+  }
 }
-const ro = () => D.served ? '' : 'disabled';
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => persist('review', review), 600); }
 function bindReview(root) {
   root.querySelectorAll('[data-r]').forEach(el => {
     const [kind, id, field] = el.dataset.r.split(':');
@@ -224,9 +226,9 @@ function bindReview(root) {
 function ruleHtml(r) {
   const rv = review.rules[r.id] || {};
   return `<div class="item ${rv.ok ? 'ok' : ''}">
-    <label class="row"><input type="checkbox" data-r="rules:${r.id}:ok" ${rv.ok ? 'checked' : ''} ${ro()}>
+    <label class="row"><input type="checkbox" data-r="rules:${r.id}:ok" ${rv.ok ? 'checked' : ''}>
       <span class="tag ${r.status}">${T.rule[r.status] || r.status}</span>${r.inferred ? `<span class="chip">${T.inferred}</span>` : ''}</label>
-    <textarea data-r="rules:${r.id}:text" ${ro()}>${esc(rv.text || r.text)}</textarea>
+    <textarea data-r="rules:${r.id}:text">${esc(rv.text || r.text)}</textarea>
     ${r.divergence ? `<div><b>${T.rule.differs}:</b> ${esc(r.divergence)}</div>` : ''}
     ${r.kb ? `<div class="muted">↳ ${esc(r.kb)}</div>` : ''}
     ${r.context ? `<div class="muted">${T.context}: ${esc(r.context)}${r.context_kb ? ` (${esc(r.context_kb)})` : ''}</div>` : ''}
@@ -235,17 +237,17 @@ function ruleHtml(r) {
 function conceptHtml(c) {
   const rv = review.concepts[c.id] || {};
   return `<div class="item ${rv.ok ? 'ok' : ''}">
-    <label class="row"><input type="checkbox" data-r="concepts:${c.id}:ok" ${rv.ok ? 'checked' : ''} ${ro()}><b>${esc(rv.name || c.suggested)}</b>
+    <label class="row"><input type="checkbox" data-r="concepts:${c.id}:ok" ${rv.ok ? 'checked' : ''}><b>${esc(rv.name || c.suggested)}</b>
       <span class="chip">${T.relation[c.relation] || c.relation}</span></label>
-    <div>${T.name}: <input type="text" data-r="concepts:${c.id}:name" value="${esc(rv.name || c.suggested)}" ${ro()}></div>
+    <div>${T.name}: <input type="text" data-r="concepts:${c.id}:name" value="${esc(rv.name || c.suggested)}"></div>
     <div class="muted">${T.suggested}: ${esc(c.suggested)}</div>
     <div>${T.meaning}: ${esc(c.meaning)}</div>
-    <div>${T.link}: <input type="text" data-r="concepts:${c.id}:kb" value="${esc(rv.kb ?? c.kb ?? '')}" placeholder="Glossário/…" ${ro()}></div>
+    <div>${T.link}: <input type="text" data-r="concepts:${c.id}:kb" value="${esc(rv.kb ?? c.kb ?? '')}" placeholder="Glossário/…"></div>
     <details><summary>${T.inCode}</summary>${(c.code_names || []).map(n => `<code>${esc(n)}</code>`).join(', ')}<br>${(c.evidence || []).map(e => `<code>${esc(e)}</code>`).join('<br>')}</details></div>`;
 }
 function questionHtml(q) {
   return `<div class="item"><div>${esc(q.text)}</div><div class="muted">${T.recommendation}: ${esc(q.recommendation)}</div>
-    <textarea data-r="answers:${q.id}" placeholder="${T.answer}" ${ro()}>${esc(review.answers[q.id] || '')}</textarea></div>`;
+    <textarea data-r="answers:${q.id}" placeholder="${T.answer}">${esc(review.answers[q.id] || '')}</textarea></div>`;
 }
 function stepPanel() {
   const J = D.journey, S = stepById(), s = S[selStep]; if (!s) return overviewPanel();
@@ -257,7 +259,7 @@ function stepPanel() {
   panel.innerHTML = `<button data-go="">← ${T.overview}</button>
     <h2>${esc(s.actor ? s.actor + ': ' : '')}${esc((review.steps[s.id] || {}).text || s.text)}${s.goal ? ` <span class="chip">${T.goal}</span>` : ''}</h2>
     <div class="muted">${esc(s.detail || '')}</div>
-    <h3>${T.edit}</h3><textarea data-r="steps:${s.id}:text" ${ro()}>${esc((review.steps[s.id] || {}).text || s.text)}</textarea>
+    <h3>${T.edit}</h3><textarea data-r="steps:${s.id}:text">${esc((review.steps[s.id] || {}).text || s.text)}</textarea>
     ${from.length ? `<h3>${T.prev}</h3><div class="nav">${btn(from.map(x => x.id))}</div>` : ''}
     ${(s.next || []).length ? `<h3>${T.next}</h3><div class="nav">${btn(s.next)}</div>` : ''}
     ${(s.detours || []).length ? `<h3>${T.detours}</h3><div class="nav">${btn(s.detours)}</div>` : ''}
@@ -267,7 +269,7 @@ function stepPanel() {
     ${qs.length ? `<h2>${T.questions}</h2>${qs.map(questionHtml).join('')}` : ''}
     <details><summary>${T.technical}</summary><div>${T.repo}: <code>${esc(tech.repo || '')}</code> @ <code>${esc(tech.commit || '')}</code></div>
       ${(tech.evidence || []).map(e => `<code>${esc(e)}</code>`).join('<br>')}<ul>${(tech.out || []).map(o => `<li><code>${esc(o)}</code></li>`).join('')}</ul></details>
-    ${(s.nodes || []).length ? `<p><button class="danger" data-cut="${esc(s.nodes.join(','))}" data-undo="${cutNow ? 1 : 0}" ${D.served ? '' : 'disabled'}>${cutNow ? T.undoCut : T.cutHere}</button></p>` : ''}`;
+    ${(s.nodes || []).length ? `<p><button class="danger" data-cut="${esc(s.nodes.join(','))}" data-undo="${cutNow ? 1 : 0}">${cutNow ? T.undoCut : T.cutHere}</button></p>` : ''}`;
   bindReview(panel);
 }
 function overviewPanel() {
@@ -279,7 +281,7 @@ function overviewPanel() {
     ${(J.concepts || []).length ? `<h2>${T.concepts}</h2>${J.concepts.map(conceptHtml).join('')}` : ''}
     ${(J.questions || []).length ? `<h2>${T.questions}</h2>${J.questions.map(questionHtml).join('')}` : ''}
     ${(J.gaps || []).length ? `<h2>${T.gaps}</h2><ul>${J.gaps.map(g => `<li><b>${esc(g.label)}</b> <span class="chip">${T.status[g.status] || g.status}</span> ${esc(g.why)}</li>`).join('')}</ul>` : ''}
-    <h2>${T.notes}</h2><textarea data-r="notes" ${ro()}>${esc(review.notes || '')}</textarea>`;
+    <h2>${T.notes}</h2><textarea data-r="notes">${esc(review.notes || '')}</textarea>`;
   bindReview(panel);
 }
 
@@ -324,14 +326,14 @@ function nodePanel() {
   const G = D.graph, n = (G.nodes || {})[selNode];
   const legend = `<div class="legend">${['current','frontier','visited','no-access','out-of-scope','external','pruned'].map(s => `<span><i class="dot" style="background:var(${COLORS[s] || '--current'})"></i>${T.status[s]}</span>`).join('')}<span><i class="dot" style="background:var(--goal)"></i>${T.goal}</span></div>`;
   if (!n) { panel.innerHTML = legend + `<p class="muted">${T.pickNode}</p>`; return; }
-  const outs = (G.edges || []).filter(e => e.from === n.id), isCut = (G.pruned || []).includes(n.id);
+  const outs = (G.edges || []).filter(e => e.from === n.id), isCut = localCuts.includes(n.id);
   panel.innerHTML = legend + `<h2>${esc(n.label)}</h2>
     <div class="muted">${T.status[n.status] || n.status}${n.cut ? ' · ' + T.status.cut : ''}${n.goal ? ' · ' + T.goal : ''} · ${T.repo}: ${esc(n.repo || 'external')}</div>
     <p><b>${T.reason}:</b> ${esc(n.reason)} ${n.evidence ? `<br><code>${esc(n.evidence)}</code>` : ''}</p>
     ${n.step ? `<p>${n.step.actor ? `<b>${esc(n.step.actor)}:</b> ` : ''}${esc(n.step.text)}</p>` : ''}
     ${(n.rules || []).length ? `<h3>${T.rules}</h3><ul>${n.rules.map(r => `<li>${esc(r.text)}<br><code>${esc(r.evidence)}</code></li>`).join('')}</ul>` : ''}
     ${outs.length ? `<h3>${T.out}</h3><ul>${outs.map(e => `<li>${esc(e.kind)}: ${esc(e.label)}<br><code>${esc(e.evidence)}</code></li>`).join('')}</ul>` : ''}
-    ${n.id !== G.start ? `<p><button class="danger" data-cut="${esc(n.id)}" data-undo="${isCut ? 1 : 0}" ${D.served ? '' : 'disabled'}>${isCut ? T.undoCut : T.cutBranch}</button></p>` : ''}
+    ${n.id !== G.start ? `<p><button class="danger" data-cut="${esc(n.id)}" data-undo="${isCut ? 1 : 0}">${isCut ? T.undoCut : T.cutBranch}</button></p>` : ''}
     ${n.notes ? `<p class="muted">${esc(n.notes)}</p>` : ''}`;
   bindReview(panel);
 }
@@ -342,32 +344,65 @@ $('back').onclick = () => { stop(); t = Math.max(0, t - 1); drawSearch(); };
 $('fwd').onclick = () => { stop(); t = Math.min(D.graph.events.length, t + 1); drawSearch(); };
 $('slider').oninput = () => { stop(); t = +$('slider').value; drawSearch(); };
 
-// ---------- cut, refresh, tabs ----------
+// ---------- cut, store, tabs ----------
+const store = {db: null};
+let localCuts = [...(D.graph.pruned || [])];
+function recut() {
+  const G = D.graph, cuts = new Set(localCuts), out = {};
+  (G.edges || []).forEach(e => (out[e.from] = out[e.from] || []).push(e.to));
+  const reach = new Set(), todo = cuts.has(G.start) ? [] : [G.start];
+  while (todo.length) { const c = todo.pop(); if (reach.has(c)) continue; reach.add(c); (out[c] || []).forEach(n => { if (!cuts.has(n) && G.nodes[n]) todo.push(n); }); }
+  Object.values(G.nodes || {}).forEach(n => { n.cut = !reach.has(n.id); });
+}
 function cut(ids, undo) {
-  if (!D.served) return;
-  fetch('/api/prune', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ids, undo})})
-    .then(r => r.json()).then(data => { if (data.error) { $('saved').textContent = data.error; return; } D = Object.assign(D, data, {review: D.review}); render(false); });
+  const set = new Set(localCuts);
+  ids.forEach(i => undo ? set.delete(i) : set.add(i));
+  localCuts = [...set];
+  persist('cuts', {ids: localCuts});
+  recut(); render(false);
 }
 function render(refit) {
   header();
   if (tab === 'journey') { drawJourney(); if (selStep) stepPanel(); }
-  else { const ev = (D.graph.events || []).length; if (!timer && (t === 0 || t > ev)) t = ev; drawSearch(); nodePanel(); }
+  else { drawSearch(); nodePanel(); }
   if (refit) fit();
+}
+$('copy').onclick = () => {
+  const text = JSON.stringify({review, cuts: localCuts}, null, 1);
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => { $('copy').textContent = T.copied; })
+    .catch(() => { panel.innerHTML = `<textarea style="min-height:60vh">${esc(text)}</textarea>`; });
+};
+function useLocal() {
+  $('saved').textContent = T.local; $('copy').textContent = T.copy; $('copy').style.display = '';
+  try {
+    const r = JSON.parse(localStorage.getItem(`explore:${D.graph.id}:review`) || 'null');
+    if (r) { review = r; ['rules','concepts','steps','answers'].forEach(k => review[k] = review[k] || {}); }
+    const c = JSON.parse(localStorage.getItem(`explore:${D.graph.id}:cuts`) || 'null'); if (c) localCuts = c.ids || [];
+  } catch (e) {}
+  recut(); render(false);
+}
+async function connect() {
+  const db = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('db').catch(() => null) : null;
+  if (!db) return useLocal();
+  store.db = db;
+  const editing = () => document.activeElement && ['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName);
+  const timer = setTimeout(() => { $('saved').textContent = T.offline; }, 10000);
+  db.doc('explore/review').onSnapshot(snap => {
+    clearTimeout(timer);
+    if (snap.exists && !snap.metadata.hasPendingWrites) { review = JSON.parse(JSON.stringify(snap.data() || {})); ['rules','concepts','steps','answers'].forEach(k => review[k] = review[k] || {}); }
+    if (!editing()) render(false);
+  }, () => clearTimeout(timer));
+  db.doc('explore/cuts').onSnapshot(snap => {
+    if (snap.exists) localCuts = [...((snap.data() || {}).ids || [])];
+    recut(); if (!editing()) render(false);
+  }, () => {});
 }
 $('tab-journey').onclick = () => { tab = 'journey'; stop(); render(true); };
 $('tab-search').onclick = () => { tab = 'search'; render(true); };
-if (D.served) setInterval(() => fetch('/api/data').then(r => r.json()).then(data => {
-  const grew = (data.graph.events || []).length !== (D.graph.events || []).length, hadJourney = !!(D.journey || {}).steps;
-  const wasAtEnd = t >= (D.graph.events || []).length;
-  if (!grew && JSON.stringify(data.journey) === JSON.stringify(D.journey)) return;
-  D.graph = data.graph; D.journey = data.journey;
-  if (wasAtEnd) t = (D.graph.events || []).length;
-  if (!hadJourney && (D.journey || {}).steps) tab = 'journey';
-  const active = document.activeElement && ['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName);
-  if (!active) render(false);
-}).catch(() => {}), 3000);
 t = (D.graph.events || []).length;
+recut();
 render(true);
+connect();
 window.addEventListener('resize', fit);
 </script>
 </body>

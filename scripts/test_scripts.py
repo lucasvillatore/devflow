@@ -212,29 +212,11 @@ with tempfile.TemporaryDirectory() as tmp:
     assert page.count("</script>") == page.count("<script"), "an unescaped </script> broke the page"
     data = data_block(page)
     assert data["language"] == "pt-BR" and len(data["graph"]["nodes"]) == 5 and data["journey"] == journey
-    assert data["review"] == {} and data["served"] is False and "<title>Compra /script</title>" in page
-    import urllib.request
-    server = subprocess.Popen([sys.executable, os.path.join(HERE, "journey_graph.py"), "serve", g3], stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE, text=True, env={**os.environ, "HOME": home})
-    try:
-        url = server.stdout.readline().strip()
-        assert url.startswith("http://127.0.0.1:"), url
-        post = lambda path, body: json.loads(urllib.request.urlopen(urllib.request.Request(url + path, json.dumps(body).encode(),
-                                                                                             {"Content-Type": "application/json"})).read())
-        assert data_block(urllib.request.urlopen(url).read().decode())["served"] is True
-        assert json.loads(urllib.request.urlopen(url + "api/data").read())["graph"]["start"] == s3
-        assert ids["A"] in post("api/prune", {"ids": [ids["A"]]})["graph"]["pruned"] and json.load(open(g3))["pruned"] == [ids["A"]]
-        post("api/review", {"rules": {"r1": {"ok": True}}, "concepts": {"c1": {"ok": True, "name": "Reserva"}}})
-        saved = json.load(open(os.path.join(os.path.dirname(g3), "review.json")))
-        assert saved["concepts"]["c1"]["name"] == "Reserva" and saved["saved_at"], saved
-        try:
-            post("api/prune", {"ids": ["nope"]})
-            raise AssertionError("an unknown node must be refused")
-        except urllib.error.HTTPError as error:
-            assert error.code == 400
-    finally:
-        server.terminate()
-        server.wait(timeout=10)
+    assert data["review"] == {} and "served" not in data and "<title>Compra /script</title>" in page
+    assert jg("prune", g3, ids["A"], ids["B"], "--exact").returncode == 0 and json.load(open(g3))["pruned"] == sorted([ids["A"], ids["B"]])
+    assert st3()["C"] == ("pruned", True)
+    assert jg("prune", g3, "--exact").returncode == 0 and json.load(open(g3))["pruned"] == [] and st3()["C"] == ("frontier", False)
+    assert jg("link", g3, "https://claude.ai/code/artifact/x").returncode == 0 and json.load(open(g3))["artifact"].endswith("/x")
     upstream = os.path.join(tmp, "remote", "acme")
     os.makedirs(upstream)
     def commit(src, message):
@@ -292,4 +274,4 @@ with tempfile.TemporaryDirectory() as tmp:
     assert jg("clone", "other", "--url", url, "--vault", vault).returncode not in (0, 3)
     json.dump({"clone": "sometimes"}, open(os.path.join(vault, "local", "explore.json"), "w"))
     assert jg("policy", "--vault", vault).returncode != 0
-print("ok journey_graph: stop rules, dedupe, prune and undo, render, serve (page, prune, review), policy, checkout on the latest commit without touching the clone, cleanup, concurrent clone, no access, never")
+print("ok journey_graph: stop rules, dedupe, prune and undo, render, exact cuts, link, policy, checkout on the latest commit without touching the clone, cleanup, concurrent clone, no access, never")

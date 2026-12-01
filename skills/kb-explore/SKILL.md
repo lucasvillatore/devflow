@@ -10,7 +10,7 @@ Read `~/.config/devflow/config.json` (`vault`, `language`) and write in the conf
 
 **Experimental**: the user is still testing how to prune and how much to explore. End by asking what helped and what did not.
 
-The point is to absorb the product knowledge that already exists in the code into the base. The search is breadth-first, one level at a time: a **node** is an entry point of the flow (a route, a screen, a queue consumer, a job, a command), never a file or a function; an **edge** is what leads from one to the next (an HTTP call, a message, an event, a write another system reads, a job scheduled, a screen opened). The script keeps the graph, decides what is expanded and serves the page; the `journey-tracer` agent reads the code of one node; you run the loop and write the journey for review. This skill never writes the knowledge base.
+The point is to absorb the product knowledge that already exists in the code into the base. The search is breadth-first, one level at a time: a **node** is an entry point of the flow (a route, a screen, a queue consumer, a job, a command), never a file or a function; an **edge** is what leads from one to the next (an HTTP call, a message, an event, a write another system reads, a job scheduled, a screen opened). The script keeps the graph, decides what is expanded and renders the page; the `journey-tracer` agent reads the code of one node; you run the loop and write the journey for review. This skill never writes the knowledge base.
 
 ## 1. Input
 
@@ -28,7 +28,12 @@ Find or create the workspace (`references/workspace.md`; suggest a name like `ex
 - `graph.json` exists there: show `journey_graph.py status` and ask whether to resume it or start another with a different slug. Never delete it.
 - Otherwise: `journey_graph.py init <folder>/graph.json --title ... --explanation ... --label ... --repo ... --kind ... --mode open|scoped [--scope <repo> ...]`.
 
-Start the page in the background (Bash with `run_in_background`): `journey_graph.py serve <folder>/graph.json --open`. It prints the local URL (127.0.0.1 only) and opens it; the search shows live in the Search tab. Tell the user the URL and that they can **cut a branch** there at any time (select a node, "Cut branch"): the node and everything reachable only through it leave the search.
+**The page** is an Artifact (preferred) or, when the Artifact tool is not available or the user declines it, a local HTML file. No server runs.
+
+- **Artifact.** Render it to a fixed path in this session's scratchpad directory (the Artifact tool publishes from there): `journey_graph.py render <graph> <scratchpad>/explore-<graph id>.html`. Publish that path with the Artifact tool on the first time with `capabilities: {"db": {}}` (where the page keeps the user's cuts and review); every later publish uses the same path (same URL) and omits `capabilities`. Record the URL: `journey_graph.py link <graph> <url>`. Its data lives in two documents of the artifact's database, collection `explore`: `cuts` (`{"ids": [...]}`, the whole set of cut nodes) and `review` (format in `references/exploration.md`), read with the `ArtifactData` tool (load it with ToolSearch the first time).
+- **Local.** `journey_graph.py render <graph> <folder>/page.html --open`: cuts and the review stay in the user's browser, and a "Copy review" button gives them to paste in the conversation.
+
+Publish it right after `init` and tell the user the link and that they can **cut a branch** there at any time (select a node, "Cut branch"): the node and everything reachable only through it leave the search.
 
 Find the base (`references/kb-process.md`, "Finding the base") and check whether the journey already exists (`python3 <plugin>/scripts/kb_search.py --base <base> --text "<subject>"`); say so if it does: the exploration will point to it, not replace it.
 
@@ -36,7 +41,7 @@ Find the base (`references/kb-process.md`, "Finding the base") and check whether
 
 Repeat until `journey_graph.py next <graph>` returns `[]` (cut nodes never come back in it):
 
-1. **Progress.** Print `journey_graph.py status <graph>` (one line).
+1. **Cuts and progress.** Artifact: read the `explore/cuts` document; when it exists, apply it with `journey_graph.py prune <graph> <ids...> --exact` (an empty list undoes every cut). Local: apply what the user pasted. Then print `journey_graph.py status <graph>` (one line).
 2. **Repositories, on the latest code.** For each repository of the level, run `journey_graph.py checkout <graph> <name>`: it fetches the default branch (`branch` in `<vault>/local/explore.json`, else the remote's default) and puts its latest commit in a worktree of this exploration, next to the clone; the user's clone (its branch, its uncommitted work) is never touched, and two explorations never share a worktree. Read the code only in the path it returns. Exit 3: it could not fetch: **no access** (step 4), with the reason.
    For a repository not in `local/projects.json` (exit 1), read `journey_graph.py policy` once. It comes from `<vault>/local/explore.json` (this machine only; `{"clone": "ask|auto|never", "clone_root": "", "host": "", "org": "", "branch": ""}`, every field optional): without the file, `clone` is `ask`, `clone_root`, `host` and `org` come from the repositories already in `local/projects.json`, and `branch` is the remote's default.
    - `never`: **no access**, with the reason.
@@ -45,6 +50,7 @@ Repeat until `journey_graph.py next <graph>` returns `[]` (cut nodes never come 
    Clone with `journey_graph.py clone <name>` (it records the folder in `local/projects.json`; exit 3 means git could not reach it: **no access**), then `checkout`. A node whose `repo` is `null` (the tracer could not tell who serves it): in `open` mode, look for it in the other repositories of `local/projects.json` with one `grep` of its label; still unknown, **no access** with the reason "repository unknown".
 3. **Tracers.** Start one `devflow:journey-tracer` agent per node with a worktree, in parallel (at most 6 at a time), each with: the journey title and explanation, the node (`id`, `label`, `kind`, `repo`, `reason`, `evidence`), the worktree path, the repository's profile path when it exists (`<vault>/devflow/projects/<name>.md`), the base path and its language, `<plugin>`, and the output file `<folder>/results/<node id>.json`.
 4. **Merge.** For each node of the level, run `journey_graph.py add <graph> <result file>`. A node without a result (no access, or the tracer failed) gets a result written by you: `{"node": "<id>", "status": "no-access", "notes": "<why>"}`. A node the user cut while its tracer ran is ignored by `add`. Merge every node of the level before starting the next one.
+5. **Page.** Render again to the same path and republish it (same URL): the Search tab shows the new level.
 
 Do not prune on your own beyond the script's rules: pruning is the user's. If the user asks in the conversation to cut something, use `journey_graph.py prune <graph> <id> ...`.
 
@@ -66,10 +72,9 @@ Do not invent steps or rules the results do not show.
 
 ## 5. Show it
 
-1. The page picks up `journey.json` on its own (it opens on the Journey tab): the summary, actors and counts at the top, the diagram of steps in the middle. Clicking a step shows its rules (tick, reword), concepts (rename, link to the base), questions (answer), the technical detail collapsed, and the buttons to the previous, next and detour steps. Every change is saved to `review.json` in the exploration folder. The Search tab keeps the animated search and the branch cuts.
-2. When the server cannot run, `journey_graph.py render <graph> <folder>/page.html --open` writes a read-only copy.
-3. Offer to publish a read-only copy as a private Artifact (it shows service names of the company); publish only if the user agrees.
-4. Summarize in a few lines: steps found, new rules, rules in the base, divergences, concepts, gaps, the questions to decide, and the URL.
-5. Next step: the user reviews on the page; then `/devflow:kb-journey <journey title>` absorbs what was approved into the base.
-6. When the user says the review is done, stop the server and remove the worktrees: `journey_graph.py cleanup <graph>` (the commits read stay recorded in `graph.json`).
-7. Ask what helped and what did not (where the search went too far or not far enough, how pruning felt). When the answer is a lasting preference, propose recording it in this skill or in `local/explore.json`.
+1. Render and republish the page with `journey.json` (it opens on the Journey tab): the summary, actors and counts at the top, the diagram of steps in the middle. Clicking a step shows its rules (tick, reword), concepts (rename, link to the base), questions (answer), the technical detail collapsed, and the buttons to the previous, next and detour steps. The Search tab keeps the animated search and the branch cuts. The Artifact is private; it shows service names of the company, so sharing it is the user's call.
+2. Summarize in a few lines: steps found, new rules, rules in the base, divergences, concepts, gaps, the questions to decide, and the link.
+3. Next step: the user reviews on the page.
+4. When the user says the review is done: Artifact: read `explore/review` and `explore/cuts` with `ArtifactData`; local: take what the user pasted. Write the review to `<folder>/review.json` and apply the cuts (`prune --exact`); a cut made after the journey was written removes those steps from the review. Then `/devflow:kb-journey <journey title>` absorbs what was approved into the base.
+5. Remove the worktrees: `journey_graph.py cleanup <graph>` (the commits read stay recorded in `graph.json`).
+6. Ask what helped and what did not (where the search went too far or not far enough, how pruning felt). When the answer is a lasting preference, propose recording it in this skill or in `local/explore.json`.

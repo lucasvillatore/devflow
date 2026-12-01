@@ -3,14 +3,12 @@
 import argparse
 import collections
 import contextlib
-import http.server
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-import threading
 import time
 import uuid
 
@@ -20,12 +18,12 @@ import projects  # noqa: E402
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATE = os.path.join(PLUGIN, "templates", "explore", "viewer.html")
 USAGE = """The exploration of kb-explore: a breadth-first search through the code, one entry point per node, and the
-review page where the user prunes the search and reviews the journey it found.
+review page where the user cuts branches of the search and reviews the journey it found.
 
 A node is an entry point of a flow (a route, a screen, a queue consumer, a job, a command), never a file or a
 function. Everything lives in one exploration folder of the workspace: graph.json (this script), results/ (one
 file per visited node, from the journey-tracer agent), journey.json (the journey for review, written by the skill)
-and review.json (the user's review, written by the page through `serve`). Formats: references/exploration.md.
+and review.json (the user's review, copied by the skill from the page). Formats: references/exploration.md.
 Standard library only.
 
 Usage:
@@ -33,12 +31,14 @@ Usage:
                             [--mode open|scoped] [--scope REPO ...] [--max-nodes 80] [--max-outside 2]
   journey_graph.py next     <graph.json>          JSON list of the frontier nodes of the lowest level ([] when done)
   journey_graph.py add      <graph.json> <result.json>   merge one tracer result
-  journey_graph.py prune    <graph.json> <id> [<id> ...] [--undo]
-                            cut a branch: the node and everything reachable only through it leave the search
+  journey_graph.py prune    <graph.json> [<id> ...] [--undo | --exact]
+                            cut a branch: the node and everything reachable only through it leave the search;
+                            --exact makes the given ids the whole set of cuts (as the page keeps them)
   journey_graph.py status   <graph.json>          one progress line
-  journey_graph.py render   <graph.json> <out.html> [--open]   a read-only page
-  journey_graph.py serve    <graph.json> [--port 0] [--open]   the page on 127.0.0.1, where pruning and the
-                            review are saved to the exploration folder; prints the URL; runs until stopped
+  journey_graph.py render   <graph.json> <out.html> [--open]
+                            the page (graph, journey.json and review.json inline): publish it as an Artifact with the
+                            db capability, where cuts and the review are kept, or open it locally (kept in the browser)
+  journey_graph.py link     <graph.json> <url>    record the Artifact URL of the page
   journey_graph.py policy   [--vault V]           <vault>/local/explore.json with its defaults
   journey_graph.py checkout <graph.json> <name> [--vault V]
                             fetch the repository's branch (policy `branch`, else the remote's default) and put its
@@ -104,7 +104,7 @@ def load(path, default=None):
 
 def save(path, data):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
+    tmp = f"{path}.{os.getpid()}.tmp"
     with open(tmp, "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=2, ensure_ascii=False)
         handle.write("\n")
@@ -242,12 +242,12 @@ def apply_cuts(graph):
             node.pop("cut", None)
 
 
-def prune(graph, ids, undo=False):
+def prune(graph, ids, undo=False, exact=False):
     unknown = [i for i in ids if i not in graph["nodes"]]
     if unknown:
         raise ValueError(f"unknown node(s): {', '.join(unknown)}")
     current = set(graph.get("pruned", []))
-    graph["pruned"] = sorted(current - set(ids) if undo else current | set(ids))
+    graph["pruned"] = sorted(set(ids) if exact else current - set(ids) if undo else current | set(ids))
     apply_cuts(graph)
 
 
@@ -255,7 +255,7 @@ def cmd_prune(args):
     with lock(args.graph):
         graph = load(args.graph)
         try:
-            prune(graph, args.ids, args.undo)
+            prune(graph, args.ids, args.undo, args.exact)
         except ValueError as error:
             sys.exit(str(error))
         save(args.graph, graph)
@@ -270,6 +270,14 @@ def counts(graph):
     return out
 
 
+def cmd_link(args):
+    with lock(args.graph):
+        graph = load(args.graph)
+        graph["artifact"] = args.url
+        save(args.graph, graph)
+    print(args.url)
+
+
 def cmd_status(args):
     graph = load(args.graph)
     front = frontier(graph)
@@ -280,10 +288,9 @@ def cmd_status(args):
           + (f", {rest}" if rest else "") + ("" if front else " - done"))
 
 
-def page_data(graph_path, served):
+def page_data(graph_path):
     return {"graph": load(graph_path), "journey": load(sibling(graph_path, "journey.json"), {}),
-            "review": load(sibling(graph_path, "review.json"), {}), "language": config().get("language", "en"),
-            "served": served}
+            "review": load(sibling(graph_path, "review.json"), {}), "language": config().get("language", "en")}
 
 
 def page(data):
@@ -304,73 +311,13 @@ def open_in_browser(target):
 
 
 def cmd_render(args):
-    html = page(page_data(args.graph, False))
+    html = page(page_data(args.graph))
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as handle:
         handle.write(html)
     print(os.path.abspath(args.out))
     if args.open:
         open_in_browser(args.out)
-
-
-def handler_for(graph_path):
-    class Handler(http.server.BaseHTTPRequestHandler):
-        def log_message(self, *_):
-            pass
-
-        def reply(self, code, body, kind="application/json"):
-            data = body.encode("utf-8")
-            self.send_response(code)
-            self.send_header("Content-Type", f"{kind}; charset=utf-8")
-            self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(data)
-
-        def do_GET(self):
-            if self.path in ("/", "/index.html"):
-                self.reply(200, page(page_data(graph_path, True)), "text/html")
-            elif self.path == "/api/data":
-                self.reply(200, json.dumps(page_data(graph_path, True), ensure_ascii=False))
-            else:
-                self.reply(404, '{"error": "not found"}')
-
-        def do_POST(self):
-            try:
-                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
-            except ValueError:
-                return self.reply(400, '{"error": "invalid JSON"}')
-            if self.path == "/api/prune":
-                with lock(graph_path):
-                    graph = load(graph_path)
-                    try:
-                        prune(graph, body.get("ids", []), bool(body.get("undo")))
-                    except ValueError as error:
-                        return self.reply(400, json.dumps({"error": str(error)}))
-                    save(graph_path, graph)
-                self.reply(200, json.dumps(page_data(graph_path, True), ensure_ascii=False))
-            elif self.path == "/api/review":
-                body["saved_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
-                review = sibling(graph_path, "review.json")
-                with lock(review):
-                    save(review, body)
-                self.reply(200, json.dumps({"saved_at": body["saved_at"]}))
-            else:
-                self.reply(404, '{"error": "not found"}')
-    return Handler
-
-
-def cmd_serve(args):
-    load(args.graph)
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler_for(os.path.abspath(args.graph)))
-    url = f"http://127.0.0.1:{server.server_address[1]}/"
-    print(url, flush=True)
-    if args.open:
-        open_in_browser(url)
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
 
 
 def config():
@@ -555,19 +502,19 @@ def main():
     p.set_defaults(func=cmd_add)
     p = sub.add_parser("prune")
     p.add_argument("graph")
-    p.add_argument("ids", nargs="+")
+    p.add_argument("ids", nargs="*")
     p.add_argument("--undo", action="store_true")
+    p.add_argument("--exact", action="store_true")
     p.set_defaults(func=cmd_prune)
     p = sub.add_parser("render")
     p.add_argument("graph")
     p.add_argument("out")
     p.add_argument("--open", action="store_true")
     p.set_defaults(func=cmd_render)
-    p = sub.add_parser("serve")
+    p = sub.add_parser("link")
     p.add_argument("graph")
-    p.add_argument("--port", type=int, default=0)
-    p.add_argument("--open", action="store_true")
-    p.set_defaults(func=cmd_serve)
+    p.add_argument("url")
+    p.set_defaults(func=cmd_link)
     p = sub.add_parser("policy")
     p.add_argument("--vault")
     p.set_defaults(func=cmd_policy)
