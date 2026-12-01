@@ -4,7 +4,8 @@
 Reads the hook payload on stdin. For Write, Edit, MultiEdit and NotebookEdit on a file inside the knowledge
 base's journeys, contexts or glossary folders (<vault>/knowledge/; not index.md or log.md, which the kb scripts
 build), it allows the call only when an approved plan in <vault>/knowledge/.kb/work/ lists the file (kb_plan.py). Otherwise it
-blocks (exit 2) and says how to get the approval. Anything else passes.
+blocks (exit 2) and says how to get the approval. When the base folder exists but its .kb/base.yaml is
+missing, every .md write in the base is blocked (writes inside .kb/ pass, to restore it). Anything else passes.
 
 Limits: it does not see shell writes (mv, sed, scripts); the approval is a field the kb skills set after
 the user approves in the chat.
@@ -31,12 +32,20 @@ def main():
         return
     import kb_base
     base = kb_base.base_path()
-    if not base or not os.path.exists(os.path.join(base, ".kb", "base.yaml")):
+    if not base or not os.path.isdir(base):
         return
     path = os.path.abspath(os.path.expanduser(path))
     if os.path.commonpath([path, base]) != base:
         return
     rel = os.path.relpath(path, base)
+    if not os.path.exists(os.path.join(base, ".kb", "base.yaml")):
+        if rel.split(os.sep)[0] == ".kb" or not rel.endswith(".md"):
+            return
+        sys.stderr.write(
+            f"Blocked: the knowledge base configuration is missing ({os.path.join(base, '.kb', 'base.yaml')}), so no "
+            "base document can be checked against an approved kb plan. Restore it (run /devflow:setup, which recreates "
+            "it from the template) before writing in the base.\n")
+        sys.exit(2)
     cfg = kb_base.load_config(base)
     top = rel.split(os.sep)[0]
     kb_folders = {kb_base.folder_of(cfg, r) for r in kb_base.ROLES} - {None}

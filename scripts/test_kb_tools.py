@@ -105,7 +105,12 @@ with tempfile.TemporaryDirectory() as vault_root:
         assert guard(target) == 0
         payload = {"tool_name": "Write", "tool_input": {"file_path": "/tmp/fora.md", "content": "x"}}
         assert run("kb_guard.py", home=home, stdin=json.dumps(payload)).returncode == 0
-    print("ok kb_guard: blocks uncovered base documents, allows plans, indexes, other folders and covered files")
+        cfg = os.path.join(base, ".kb", "base.yaml")
+        os.rename(cfg, cfg + ".off")
+        assert guard("Contextos de negócio/Pedido/Prazo mínimo.md", "Edit") == 2, "without its configuration the base is locked"
+        assert guard(".kb/base.yaml") == 0, "restoring the configuration is allowed"
+        os.rename(cfg + ".off", cfg)
+    print("ok kb_guard: blocks uncovered base documents, allows plans, indexes, other folders and covered files, locks the base without its configuration")
 
     # kb_close: refuses with errors, activates drafts, skips others, writes the log on top, archives the work folder
     broken = "Contextos de negócio/Pedido/Quebrada.md"

@@ -7,9 +7,8 @@ Usage:
   python3 setup.py check
   python3 setup.py apply --language <en|pt-BR> --vault <path> --areas <a,b,...> [--dry-run]
 
-`apply` is idempotent: it moves a Vault in the old layout to the current one (vault_migrate.py, shown first),
-only adds missing Vault files, rewrites only its own block in ~/.claude/CLAUDE.md and only its own keys in
-~/.claude/settings.json (with a backup). Standard library only.
+`apply` is idempotent: it only adds missing Vault files, rewrites only its own block in ~/.claude/CLAUDE.md
+and only its own keys in ~/.claude/settings.json (with a backup). Standard library only.
 """
 import argparse
 import datetime
@@ -20,9 +19,6 @@ import os
 import re
 import shutil
 import sys
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import vault_migrate  # noqa: E402
 
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOME = os.path.expanduser("~")
@@ -74,8 +70,6 @@ def status():
         "areas": {name: bool(area.get("required")) for name, area in components().items()},
         "vault_exists": bool(vault and os.path.isdir(vault)),
         "vault_has_kb": bool(vault and os.path.exists(os.path.join(vault, "knowledge", ".kb", "base.yaml"))),
-        "vault_old_layout": bool(vault and vault_migrate.old_layout(vault)),
-        "vault_migration": bool(vault and vault_migrate.pending(vault_migrate.plan(vault))),
         "tracker_map": bool(vault and os.path.exists(os.path.join(vault, "devflow", "tracker.json"))),
         "local_projects": len(read_json(os.path.join(vault, "local", "projects.json"), {})) if vault else 0,
         "auto_memory_enabled": settings.get("autoMemoryEnabled", True),
@@ -96,8 +90,7 @@ def up_to_date(config):
     except BrokenBlock:
         return False
     settings_old, settings_new = settings_plan(config.get("areas", []))
-    return (current == wanted and settings_old == settings_new and not vault_migrate.pending(vault_migrate.plan(config["vault"]))
-            and not vault_plan(config.get("language", "en"), config["vault"]))
+    return current == wanted and settings_old == settings_new and not vault_plan(config.get("language", "en"), config["vault"])
 
 
 def tools_status():
@@ -118,26 +111,21 @@ def tools_status():
 
 
 def vault_language(vault, default):
-    """The language of an existing Vault's knowledge base (knowledge/.kb/base.yaml, or .kb/ in the old layout)."""
-    text = read_text(os.path.join(vault, "knowledge", ".kb", "base.yaml")) or read_text(os.path.join(vault, ".kb", "base.yaml"))
+    """The language of an existing Vault's knowledge base (knowledge/.kb/base.yaml), or the default."""
+    text = read_text(os.path.join(vault, "knowledge", ".kb", "base.yaml"))
     match = re.search(r"^language:\s*([\w-]+)", text, re.M)
     return match.group(1) if match and match.group(1) in languages() else default
 
 
-def vault_plan(language, vault, steps=None):
-    """Template files missing from the Vault, counting what the migration steps will move or retire."""
+def vault_plan(language, vault):
     language = vault_language(vault, language)
     source = os.path.join(PLUGIN, "templates", "vault", language)
-    present, gone = vault_migrate.present_after(vault_migrate.plan(vault) if steps is None else steps)
     missing = []
     for root, _, names in os.walk(source):
         for name in names:
             src = os.path.join(root, name)
             rel = os.path.relpath(src, source)
-            moved_in = any(rel == p or rel.startswith(p + os.sep) for p in present)
-            if moved_in:
-                continue
-            if rel in gone or not os.path.exists(os.path.join(vault, rel)):
+            if not os.path.exists(os.path.join(vault, rel)):
                 missing.append((src, rel))
     return sorted(missing, key=lambda item: item[1])
 
@@ -212,8 +200,7 @@ def apply(args):
 
     config_old = read_json(CONFIG, None)
     config_new = {"language": args.language, "vault": vault, "areas": areas}
-    steps = vault_migrate.plan(vault)
-    missing = vault_plan(args.language, vault, steps)
+    missing = vault_plan(args.language, vault)
     settings_old, settings_new = settings_plan(areas)
     try:
         md_old, md_new = claude_md_plan(vault)
@@ -227,12 +214,7 @@ def apply(args):
     if kb_language != args.language:
         print(f"NOTE: the Vault's knowledge base is in {kb_language}; it stays in {kb_language}. "
               f"Only the files devflow generates (workspaces, PRs, diagrams) will be in {args.language}.")
-    if steps:
-        print("  migration to the current layout (nothing is deleted; retired files go to issues/devflow-migration-<date>/):")
-        print(vault_migrate.describe(steps))
     print("\n".join(f"  + {rel}" for _, rel in missing) or "  (nothing missing)")
-    if any(s["op"] == "conflict" for s in steps):
-        sys.exit("the Vault migration has conflicts (✗ above); resolve them by hand, then run the setup again")
     print("== settings:", SETTINGS)
     print(diff("settings.json", json.dumps(settings_old, indent=2) + "\n", json.dumps(settings_new, indent=2) + "\n") or "(no change)")
     print("== CLAUDE.md:", CLAUDE_MD)
@@ -245,10 +227,6 @@ def apply(args):
         return
 
     write(CONFIG, json.dumps(config_new, indent=2) + "\n")
-    if steps:
-        retired = vault_migrate.run(vault, steps)
-        if retired:
-            print(f"retired files: {retired}")
     for src, rel in missing:
         os.makedirs(os.path.dirname(os.path.join(vault, rel)), exist_ok=True)
         shutil.copy2(src, os.path.join(vault, rel))
@@ -273,18 +251,12 @@ def defaults():
     areas = config.get("areas") or sorted(components())
     tracker = read_json(os.path.join(vault, "devflow", "tracker.json"), {})
     site = tracker.get("site", "")
-    if not site:
-        match = re.search(r"^- Site:[ \t]*(\S+)", read_text(os.path.join(vault, "devflow", "tracker.md")), re.M)
-        site = match.group(1) if match else ""
     keys = set(tracker.get("projects", {}))
     issues = os.path.join(vault, "issues")
     if os.path.isdir(issues):
         keys |= {m.group(1) for m in (re.match(r"^([A-Z][A-Z0-9]+)-\d+$", n) for n in os.listdir(issues)) if m}
     local = read_json(os.path.join(vault, "local", "projects.json"), {})
     paths = list(local.values())
-    for step in vault_migrate.plan(vault):
-        if step["op"] == "local-path":
-            paths.append(step["note"].split(": ", 1)[1])
     roots = sorted({os.path.dirname(os.path.expanduser(p).rstrip("/")) for p in paths})
     roots = [r for r in roots if not any(r != o and r.startswith(o + os.sep) for o in roots)]
     if not roots:
@@ -296,11 +268,11 @@ def defaults():
         "vault": vault,
         "areas": areas,
         "tracker": {"site": site, "projects": sorted(keys)},
-        "repo_roots": [vault_migrate_short(r) for r in roots],
+        "repo_roots": [short(r) for r in roots],
     }, indent=2, ensure_ascii=False))
 
 
-def vault_migrate_short(path):
+def short(path):
     return "~" + path[len(HOME):] if path.startswith(HOME + os.sep) else path
 
 
@@ -315,11 +287,9 @@ def check():
             current, wanted = None, ""
         settings_old, settings_new = settings_plan(config.get("areas", []))
         missing = vault_plan(config.get("language", "en"), config["vault"])
-        migration = vault_migrate.pending(vault_migrate.plan(config["vault"]))
-        if current == wanted and settings_old == settings_new and not missing and not migration:
+        if current == wanted and settings_old == settings_new and not missing:
             return
         problem = ("the devflow block in ~/.claude/CLAUDE.md is broken (one marker is missing)." if current is None
-                   else "the Vault uses an older layout and needs to be migrated." if migration
                    else "devflow was updated and this machine's setup is out of date.")
     print(json.dumps({
         "systemMessage": f"{problem} Run /devflow:setup.",
