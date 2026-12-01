@@ -6,7 +6,7 @@
 #   awsq status                       tell whether the SSO session is valid (exit 75 when expired)
 #   awsq profiles                     list the mapped profiles and what each is for
 #
-# Profiles come from <vault>/devflow/investigate/aws.json (Vault path in ~/.config/devflow/config.json):
+# Profiles come from <vault>/local/aws.json (Vault path in ~/.config/devflow/config.json):
 #   {"sso_session": "my-sso", "profiles": {"stg/developer": {"profile": "my-stg", "use_for": "..."}}}
 # The first profile is used to check the session. Credentials never leave the AWS CLI cache.
 # Exit 75 always means "SSO session expired"; any other code comes from the aws CLI itself.
@@ -31,11 +31,11 @@ try:
     vault = json.load(open(config))["vault"]
 except (OSError, ValueError, KeyError):
     sys.exit("awsq: devflow is not set up (run /devflow:setup)")
-path = os.path.join(vault, "devflow", "investigate", "aws.json")
+path = os.path.join(vault, "local", "aws.json")
 try:
     data = json.load(open(path))
 except OSError:
-    sys.exit(f"awsq: no AWS profiles at {path} (see the README next to it)")
+    sys.exit(f"awsq: no AWS profiles at {path} (format in the awsq skill; /devflow:setup creates an empty one)")
 except ValueError as error:
     sys.exit(f"awsq: invalid JSON in {path}: {error}")
 what = sys.argv[1]

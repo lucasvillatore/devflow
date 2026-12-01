@@ -2,6 +2,15 @@
 
 How devflow skills write and close Tasks in a workspace (`references/workspace.md`). Read `~/.config/devflow/config.json` (`vault`, `language`) before writing: names and headings follow the configured language. Every skill that creates Tasks follows this, so the Planning, the numbering and the log stay consistent.
 
+## Statuses
+
+A Task's `status` (frontmatter) is one of these, always in English because agents filter by them. They belong to devflow's process, not to the tracker:
+
+- `todo`: not started;
+- `doing`: in progress;
+- `blocked`: stopped by a dependency or a question (say which in the body);
+- `done`: acceptance criteria met.
+
 ## The Planning
 
 - The Planning is always the Task numbered 1: `1-<planning>.md` (`1-planning.md`, `1-planejamento.md` in pt-BR), from `templates/issue/<language>/planning.md`.

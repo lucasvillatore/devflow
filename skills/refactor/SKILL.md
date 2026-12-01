@@ -30,7 +30,7 @@ Workspace: `references/workspace.md` (an Issue key or a name). The evidence live
    - for a class, test only through its public interface;
    - write **characterization tests**: they assert what the code does today, even when it looks wrong (a suspicious behavior is pinned and reported, not fixed here). One case per path (at least as many as the CCN), plus edge cases (empty, null, limits, errors) and real payloads when the user has them;
    - run them on the current code: all green;
-   - measure branch coverage of the target with the repository's coverage command (from the repository profile `<vault>/devflow/projects/<repo>.md`; ask and record it when missing). Every branch of the target covered, or each uncovered one named with why;
+   - measure branch coverage of the target with the repository's coverage command (from the repository profile, `references/projects.md` at the root of this plugin; ask and record it when missing). Every branch of the target covered, or each uncovered one named with why;
    - record outputs: a small harness (in `<vault>/issues/<id>/scripts/`) runs the target over every characterization input plus generated ones, and writes `<evidence>/before.jsonl` (`{"id", "input", "output"}` per line; an error is an output). Creating the tests and the harness needs the user's ok, asked once with the plan of step 4.
 
 4. **Propose.** Name the problems and the moves from `references/refactor-moves.md` that address them. Show the refactoring as a before/after in inline Mermaid, in the same shape as draw's before/after (the user can also run `/devflow:draw` on it) with the explanation (what changes, why with its basis, gain, cost and risk, alternatives). Stop and wait for the user's ok.

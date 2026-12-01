@@ -148,6 +148,15 @@ def set_fields(path, values):
     open(path, "w", encoding="utf-8").write("---\n" + "\n".join(lines) + "\n---\n" + ("\n" if body else "") + body)
 
 
+KNOWLEDGE = "knowledge"
+
+
+def base_path(vault=None):
+    """The knowledge base of the Vault: <vault>/knowledge, or None without a Vault."""
+    vault = vault or vault_path()
+    return os.path.join(vault, KNOWLEDGE) if vault else None
+
+
 def vault_path():
     """The Vault from ~/.config/devflow/config.json, or None."""
     import json

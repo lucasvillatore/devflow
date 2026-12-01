@@ -9,8 +9,8 @@ Areas, in the usual order (each can be used on its own):
 3. **development**: implement one Task at a time, validate, commit. There is no development skill yet: ask for the implementation directly, and when a Task is finished, close it (status `done`, its box ticked in the Planning; ask Claude to do it).
 4. **delivery**: open the pull request.
 5. **investigate**: read data, logs and infrastructure (read-only by default).
-6. **knowledge**: the Vault's knowledge base (journeys, contexts, rules, glossary).
+6. **knowledge**: the knowledge base in `<vault>/knowledge/` (journeys, contexts, rules, glossary): how the product behaves.
 
 Every artifact of a piece of work lives in its **workspace**: `<vault>/issues/<ISSUE-KEY>/`, or `<vault>/issues/<name>/` for work without an Issue (the Vault path is in `~/.config/devflow/config.json`). Components exchange files there; they never depend on each other.
 
-Company conventions (code standards, repository profiles) live in the Vault under `devflow/`, imported below when present.
+Team conventions and repository profiles live in the Vault under `devflow/` (the conventions are imported below); what belongs to this person and machine (AWS profiles, where each repository is cloned) lives in `local/`.

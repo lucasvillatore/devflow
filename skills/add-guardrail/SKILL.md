@@ -17,7 +17,7 @@ The scripts and templates are at the root of this plugin (two levels above this 
 2. **Pick the mechanism** and say why:
    - **Hook**: the rule can be checked on the text being written (a pattern in added lines of certain files). Blocks the edit and explains why.
    - **Rule file**: the rule needs judgement ("do not create an abstraction for a single use"). Goes to `~/.claude/rules/<topic>.md`; with `paths:` in its frontmatter (e.g. `["**/*.ts"]`) when it applies only to some files, so it loads only when those files are touched. Prefer adding to an existing topic file over creating a new one. Do not grow `~/.claude/CLAUDE.md`.
-   - **Vault convention**: the rule is the team's, not only the user's. Goes to `<vault>/devflow/conventions.md` (Vault path in `~/.config/devflow/config.json`).
+   - **Vault convention**: the rule is the team's, not only the user's, and holds in every session and every repository. Goes to `<vault>/devflow/conventions.md` (Vault path in `~/.config/devflow/config.json`), which is read in every conversation: keep it short. A team rule for one repository goes to that repository's profile instead (`references/projects.md` at the root of this plugin).
    When a hook would have frequent false positives, say so and propose the rule file instead.
 
 3. **Write it.**

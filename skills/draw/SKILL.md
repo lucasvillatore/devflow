@@ -27,9 +27,9 @@ Three stops, in order: **analysis**, **suggestion**, **drawing**. The user picks
    When the flow is too big for one picture, say how you would split it (an overview plus one diagram per group).
    Stop and wait for the user to pick. If they pick a planned format, say it is not available yet and ask for another.
 
-3. **Drawing.** When there is a diagnosis or findings, color each block by what it carries, using the Vault's `.kb/diagrams.md` classes: the cause that **explains** in `bad`; **probable** causes in `bad` with a dashed border; what **contributes** in `wait`; blocks with only **unrelated** improvements in `info`; the rest without a class. Mark the path the reproduction takes with solid arrows and label where the signal goes red. When the problem needs two views (the code structure and the order of calls across systems), suggest both in step 2 and draw each one the user picks.
+3. **Drawing.** When there is a diagnosis or findings, color each block by what it carries, using the knowledge base's `<vault>/knowledge/.kb/diagrams.md` classes: the cause that **explains** in `bad`; **probable** causes in `bad` with a dashed border; what **contributes** in `wait`; blocks with only **unrelated** improvements in `info`; the rest without a class. Mark the path the reproduction takes with solid arrows and label where the signal goes red. When the problem needs two views (the code structure and the order of calls across systems), suggest both in step 2 and draw each one the user picks.
 
-   In the chosen format, following the Vault's `.kb/diagrams.md` when it exists (colors per state, solid line for the normal path, dashed for a detour or an inferred link). At most about 12 nodes per diagram. Each node: the concept name and, on a second line, the `file:line` range (`calc[Compute price<br/>cart.service.ts:120-210]`). Under the diagram, a short legend: one line per block saying what it does.
+   In the chosen format, following `<vault>/knowledge/.kb/diagrams.md` when it exists (colors per state, solid line for the normal path, dashed for a detour or an inferred link). At most about 12 nodes per diagram. Each node: the concept name and, on a second line, the `file:line` range (`calc[Compute price<br/>cart.service.ts:120-210]`). Under the diagram, a short legend: one line per block saying what it does.
 
 4. **Show it with zoom.** Every drawing becomes a zoomable page (a frame per diagram with zoom in/out, fit and drag, like draw.io), always saved in the workspace (`references/workspace.md`; ask for a name if the session has none):
    - write the data (title, subtitle, the diagrams with their legend, and the explanation for a before/after, before and after sharing a `pair` id so they render side by side) to `<vault>/issues/<id>/diagrams/<slug>.json` (folder name in the configured language, e.g. `diagramas/`);
@@ -39,9 +39,9 @@ Three stops, in order: **analysis**, **suggestion**, **drawing**. The user picks
 
 5. **Also keep it in the knowledge?** When the drawing explains something that outlives this work, offer to copy the Mermaid source to where it will be read again, and write only if the user agrees:
    - a business flow → the knowledge base (suggest `/devflow:kb-journey` or `/devflow:kb-context` to fold it into a journey or context);
-   - a technical flow of a repository → its profile `<vault>/devflow/projects/<repo>.md`, under a `## Diagrams` section: the Mermaid source only, no link to the page (the workspace is git-ignored, so the link would break on other machines).
+   - a technical flow of a repository → its profile (`references/projects.md` at the root of this plugin), under its Diagrams section: the Mermaid source only, no link to the page (the workspace is git-ignored, so the link would break on other machines).
 
-6. **Feedback.** Ask what helped and what did not (format, size, grouping, missing detail). When the answer changes how diagrams should be drawn or which format fits which case, offer to record it in the Vault's `.kb/diagrams.md` or propose a change to `references/draw-formats.md`.
+6. **Feedback.** Ask what helped and what did not (format, size, grouping, missing detail). When the answer changes how diagrams should be drawn or which format fits which case, offer to record it in `<vault>/knowledge/.kb/diagrams.md` or propose a change to `references/draw-formats.md`.
 
 ## Before/after
 

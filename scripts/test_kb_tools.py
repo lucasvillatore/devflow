@@ -35,8 +35,9 @@ FILES = {
     "Jornadas/Outra.md": doc("Jornada", "Outra", "Não cita regra.", body="# Objetivo\nx\n"),
 }
 
-with tempfile.TemporaryDirectory() as base:
-    shutil.copytree(os.path.join(PLUGIN, "templates", "vault", "pt-BR", ".kb"), os.path.join(base, ".kb"))
+with tempfile.TemporaryDirectory() as vault_root:
+    base = os.path.join(vault_root, "knowledge")
+    shutil.copytree(os.path.join(PLUGIN, "templates", "vault", "pt-BR", "knowledge", ".kb"), os.path.join(base, ".kb"))
     for rel, content in FILES.items():
         path = os.path.join(base, rel)
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -87,7 +88,7 @@ with tempfile.TemporaryDirectory() as base:
     # kb_guard: blocks base documents without an approved plan, allows indexes and covered files
     with tempfile.TemporaryDirectory() as home:
         os.makedirs(os.path.join(home, ".config", "devflow"))
-        json.dump({"vault": base}, open(os.path.join(home, ".config", "devflow", "config.json"), "w"))
+        json.dump({"vault": vault_root}, open(os.path.join(home, ".config", "devflow", "config.json"), "w"))
 
         def guard(path, tool="Write"):
             payload = {"tool_name": tool, "tool_input": {"file_path": os.path.join(base, path), "content": "x"}}
@@ -96,6 +97,8 @@ with tempfile.TemporaryDirectory() as base:
         assert guard("Contextos de negócio/Pedido/Prazo mínimo.md", "Edit") == 2
         assert guard("Contextos de negócio/Pedido/index.md") == 0
         assert guard("issues/ABC-1/retro.md") == 0
+        payload = {"tool_name": "Write", "tool_input": {"file_path": os.path.join(vault_root, "Jornadas", "Fora.md"), "content": "x"}}
+        assert run("kb_guard.py", home=home, stdin=json.dumps(payload)).returncode == 0, "only <vault>/knowledge/ is guarded"
         assert guard(".kb/work/nova/plan.md") == 0
         run("kb_plan.py", "approve", "--base", base, plan)
         assert guard("Contextos de negócio/Pedido/Prazo mínimo.md", "Edit") == 0, "the 'of' of a consequence is covered"

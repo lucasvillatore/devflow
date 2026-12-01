@@ -23,11 +23,11 @@ with tempfile.TemporaryDirectory() as home:
     fakes = os.path.join(home, "fakes")
     os.makedirs(fakes)
     vault = os.path.join(home, "vault")
-    os.makedirs(os.path.join(vault, "devflow", "investigate"))
+    os.makedirs(os.path.join(vault, "local"))
     os.makedirs(os.path.join(home, ".config", "devflow"))
     json.dump({"vault": vault}, open(os.path.join(home, ".config", "devflow", "config.json"), "w"))
     json.dump({"sso_session": "s", "profiles": {"stg/dev": {"profile": "p-stg", "use_for": "x"}}},
-              open(os.path.join(vault, "devflow", "investigate", "aws.json"), "w"))
+              open(os.path.join(vault, "local", "aws.json"), "w"))
     script(fakes, "aws", 'if [[ "$*" == *"sts get-caller-identity"* ]]; then\n'
                          '  case "$FAKE_SSO" in\n'
                          '    expired) echo "Error loading SSO Token: Token for s does not exist" >&2; exit 255 ;;\n'
@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory() as home:
     assert r.returncode == 1 and "not an expired session" in r.stderr and "Could not connect" in r.stderr, (r.returncode, r.stderr)
     r = run("awsq", "status", FAKE_SSO="network")
     assert r.returncode == 1, r.returncode
-    aws_json = os.path.join(vault, "devflow", "investigate", "aws.json")
+    aws_json = os.path.join(vault, "local", "aws.json")
     os.rename(aws_json, aws_json + ".off")
     r = run("awsq", "status")
     assert r.returncode == 1 and "no AWS profiles" in r.stderr and "expired" not in r.stdout, (r.returncode, r.stdout, r.stderr)

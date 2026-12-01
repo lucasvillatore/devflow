@@ -14,7 +14,7 @@ Read `~/.config/devflow/config.json` (`vault`, `language`) and write in the conf
 
 ## What runs without asking, and what does not
 
-- **Alone**: reading code, logs, `awsq` and `dbq` read-only commands, running the repository's existing tests.
+- **Alone**: reading code, logs, `awsq` and `dbq` read-only commands, running the repository's existing tests with the commands of its profile (`references/projects.md` at the root of this plugin: read it before running anything, including its tests already failing).
 - **Only after the user's ok**: creating a new reproduction test or a temporary script, starting a local server, anything that takes long or costs money.
 - **Never**: writes to databases, queues, buckets or any environment, even staging. If a fact can only be had by writing, say so and stop there.
 - Never print credentials, URIs or tokens; quote only the lines that carry the signal.

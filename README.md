@@ -60,7 +60,7 @@ Status: early, used by a small team. Next on the list ([issues labelled `priorit
 | Layer | What | Where |
 | :-- | :-- | :-- |
 | Plugin | skills, agents, scripts, templates | this repo |
-| Vault | company/team knowledge: glossary, conventions, repository profiles, investigate data | configured in the setup |
+| Vault | `knowledge/` (the knowledge base: how the product behaves), `devflow/` (how the team works: conventions, PR format, tracker map, repository profiles), `local/` (this person and machine: AWS profiles, where each repository is cloned; git-ignored), `issues/` (workspaces; git-ignored) | configured in the setup |
 | Config | active Components, template language, Vault path | `~/.config/devflow/config.json` |
 | Machine | `~/.claude` (CLAUDE.md block, settings) | written only by the setup; `bin/` reaches the PATH through the plugin |
 

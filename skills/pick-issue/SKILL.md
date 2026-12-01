@@ -12,7 +12,7 @@ Assume an Issue for the user, gather its context and record it in the **Issue wo
 
 1. Read `~/.config/devflow/config.json` (`vault`, `language`). Without it, stop and tell the user to run `/devflow:setup`.
 2. Extract the key with the pattern `[A-Z][A-Z0-9]+-\d+` from the argument (key or link, possibly with a query string). Without one, ask for the Issue before anything else.
-3. Read `<vault>/devflow/tracker.md`: tool, site, the "in development" status and the known statuses. If the site is empty, take it from the link if the user gave one, otherwise ask; write it there. If the file is missing, tell the user to run `/devflow:setup`.
+3. The tracker map is `<vault>/devflow/tracker.json`, read only through `python3 <plugin>/scripts/tracker.py` (`<plugin>` is the root of this plugin, two levels above this skill's directory). Its `site` is the Jira site. Without the file, tell the user to run `/devflow:setup` (tracker step).
 
 Templates are in `templates/issue/<language>/` at the root of this plugin (two levels above this skill's directory). Use the configured language for every heading and text you write.
 
@@ -27,15 +27,16 @@ Use the Atlassian (Jira) connector. Each step ends at its criterion.
    - Someone else: say who and confirm with the user before changing it.
    Done when the user is the assignee.
 
-3. **Move it to the in-development status** (from `tracker.md`). List the available transitions.
-   - Append every status reachable or seen that is not yet under the known statuses in `tracker.md`. The list only grows; never remove or rename entries.
-   - Already in that status: move on.
-   - No transition leads there directly: show the current status and the available transitions and ask which way to go. Never chain transitions on your own.
-   Done when the Issue is in the in-development status.
+3. **Move it to the in-development status of its type.** Run `python3 <plugin>/scripts/tracker.py role --project <PROJECT> --type "<issue type>" --role in_development`:
+   - it prints the status: already there, move on; otherwise list the transitions and use the one that leads to that status;
+   - exit 3: this type has no in-development status; do not move it and say so;
+   - exit 2: the project or type is not in the map; do not move it, and tell the user to run the tracker step of `/devflow:setup`.
+   No transition leads to the status directly: show the current status and the available transitions and ask which way to go. Never chain transitions on your own.
+   Done when the Issue is in that status, or the user knows why it was not moved.
 
 4. **Gather the context.** Read: full description and acceptance criteria; comments (decisions usually live there, especially the latest); parent or epic and subtasks; linked issues (title and status of each, content of blockers and blocked ones); Confluence pages and other links the connector can open. Done when each item was read or you know it does not exist.
 
-5. **Find local paths.** From repository, service or file names mentioned in the Issue, look for folders that exist on this machine: siblings of the current repository, and the local path of the repositories in `<vault>/devflow/projects/` (the `Local path` line of each profile, in the Vault's language). When you find a repository's path and its profile lacks it, offer to add it. Keep only paths that exist. Ask the user which repositories or files the Issue touches when none are found or some seem missing; an empty list is fine.
+5. **Find local paths** (`references/projects.md` at the root of this plugin). For each repository or service the Issue mentions, `python3 <plugin>/scripts/projects.py where <name>` gives its folder on this machine. A repository found another way (a sibling of the current one, the user's answer): record it with `projects.py add <name> <path>`. Keep only paths that exist. Ask the user which repositories or files the Issue touches when none are found or some seem missing; an empty list is fine.
 
 6. **Write the Issue workspace** `<vault>/issues/<KEY>/`.
    - **Adopting a named workspace** (a second argument, or the user says the work started without an Issue, see `references/workspace.md`): rename `<vault>/issues/<name>/` to `<vault>/issues/<KEY>/`, fill the tracker fields of its `index.md` (`key`, `link`, `status`) and merge the Issue's context into its sections, keep every other file, and add a `log.md` entry `**Pick**: adopted from <name>`. Stop if both folders exist and ask.

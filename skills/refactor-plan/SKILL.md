@@ -12,7 +12,7 @@ Read `~/.config/devflow/config.json` (`vault`, `language`) and write in the conf
 
 No production code changes here: this skill measures, prioritizes, pins the external contract and writes Tasks. Each Task is later done by `/devflow:refactor` with its own proof.
 
-The scripts and references are at the root of this plugin (two levels above this skill's directory): `scripts/tools.py`, `scripts/complexity.py`, `scripts/equivalence.py`, `references/refactor-contracts.md`, `references/refactor-moves.md`, `references/workspace.md`, `references/tasks.md`. Evidence goes to `<vault>/issues/<id>/refactor-plan/` (folder name in the configured language, e.g. `plano-refatoracao/`).
+The scripts and references are at the root of this plugin (two levels above this skill's directory): `scripts/tools.py`, `scripts/complexity.py`, `scripts/equivalence.py`, `references/refactor-contracts.md`, `references/refactor-moves.md`, `references/workspace.md`, `references/tasks.md`, `references/projects.md` (read the repository profile first: its full suite, complexity limit and tests already failing). Evidence goes to `<vault>/issues/<id>/refactor-plan/` (folder name in the configured language, e.g. `plano-refatoracao/`).
 
 ## Steps
 

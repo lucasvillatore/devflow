@@ -13,7 +13,7 @@ Turn an Issue into Tasks through an interview. Writes only to the Issue workspac
 1. Read `~/.config/devflow/config.json` (`vault`, `language`). Without it, stop and tell the user to run `/devflow:setup`.
 2. Find the workspace following `references/workspace.md` at the root of this plugin (two levels above this skill's directory); it may be an Issue key or a name.
 3. Read the workspace, finding files by frontmatter `type` (see the reference): the Issue, `log.md`, every Task, and the Diagnosis, Investigation and Analysis files when they exist. Decisions they already settle (the root cause, a confirmed fact) are not asked again; open them as context in the first round. Without a workspace: for an Issue key, suggest `/devflow:pick-issue <KEY>` first; for a name, create it (see the reference) with the context the user gives.
-4. Read `<vault>/devflow/workflow.md` (Task statuses) and, from the Vault's knowledge base, the glossary terms and contexts that match the Issue's subject (search the Vault for its key words). Read only what is relevant.
+4. From the knowledge base (`<vault>/knowledge/`), read the glossary terms, contexts and journeys that match the Issue's subject (search it for the Issue's key words). Read only what is relevant. Task statuses are in `references/tasks.md`.
 
 Read `references/interview.md` and the templates in `templates/issue/<language>/` at the root of this plugin (two levels above this skill's directory). Write every file in the configured language.
 

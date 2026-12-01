@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse hook: a knowledge base document is written only when an approved kb plan covers it.
 
-Reads the hook payload on stdin. For Write, Edit, MultiEdit and NotebookEdit on a file inside the Vault's
-journeys, contexts or glossary folders (not index.md or log.md, which the kb scripts build), it allows
-the call only when an approved plan in <vault>/.kb/work/ lists the file (kb_plan.py). Otherwise it
+Reads the hook payload on stdin. For Write, Edit, MultiEdit and NotebookEdit on a file inside the knowledge
+base's journeys, contexts or glossary folders (<vault>/knowledge/; not index.md or log.md, which the kb scripts
+build), it allows the call only when an approved plan in <vault>/knowledge/.kb/work/ lists the file (kb_plan.py). Otherwise it
 blocks (exit 2) and says how to get the approval. Anything else passes.
 
 Limits: it does not see shell writes (mv, sed, scripts); the approval is a field the kb skills set after
@@ -30,21 +30,21 @@ def main():
     if not path:
         return
     import kb_base
-    vault = kb_base.vault_path()
-    if not vault or not os.path.exists(os.path.join(vault, ".kb", "base.yaml")):
+    base = kb_base.base_path()
+    if not base or not os.path.exists(os.path.join(base, ".kb", "base.yaml")):
         return
     path = os.path.abspath(os.path.expanduser(path))
-    if os.path.commonpath([path, vault]) != vault:
+    if os.path.commonpath([path, base]) != base:
         return
-    rel = os.path.relpath(path, vault)
-    cfg = kb_base.load_config(vault)
+    rel = os.path.relpath(path, base)
+    cfg = kb_base.load_config(base)
     top = rel.split(os.sep)[0]
     kb_folders = {kb_base.folder_of(cfg, r) for r in kb_base.ROLES} - {None}
     reserved = set(cfg.get("reserved", ["index.md", "log.md"]))
     if top not in kb_folders or os.path.basename(rel) in reserved or not rel.endswith(".md"):
         return
     import kb_plan
-    if kb_plan.covered(vault, cfg, rel):
+    if kb_plan.covered(base, cfg, rel):
         return
     plugin = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     sys.stderr.write(
@@ -52,7 +52,7 @@ def main():
         "Base documents are written only through the kb skills, after the user approves what each change is "
         "(decision, definition, journey). Use /devflow:kb-edit for one document, /devflow:kb-context or "
         "/devflow:kb-journey for more. After the user approves in the chat, record it with:\n"
-        f"  python3 {plugin}/scripts/kb_plan.py add --base \"{vault}\" --work \"<short name>\" "
+        f"  python3 {plugin}/scripts/kb_plan.py add --base \"{base}\" --work \"<short name>\" "
         f"--kind <decision|definition|journey> --target \"{rel}\" --approve\n")
     sys.exit(2)
 

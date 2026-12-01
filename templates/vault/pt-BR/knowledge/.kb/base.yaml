@@ -12,8 +12,6 @@ folders:
   # Os documentos dentro delas seguem o molde "Parte do processo".
   process_parts: []
 
-# Pastas da raiz do vault que não são conhecimento (o devflow usa).
-skip_folders: [issues, devflow]
 
 reserved: [index.md, log.md]
 

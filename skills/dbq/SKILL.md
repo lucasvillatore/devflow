@@ -7,7 +7,7 @@ description: Query databases (MongoDB, MySQL, Redis) read-only through `dbq`, wh
 
 `dbq <project> <env> <name> [client args]` reads the URI at `<project>/<env>/db/<name>` in `pass` and opens the right client (`mongosh`, `mysql` or `redis-cli`). Extra arguments go to the client. The command is on the PATH while devflow is enabled.
 
-Find the databases with `pass ls` (entry names only). Notes about environments and databases may be in `<vault>/devflow/investigate/README.md`.
+Entries in `pass` follow `<project>/<env>/db/<name>`, with the URI on the first line (`mongodb://`, `mysql://`, `redis://`). Find the database first in the Resources section of the repository profile (`references/projects.md` at the root of this plugin; `python3 <plugin>/scripts/projects.py profile` gives its path), which names the `pass` entry or the `dbq` command of each database per environment; `<plugin>` is two levels above this skill's directory. Otherwise list the entries with `pass ls` (names only), and offer to add the database you used to the profile.
 
 ## Queries (always non-interactive)
 

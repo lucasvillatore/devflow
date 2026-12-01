@@ -28,7 +28,6 @@ CASES = {
             "Contextos de negócio/X/Certo.md":
                 "---\ntype: Regra de negócio\ntitle: D\ndescription: d\nstatus: ativo\ntimestamp: 2026-01-15\n---\n"
                 "# Regra\nO prazo é sempre de pelo menos 1 dia.\n# Exemplo\nUm caso.\n",
-            "issues/ABC-1/0-issue.md": "sem frontmatter\n",
             "Contextos de negócio/X/Jornada perdida.md":
                 "---\ntype: Jornada\ntitle: J\ndescription: d\nstatus: rascunho\ntimestamp: 2026-01-15\n---\n# Objetivo\nx\n",
             "Contextos de negócio/X/Glossário/Regra no glossário.md":
@@ -54,7 +53,7 @@ CASES = {
             "Regra no glossário.md: type 'Regra de negócio' must live in 'Contextos de negócio/', outside glossary folders",
             "Contextos de negócio/X/index.md: generated sections out of date",
         ],
-        "clean": ["Certo.md", "issues/", "Termo certo.md", "Termo na raiz.md"],
+        "clean": ["Certo.md", "Termo certo.md", "Termo na raiz.md"],
     },
     "en": {
         "files": {
@@ -65,7 +64,6 @@ CASES = {
             "Business contexts/X/Bad.md":
                 "---\ntype: Business rule\ntitle: B\ndescription: d\nstatus: rascunho\ntimestamp: 2026-01-15\n---\n"
                 "# Rule\nIf the time is zero, the system ignores it.\n# Example\nx\n",
-            "devflow/projects/repo.md": "no frontmatter\n",
             "Business contexts/Y/Not a map.md": "---\njust a line\n---\n# Rule\nx\n",
             "Business contexts/Y/Empty front.md": "---\n\n---\n# Rule\nx\n",
             "Business contexts/Y/index.md": "---\na: [\n---\n",
@@ -83,13 +81,13 @@ CASES = {
             "forbidden phrase",
             "Business contexts/Y/Term here.md: type 'Term' must live in a 'Glossary' folder",
         ],
-        "clean": ["Draft journey.md", "devflow/"],
+        "clean": ["Draft journey.md"],
     },
 }
 
 for language, case in CASES.items():
     with tempfile.TemporaryDirectory() as base:
-        shutil.copytree(os.path.join(PLUGIN, "templates", "vault", language, ".kb"), os.path.join(base, ".kb"))
+        shutil.copytree(os.path.join(PLUGIN, "templates", "vault", language, "knowledge", ".kb"), os.path.join(base, ".kb"))
         for rel, content in case["files"].items():
             path = os.path.join(base, rel)
             os.makedirs(os.path.dirname(path), exist_ok=True)

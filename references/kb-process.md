@@ -13,7 +13,7 @@ Folder names, type names, section names and status values are whatever `.kb/base
 ## Finding the base
 
 - If the user passed `--base <path>`, use it.
-- Otherwise read `vault` from `~/.config/devflow/config.json`. The base is that folder, and it must contain `.kb/base.yaml`.
+- Otherwise read `vault` from `~/.config/devflow/config.json`. The base is `<vault>/knowledge/`, and it must contain `.kb/base.yaml`.
 - If neither works, stop and tell the user to run `/devflow:setup`.
 
 ## Configuration files
@@ -47,7 +47,7 @@ Every candidate gets a **kind** before anything is written, recorded in a `kb-pl
 - **definition**: a term, in a glossary folder.
 - **journey**: a journey, in the journeys folder.
 - **consequence** of a broader rule: it goes into that rule (as an example or a sentence), not into a new document.
-- **operational**: a repository fact; repository profile or investigate notes, not the base.
+- **operational**: a repository fact; the repository profile (`references/projects.md`), not the base.
 - **fix**: the expected behavior of a fix or an Issue's acceptance criteria; it stays in the Issue and the PR.
 
 Test for a decision: if someone from the business would say "of course, that is what X means", it is not a rule.

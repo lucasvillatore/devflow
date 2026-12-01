@@ -55,8 +55,8 @@ In two groups, highest severity first. Severity: **high** (wrong result, risk, o
 Where the fix goes:
 - a **mechanical** rule (a fixed pattern, a banned call, a file location) → a deterministic check: **guardrail** hook, `/devflow:add-guardrail "<the rule>"`, or, when it is the team's, a lint rule or CI job in the repository (suggest it; the repository is the team's);
 - a **judgement** rule about Claude's behavior → **guardrail** as a rule file (`/devflow:add-guardrail` picks it);
-- a team rule that needs judgement → **Vault convention** (`<vault>/devflow/conventions.md`);
-- a repository fact (command, branch, resource, where things live) → **repository profile** (`<vault>/devflow/projects/<repo>.md`);
+- a team rule that needs judgement and holds in every session and repository → **Vault convention** (`<vault>/devflow/conventions.md`; it is read in every conversation, so keep it short); a rule for one repository goes to its profile instead;
+- a repository fact (command, branch, resource, environment) → **repository profile** (`references/projects.md` at the root of this plugin), in the section the template gives it;
 - an instruction that is a no-op or contradicts another → **remove or merge it**, in the file where it lives;
 - a structure or flow that was hard to understand → **diagram**: `/devflow:draw <function, file or flow>`, saved where it will be read again (journey or context in the knowledge base for a business flow, repository profile for a technical flow, the Issue workspace for something only this Issue needs);
 - a devflow skill that should behave differently → **devflow issue** (draft in English, same format as `/devflow:ask`, on the repository shown by `python3 <plugin>/scripts/catalog.py`).
@@ -70,7 +70,7 @@ Then ask which items to act on.
 ## 3. Act on the chosen items
 
 - **Guardrail**: give the exact `/devflow:add-guardrail "..."` command for each; the user runs it (one guardrail per run).
-- **Vault convention, repository profile, investigate notes**: show the lines and the file, write after confirmation.
+- **Vault convention, repository profile**: show the lines and the file, write after confirmation.
 - **Knowledge base** (term, rule, journey): never write base documents here, even when the user asks; the kb skills have the research, the outline and the gate that decide what is a rule. Record the candidates in `retro.md` as a `kb-plan` block (format in `<plugin>/scripts/kb_plan.py`, `approved: null`: a retro never approves) with their kind, target and evidence, and give the kb skill command (`/devflow:kb-edit` for one or a few documents, `/devflow:kb-context` for a subject that needs research, `/devflow:kb-journey` for a journey).
 - **devflow issue**: show the draft; run `gh issue create` only if the user asks.
 
