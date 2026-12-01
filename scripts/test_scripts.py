@@ -203,6 +203,41 @@ with tempfile.TemporaryDirectory() as tmp:
     os.makedirs(os.path.join(home, ".config", "devflow"))
     vault = os.path.join(tmp, "vault")
     json.dump({"language": "pt-BR", "vault": vault}, open(os.path.join(home, ".config", "devflow", "config.json"), "w"))
+    g4 = os.path.join(tmp, "stops", "graph.json")
+    s4 = jg("init", g4, "--title", "S", "--explanation", "e", "--label", "start", "--repo", "a", "--until", "invoiced",
+            "--max-depth", "2", "--stop-repo", "billing", "--skip-kind", "queue", "--focus", "status", "--target", "price").stdout.strip()
+    meta = json.load(open(g4))
+    assert meta["stop"] == {"until": "invoiced", "max_depth": 2, "repos": ["billing"], "skip_kinds": ["queue"]} and meta["focus"] == "status" and meta["target"] == "price"
+    assert meta["nodes"][s4]["num"] == "N1"
+    q = {"kind": "queue", "label": "order.created", "evidence": "a.ts:2", "to": {"label": "order.created", "repo": "a", "kind": "queue"}}
+    r = json.loads(jg("add", g4, result("s0", {"node": "N1", "findings": [{"kind": "write", "text": "x", "evidence": "a.ts:1"}],
+                                               "edges": [edge("B1", "a"), edge("Bill", "billing"), q]})).stdout)
+    assert r["num"] == "N1" and r["new_in_frontier"] == 2
+    st4 = lambda: {n["label"]: n["status"] for n in json.load(open(g4))["nodes"].values()}
+    assert st4()["order.created"] == "skipped" and json.load(open(g4))["nodes"][s4]["findings"][0]["kind"] == "write"
+    num = {n["label"]: n["num"] for n in json.load(open(g4))["nodes"].values()}
+    jg("add", g4, result("s1", {"node": num["Bill"], "edges": [edge("after-bill", "billing")]}))
+    assert st4()["after-bill"] == "after-goal" and json.load(open(g4))["nodes"][json.loads(jg("next", g4).stdout)[0]["id"]]["label"] == "B1"
+    jg("add", g4, result("s2", {"node": num["B1"], "until_met": True, "edges": [edge("after-until", "a")]}))
+    assert st4()["after-until"] == "after-goal"
+    g5 = os.path.join(tmp, "depth", "graph.json")
+    jg("init", g5, "--title", "D", "--explanation", "e", "--label", "l0", "--repo", "a", "--max-depth", "1")
+    jg("add", g5, result("d0", {"node": "N1", "edges": [edge("l1", "a")]}))
+    jg("add", g5, result("d1", {"node": "N2", "edges": [edge("l2", "a")]}))
+    assert {n["label"]: n["status"] for n in json.load(open(g5))["nodes"].values()}["l2"] == "depth-limit"
+    assert jg("prune", g5, "N2").returncode == 0 and json.load(open(g5))["pruned"] == [json.load(open(g5))["nodes"]["a-l1"]["id"]]
+    g6 = os.path.join(tmp, "compare", "graph.json")
+    jg("init", g6, "--title", "C", "--explanation", "e", "--label", "PUT /price", "--repo", "cat", "--flow", "A", "--target", "price")
+    assert jg("start", g6, "--flow", "B", "--label", "import", "--repo", "imp", "--kind", "job").returncode == 0
+    assert jg("start", g6, "--flow", "B", "--label", "x", "--repo", "imp").returncode != 0, "a flow has one start"
+    assert [n["num"] for n in json.loads(jg("next", g6).stdout)] == ["N1", "N2"]
+    jg("add", g6, result("c0", {"node": "N1", "edges": [edge("save", "db")]}))
+    jg("add", g6, result("c1", {"node": "N2", "edges": [edge("save", "db"), edge("only-b", "imp")]}))
+    flows = {n["label"]: n.get("flows") for n in json.load(open(g6))["nodes"].values()}
+    assert flows["save"] == ["A", "B"] and flows["only-b"] == ["B"] and flows["PUT /price"] == ["A"], flows
+    jg("prune", g6, "N2")
+    assert {n["label"]: n["status"] for n in json.load(open(g6))["nodes"].values()}["only-b"] == "pruned"
+    assert {n["label"]: n.get("flows") for n in json.load(open(g6))["nodes"].values()}["save"] == ["A"]
     graph = json.load(open(g)); graph["title"] = "Buy </script>"; json.dump(graph, open(g, "w"))
     journey = {"type": "Exploration", "title": "Compra </script>", "start": "s1", "steps": [{"id": "s1", "text": "x", "next": []}]}
     json.dump(journey, open(os.path.join(os.path.dirname(g), "journey.json"), "w"))
@@ -274,4 +309,4 @@ with tempfile.TemporaryDirectory() as tmp:
     assert jg("clone", "other", "--url", url, "--vault", vault).returncode not in (0, 3)
     json.dump({"clone": "sometimes"}, open(os.path.join(vault, "local", "explore.json"), "w"))
     assert jg("policy", "--vault", vault).returncode != 0
-print("ok journey_graph: stop rules, dedupe, prune and undo, render, exact cuts, link, policy, checkout on the latest commit without touching the clone, cleanup, concurrent clone, no access, never")
+print("ok journey_graph: stop rules, dedupe, prune and undo, render, exact cuts, link, numbers, stop conditions, findings, compared flows, policy, checkout on the latest commit without touching the clone, cleanup, concurrent clone, no access, never")

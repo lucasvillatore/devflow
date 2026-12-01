@@ -60,7 +60,8 @@
   <h1 id="title"></h1>
   <div id="summary"></div>
   <div class="row" id="counts" style="margin-top:6px"></div>
-  <div class="tabs"><button id="tab-journey"></button><button id="tab-search"></button><span id="saved" class="muted" style="margin-left:auto"></span><button id="copy" style="display:none"></button></div>
+  <div class="row" id="conditions" style="margin-top:6px"></div>
+  <div class="tabs"><button id="tab-journey"></button><button id="tab-compare" style="display:none"></button><button id="tab-search"></button><span id="saved" class="muted" style="margin-left:auto"></span><button id="copy" style="display:none"></button></div>
 </header>
 <main>
   <section>
@@ -69,7 +70,7 @@
       <input type="range" id="slider" min="0" value="0"><span id="clock" class="muted"></span>
       <button id="fit"></button>
     </div>
-    <div class="controls" id="journey-controls"><span id="journey-hint" class="muted"></span><button id="fit-j" style="margin-left:auto"></button></div>
+    <div class="controls" id="journey-controls"><span id="journey-hint" class="muted"></span><button id="merge" style="margin-left:auto"></button><button id="merge-cancel" style="display:none"></button><button id="fit-j"></button></div>
     <div class="stage" id="stage"><svg id="svg"><g id="view"><g id="edges"></g><g id="nodes"></g></g></svg></div>
   </section>
   <aside id="panel"></aside>
@@ -82,38 +83,44 @@ let D = JSON.parse(document.getElementById('data').textContent);
 const PT = (D.language || '').toLowerCase().startsWith('pt');
 const T = PT ? {
   journey:'Jornada', search:'Busca', play:'Reproduzir', pause:'Pausar', fit:'Ajustar',
-  status:{frontier:'fronteira', visited:'visitado', current:'atual', 'no-access':'sem acesso', 'out-of-scope':'fora do escopo', capped:'limite de nós', external:'externo', 'after-goal':'depois do objetivo', pruned:'cortado', cut:'galho cortado'},
+  status:{frontier:'fronteira', visited:'visitado', current:'atual', 'no-access':'sem acesso', 'out-of-scope':'fora do escopo', capped:'limite de nós', external:'externo', 'after-goal':'depois do objetivo', 'depth-limit':'limite de profundidade', skipped:'não entra', pruned:'cortado', cut:'galho cortado'},
   rule:{'new':'nova', 'in-base':'já na base', differs:'diverge da base'}, relation:{'new':'novo', same:'mesmo conceito', similar:'parecido'},
   counts:{steps:'passos', rules_new:'regras novas', rules_in_base:'já na base', rules_differ:'divergem', concepts:'conceitos', gaps:'lacunas'},
-  pickStep:'Clique num passo para revisar.', pickNode:'Clique num nó. Com a página aberta pelo servidor, você pode cortar o galho.',
-  noJourney:'A jornada aparece aqui quando a busca terminar. Acompanhe na aba Busca.', hint:'Clique num passo; siga pelas próximas etapas.',
+  pickStep:'Clique num passo para revisar.', pickNode:'Clique num nó para ver o que ele faz e cortar o galho. Na conversa, use o número (ex.: "corta N7").',
+  noJourney:'A jornada aparece aqui quando a busca terminar. Acompanhe na aba Busca.', hint:'Clique num passo e siga pelas próximas etapas. Na conversa, cite o número (ex.: "junta P3 e P4").',
   actors:'Atores', rules:'Regras', variants:'Desvios', concepts:'Conceitos', questions:'Para decidir', gaps:'Lacunas', technical:'Técnico',
   next:'Próximas etapas', detours:'Desvios a partir daqui', prev:'Vem de', cutHere:'Cortar a partir daqui', cutBranch:'Cortar galho', undoCut:'Desfazer corte',
   name:'Nome', suggested:'Sugerido', link:'Na base (link)', meaning:'O que é', inCode:'No código', answer:'Sua resposta', recommendation:'Recomendação',
   local:'Arquivo local: o que você faz fica neste navegador. Use "Copiar revisão" e cole na conversa.', copy:'Copiar revisão', copied:'Copiado', denied:'Sem permissão para salvar neste artifact.', offline:'Ainda não deu para ler o que foi salvo; pode estar desatualizado.', saved:'Salvo', context:'Contexto', inferred:'inferência', goal:'objetivo', edit:'Texto',
-  steps:'Passos', notes:'Notas gerais', overview:'Visão geral', repo:'Repositório', reason:'Entrou por', out:'Saídas', reviewed:'revisadas'
+  steps:'Passos', notes:'Notas gerais', overview:'Visão geral', repo:'Repositório', reason:'Entrou por', out:'Saídas', reviewed:'revisadas',
+  merge:'Juntar etapas', mergePick:'Selecione 2 ou mais passos', mergeDo:'Juntar', cancel:'Cancelar', mergeHelp:'Clique nos passos que viram um só e depois em "Juntar".', mergedText:'Texto do passo juntado', unmerge:'Desfazer junção',
+  findings:'Achados', compare:'Comparação', kind:{rule:'regra', data:'dado', timing:'momento'}, same:'iguais', difference:'Diferença', base:'A base diz', matches:'bate com', verdict:'Qual está certo', why:'Por quê',
+  verdicts:{neither:'nenhum', unknown:'não sei'}, until:'Até', maxDepth:'Profundidade máx.', stopRepo:'Para no repositório', skip:'Não entra em', focus:'Foco', target:'Alvo', stopped:'parou por'
 } : {
   journey:'Journey', search:'Search', play:'Play', pause:'Pause', fit:'Fit',
-  status:{frontier:'frontier', visited:'visited', current:'current', 'no-access':'no access', 'out-of-scope':'out of scope', capped:'node cap', external:'external', 'after-goal':'after the goal', pruned:'pruned', cut:'cut branch'},
+  status:{frontier:'frontier', visited:'visited', current:'current', 'no-access':'no access', 'out-of-scope':'out of scope', capped:'node cap', external:'external', 'after-goal':'after the goal', 'depth-limit':'depth limit', skipped:'skipped', pruned:'pruned', cut:'cut branch'},
   rule:{'new':'new', 'in-base':'in the base', differs:'differs from the base'}, relation:{'new':'new', same:'same concept', similar:'similar'},
   counts:{steps:'steps', rules_new:'new rules', rules_in_base:'in the base', rules_differ:'differ', concepts:'concepts', gaps:'gaps'},
-  pickStep:'Click a step to review it.', pickNode:'Click a node. With the page opened by the server, you can cut its branch.',
-  noJourney:'The journey shows here when the search ends. Follow it in the Search tab.', hint:'Click a step; follow the next steps.',
+  pickStep:'Click a step to review it.', pickNode:'Click a node to see what it does and cut its branch. In the conversation, use its number (e.g. "cut N7").',
+  noJourney:'The journey shows here when the search ends. Follow it in the Search tab.', hint:'Click a step and follow the next steps. In the conversation, use its number (e.g. "merge P3 and P4").',
   actors:'Actors', rules:'Rules', variants:'Detours', concepts:'Concepts', questions:'To decide', gaps:'Gaps', technical:'Technical',
   next:'Next steps', detours:'Detours from here', prev:'Comes from', cutHere:'Cut from here', cutBranch:'Cut branch', undoCut:'Undo cut',
   name:'Name', suggested:'Suggested', link:'In the base (link)', meaning:'What it is', inCode:'In the code', answer:'Your answer', recommendation:'Recommendation',
   local:'Local file: what you do stays in this browser. Use "Copy review" and paste it in the conversation.', copy:'Copy review', copied:'Copied', denied:'No permission to save in this artifact.', offline:'Saved data not reachable yet; this may be out of date.', saved:'Saved', context:'Context', inferred:'inference', goal:'goal', edit:'Text',
-  steps:'Steps', notes:'General notes', overview:'Overview', repo:'Repository', reason:'Entered through', out:'Out', reviewed:'reviewed'
+  steps:'Steps', notes:'General notes', overview:'Overview', repo:'Repository', reason:'Entered through', out:'Out', reviewed:'reviewed',
+  merge:'Merge steps', mergePick:'Pick 2 or more steps', mergeDo:'Merge', cancel:'Cancel', mergeHelp:'Click the steps that become one, then "Merge".', mergedText:'Merged step wording', unmerge:'Undo merge',
+  findings:'Findings', compare:'Comparison', kind:{rule:'rule', data:'data', timing:'timing'}, same:'same', difference:'Difference', base:'The base says', matches:'matches', verdict:'Which is right', why:'Why',
+  verdicts:{neither:'neither', unknown:'not sure'}, until:'Until', maxDepth:'Max depth', stopRepo:'Stops at repository', skip:'Does not enter', focus:'Focus', target:'Target', stopped:'stopped by'
 };
 document.documentElement.lang = PT ? 'pt-BR' : 'en';
 const NS = 'http://www.w3.org/2000/svg';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const COLORS = {frontier:'--frontier', visited:'--visited', current:'--current', 'no-access':'--noaccess', 'out-of-scope':'--out', capped:'--out', external:'--external', 'after-goal':'--out', pruned:'--out'};
+const COLORS = {frontier:'--frontier', visited:'--visited', current:'--current', 'no-access':'--noaccess', 'out-of-scope':'--out', capped:'--out', external:'--external', 'after-goal':'--out', 'depth-limit':'--out', skipped:'--out', pruned:'--out'};
 const $ = id => document.getElementById(id);
 const panel = $('panel');
 let tab = (D.journey && D.journey.steps && D.journey.steps.length) ? 'journey' : 'search';
-let review = D.review || {}; ['rules','concepts','steps','answers'].forEach(k => review[k] = review[k] || {});
+let review = D.review || {}; ['rules','concepts','steps','answers','comparison'].forEach(k => review[k] = review[k] || {}); review.merges = review.merges || [];
 let selStep = null, selNode = null, t = 0, timer = null;
 
 // ---------- header ----------
@@ -124,10 +131,15 @@ function header() {
   const c = J.counts || {};
   $('counts').innerHTML = Object.keys(T.counts).filter(k => c[k] !== undefined).map(k => `<span class="chip"><b>${c[k]}</b> ${T.counts[k]}</span>`).join('')
     + (J.actors || []).map(a => `<span class="chip" title="${esc(a.description)}">👤 ${esc(a.name)}</span>`).join('');
-  $('tab-journey').textContent = T.journey; $('tab-search').textContent = T.search;
-  $('tab-journey').setAttribute('aria-pressed', tab === 'journey'); $('tab-search').setAttribute('aria-pressed', tab === 'search');
+  const st = G.stop || {}, cond = [[T.until, st.until], [T.maxDepth, st.max_depth], [T.stopRepo, (st.repos || []).join(', ')],
+    [T.skip, (st.skip_kinds || []).join(', ')], [T.focus, G.focus], [T.target, G.target]].filter(([, v]) => v !== undefined && v !== null && v !== '');
+  $('conditions').innerHTML = cond.map(([k, v]) => `<span class="chip">${esc(k)}: <b>${esc(v)}</b></span>`).join('');
+  $('tab-journey').textContent = T.journey; $('tab-search').textContent = T.search; $('tab-compare').textContent = T.compare;
+  $('tab-compare').style.display = J.comparison ? '' : 'none';
+  ['journey', 'compare', 'search'].forEach(n => $('tab-' + n).setAttribute('aria-pressed', tab === n));
   $('search-controls').style.display = tab === 'search' ? '' : 'none';
   $('journey-controls').style.display = tab === 'journey' ? '' : 'none';
+  $('merge-cancel').textContent = T.cancel; mergeBar();
   $('fit').textContent = T.fit; $('fit-j').textContent = T.fit; $('journey-hint').textContent = T.hint;
 }
 
@@ -164,46 +176,99 @@ function defs() {
 }
 
 // ---------- journey diagram ----------
-const stepById = () => Object.fromEntries(((D.journey || {}).steps || []).map(s => [s.id, s]));
+const pid = id => 'P' + String(id).replace(/^\D+/, '');
+function groups() {
+  const S = Object.fromEntries(((D.journey || {}).steps || []).map(s => [s.id, s])), rep = {}, merged = {};
+  (review.merges || []).forEach((m, i) => {
+    const ids = (m.ids || []).filter(x => S[x]); if (ids.length < 2) return;
+    const head = ids.map(x => rep[x] || x).sort((a, b) => ((D.journey.steps.findIndex(s => s.id === a)) - (D.journey.steps.findIndex(s => s.id === b))))[0];
+    const members = new Set(ids); Object.keys(rep).forEach(k => { if (members.has(rep[k]) || members.has(k)) members.add(k); });
+    members.forEach(x => { rep[x] = head; }); merged[head] = {index: i, text: m.text || ''};
+  });
+  return {S, rep: x => rep[x] || x, merged};
+}
+function virtualSteps() {
+  const {S, rep, merged} = groups(), V = {}, order = [];
+  ((D.journey || {}).steps || []).forEach(s => {
+    const h = rep(s.id);
+    if (!V[h]) { V[h] = {id: h, ids: [], actor: s.actor, texts: [], detail: [], next: new Set(), detours: new Set(), rules: [], variants: [], nodes: [], findings: [], flows: new Set(), goal: false, technical: []}; order.push(h); }
+    const v = V[h];
+    v.ids.push(s.id); v.texts.push((review.steps[s.id] || {}).text || s.text); if (s.detail) v.detail.push(s.detail);
+    (s.next || []).forEach(n => v.next.add(rep(n))); (s.detours || []).forEach(n => v.detours.add(rep(n)));
+    v.rules.push(...(s.rules || [])); v.variants.push(...(s.variants || [])); v.nodes.push(...(s.nodes || [])); v.findings.push(...(s.findings || []));
+    (s.flows || []).forEach(f => v.flows.add(f)); v.goal = v.goal || !!s.goal; if (s.technical) v.technical.push(s.technical);
+  });
+  order.forEach(h => { const v = V[h]; v.next.delete(h); v.detours.delete(h);
+    v.label = v.ids.map(pid).join('+'); v.merged = merged[h]; v.text = (v.merged && v.merged.text) || v.texts.join(' · ');
+    v.next = [...v.next]; v.detours = [...v.detours].filter(n => !v.next.includes(n)); v.flows = [...v.flows]; });
+  return {V, order, rep, S};
+}
 const isCutStep = s => (s.nodes || []).length > 0 && s.nodes.every(n => ((D.graph.nodes || {})[n] || {}).cut);
 function ruleStats(s) { const rs = s.rules || []; return [rs.filter(r => (review.rules[r.id] || {}).ok).length, rs.length]; }
 function drawJourney() {
-  const S = stepById(), J = D.journey || {};
+  const J = D.journey || {};
   const gE = $('edges'), gN = $('nodes'); gE.innerHTML = ''; gN.innerHTML = ''; defs();
   if (!J.steps || !J.steps.length) { bounds = {w: 400, h: 200}; panel.innerHTML = `<p class="muted">${T.noJourney}</p>`; return; }
-  const depth = {}, order = [], queue = [[J.start || J.steps[0].id, 0]];
-  while (queue.length) { const [id, d] = queue.shift(); if (!S[id] || id in depth) continue; depth[id] = d; order.push(id);
-    (S[id].next || []).forEach(n => queue.push([n, d + 1])); (S[id].detours || []).forEach(n => queue.push([n, d + 1])); }
-  J.steps.forEach(s => { if (!(s.id in depth)) { depth[s.id] = 0; order.push(s.id); } });
-  const W = 270, H = 96, BW = 230, BH = 72, rows = {}, pos = {};
-  order.forEach(id => { const d = depth[id]; rows[d] = (rows[d] || 0); pos[id] = {x: 20 + d * W, y: 20 + rows[d] * H}; rows[d]++; });
+  const {V, order, rep} = virtualSteps();
+  const starts = (J.starts && J.starts.length ? J.starts : [J.start || J.steps[0].id]).map(rep);
+  const depth = {}, seq = [], queue = starts.map(s => [s, 0]);
+  while (queue.length) { const [id, d] = queue.shift(); if (!V[id] || id in depth) continue; depth[id] = d; seq.push(id);
+    V[id].next.forEach(n => queue.push([n, d + 1])); V[id].detours.forEach(n => queue.push([n, d + 1])); }
+  order.forEach(id => { if (!(id in depth)) { depth[id] = 0; seq.push(id); } });
+  const W = 280, H = 100, BW = 240, BH = 76, rows = {}, pos = {};
+  seq.forEach(id => { const d = depth[id]; rows[d] = rows[d] || 0; pos[id] = {x: 20 + d * W, y: 20 + rows[d] * H}; rows[d]++; });
   bounds = {w: 40 + (Math.max(...Object.values(depth)) + 1) * W, h: 40 + Math.max(...Object.values(rows)) * H};
-  J.steps.forEach(s => {
-    [...(s.next || []).map(n => [n, false]), ...(s.detours || []).map(n => [n, true])].forEach(([n, dashed]) => {
-      if (!pos[n]) return; const a = pos[s.id], b = pos[n];
-      gE.appendChild(arrow(a.x + BW, a.y + BH / 2, b.x - 2, b.y + BH / 2, css(isCutStep(S[n]) ? '--out' : '--muted'), dashed));
+  order.forEach(id => { const s = V[id];
+    [...s.next.map(n => [n, false]), ...s.detours.map(n => [n, true])].forEach(([n, dashed]) => {
+      if (!pos[n]) return; const a = pos[id], b = pos[n];
+      gE.appendChild(arrow(a.x + BW, a.y + BH / 2, b.x - 2, b.y + BH / 2, css(isCutStep(V[n]) ? '--out' : '--muted'), dashed));
     });
   });
-  J.steps.forEach(s => {
-    const p = pos[s.id], g = document.createElementNS(NS, 'g'), cut = isCutStep(s), [ok, total] = ruleStats(s);
-    const color = cut ? css('--out') : s.goal ? css('--goal') : (s.rules || []).some(r => r.status === 'differs') ? css('--differs') : css('--visited');
-    const text = (review.steps[s.id] || {}).text || s.text, lines = wrap(text, 34);
+  order.forEach(id => {
+    const s = V[id], p = pos[id], g = document.createElementNS(NS, 'g'), cut = isCutStep(s), [ok, total] = ruleStats(s), sel = id === selStep;
+    const color = cut ? css('--out') : s.goal ? css('--goal') : s.rules.some(r => r.status === 'differs') ? css('--differs') : css('--visited');
+    const lines = wrap(s.text, 36), picked = mergePick.has(id);
     g.setAttribute('transform', `translate(${p.x},${p.y})`); g.style.cursor = 'pointer'; g.style.opacity = cut ? .45 : 1;
-    g.innerHTML = `<rect width="${BW}" height="${BH}" rx="10" fill="${s.id === selStep ? color + '33' : css('--panel')}" stroke="${color}" stroke-width="${s.id === selStep ? 3 : 1.6}" ${cut ? 'stroke-dasharray="5 4"' : ''}></rect>
-      <text class="label" x="10" y="18" font-weight="700">${esc(s.actor || '·')}</text>
-      ${lines.map((l, i) => `<text class="label" x="10" y="${35 + i * 14}">${esc(l)}</text>`).join('')}
-      ${total ? `<text class="sub" x="${BW - 8}" y="18" text-anchor="end">${ok}/${total}</text>` : ''}`;
-    g.addEventListener('click', () => { if (!moved) { selStep = s.id; drawJourney(); stepPanel(); } });
+    g.innerHTML = `<rect width="${BW}" height="${BH}" rx="10" fill="${sel || picked ? color + '33' : css('--panel')}" stroke="${color}" stroke-width="${sel || picked ? 3 : 1.6}" ${cut ? 'stroke-dasharray="5 4"' : ''}></rect>
+      <text class="label" x="10" y="18" font-weight="700">${esc(s.label)}${s.actor ? ' · ' + esc(s.actor) : ''}</text>
+      ${lines.map((l, i) => `<text class="label" x="10" y="${36 + i * 14}">${esc(l)}</text>`).join('')}
+      <text class="sub" x="${BW - 8}" y="18" text-anchor="end">${s.flows.length ? esc(s.flows.join('/')) + ' ' : ''}${total ? ok + '/' + total : ''}</text>`;
+    g.addEventListener('click', ev => { if (moved) return;
+      if (mergeMode) { mergePick.has(id) ? mergePick.delete(id) : mergePick.add(id); mergeBar(); drawJourney(); return; }
+      selStep = id; drawJourney(); stepPanel(); });
     gN.appendChild(g);
   });
-  if (!selStep) overviewPanel();
+  if (!selStep && !mergeMode) overviewPanel();
+}
+
+// ---------- merging steps ----------
+let mergeMode = false;
+const mergePick = new Set();
+function mergeBar() {
+  $('merge').textContent = mergeMode ? (mergePick.size >= 2 ? `${T.mergeDo} (${mergePick.size})` : T.mergePick) : T.merge;
+  $('merge-cancel').style.display = mergeMode ? '' : 'none';
+}
+$('merge').onclick = () => {
+  if (!mergeMode) { mergeMode = true; mergePick.clear(); selStep = null; panel.innerHTML = `<p class="muted">${T.mergeHelp}</p>`; mergeBar(); drawJourney(); return; }
+  if (mergePick.size < 2) return;
+  const {V} = virtualSteps(), ids = [...mergePick].flatMap(h => V[h].ids);
+  review.merges = (review.merges || []).filter(m => !(m.ids || []).some(x => ids.includes(x)));
+  review.merges.push({ids, text: ''});
+  mergeMode = false; mergePick.clear(); persist('review', review); mergeBar();
+  selStep = virtualSteps().rep(ids[0]); drawJourney(); stepPanel();
+};
+$('merge-cancel').onclick = () => { mergeMode = false; mergePick.clear(); mergeBar(); drawJourney(); };
+function unmerge(head) {
+  const {V} = virtualSteps(), ids = (V[head] || {}).ids || [];
+  review.merges = (review.merges || []).filter(m => !(m.ids || []).some(x => ids.includes(x)));
+  persist('review', review); selStep = null; drawJourney();
 }
 
 // ---------- review panel ----------
 let saveTimer = null, saving = Promise.resolve();
 function persist(key, value) {
   if (store.db) {
-    saving = saving.then(() => store.db.doc('explore/' + key).set(value))
+    saving = saving.then(() => store.db.doc('explore/' + key).set(JSON.parse(JSON.stringify(value))))
       .then(() => { $('saved').textContent = `${T.saved} ${new Date().toLocaleTimeString()}`; })
       .catch(() => { $('saved').textContent = T.denied; });
   } else {
@@ -214,14 +279,18 @@ function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => persist(
 function bindReview(root) {
   root.querySelectorAll('[data-r]').forEach(el => {
     const [kind, id, field] = el.dataset.r.split(':');
-    el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', () => {
-      if (kind === 'answers' || kind === 'notes') { if (kind === 'notes') review.notes = el.value; else review.answers[id] = el.value; }
+    el.addEventListener(el.type === 'checkbox' || el.type === 'radio' ? 'change' : 'input', () => {
+      if (kind === 'notes') review.notes = el.value;
+      else if (kind === 'answers') review.answers[id] = el.value;
+      else if (kind === 'merge') { const m = (review.merges || [])[+id]; if (m) m.text = el.value; }
       else { review[kind][id] = review[kind][id] || {}; review[kind][id][field] = el.type === 'checkbox' ? el.checked : el.value; }
-      save(); if (tab === 'journey' && (el.type === 'checkbox' || field === 'text')) drawJourney();
+      save(); if (tab === 'journey' && (el.type === 'checkbox' || field === 'text' || kind === 'merge')) drawJourney();
     });
   });
-  root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { selStep = b.dataset.go; drawJourney(); stepPanel(); });
+  root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (tab !== 'journey') { tab = 'journey'; render(true); }
+    selStep = b.dataset.go ? virtualSteps().rep(b.dataset.go) : null; drawJourney(); selStep ? stepPanel() : overviewPanel(); });
   root.querySelectorAll('[data-cut]').forEach(b => b.onclick = () => cut(b.dataset.cut.split(','), b.dataset.undo === '1'));
+  root.querySelectorAll('[data-unmerge]').forEach(b => b.onclick = () => unmerge(b.dataset.unmerge));
 }
 function ruleHtml(r) {
   const rv = review.rules[r.id] || {};
@@ -246,30 +315,38 @@ function conceptHtml(c) {
     <details><summary>${T.inCode}</summary>${(c.code_names || []).map(n => `<code>${esc(n)}</code>`).join(', ')}<br>${(c.evidence || []).map(e => `<code>${esc(e)}</code>`).join('<br>')}</details></div>`;
 }
 function questionHtml(q) {
-  return `<div class="item"><div>${esc(q.text)}</div><div class="muted">${T.recommendation}: ${esc(q.recommendation)}</div>
+  return `<div class="item"><div>${q.step ? `<button data-go="${esc(q.step)}">${pid(q.step)}</button> ` : ''}${esc(q.text)}</div><div class="muted">${T.recommendation}: ${esc(q.recommendation)}</div>
     <textarea data-r="answers:${q.id}" placeholder="${T.answer}">${esc(review.answers[q.id] || '')}</textarea></div>`;
 }
+function findingHtml(f) {
+  return `<li><span class="chip">${esc(f.kind)}</span> ${f.target ? `<b>${esc(f.target)}</b>: ` : ''}${esc(f.text)}<br><code>${esc(f.evidence)}</code></li>`;
+}
 function stepPanel() {
-  const J = D.journey, S = stepById(), s = S[selStep]; if (!s) return overviewPanel();
-  const from = J.steps.filter(x => (x.next || []).includes(s.id) || (x.detours || []).includes(s.id));
-  const concepts = (J.concepts || []).filter(c => (c.steps || []).includes(s.id));
-  const qs = (J.questions || []).filter(q => q.step === s.id);
-  const btn = (ids) => ids.filter(i => S[i]).map(i => `<button data-go="${i}">${esc(S[i].actor ? S[i].actor + ': ' : '')}${esc(((review.steps[i] || {}).text || S[i].text).slice(0, 48))}</button>`).join('');
-  const cutNow = isCutStep(s), tech = s.technical || {};
+  const J = D.journey, {V, rep} = virtualSteps(), s = V[selStep]; if (!s) return overviewPanel();
+  const from = Object.values(V).filter(x => x.next.includes(s.id) || x.detours.includes(s.id));
+  const concepts = (J.concepts || []).filter(c => (c.steps || []).some(x => rep(x) === s.id));
+  const qs = (J.questions || []).filter(q => q.step && rep(q.step) === s.id);
+  const btn = ids => ids.filter(i => V[i]).map(i => `<button data-go="${i}"><b>${esc(V[i].label)}</b> ${esc(V[i].text.slice(0, 44))}</button>`).join('');
+  const cutNow = isCutStep(s);
+  const editor = s.merged ? `<h3>${T.mergedText}</h3><textarea data-r="merge:${s.merged.index}">${esc(s.merged.text || s.texts.join(' · '))}</textarea>
+      <div class="muted">${s.ids.map((x, i) => `${pid(x)}: ${esc(s.texts[i])}`).join('<br>')}</div><p><button data-unmerge="${s.id}">${T.unmerge}</button></p>`
+    : `<h3>${T.edit}</h3><textarea data-r="steps:${s.id}:text">${esc(s.text)}</textarea>`;
   panel.innerHTML = `<button data-go="">← ${T.overview}</button>
-    <h2>${esc(s.actor ? s.actor + ': ' : '')}${esc((review.steps[s.id] || {}).text || s.text)}${s.goal ? ` <span class="chip">${T.goal}</span>` : ''}</h2>
-    <div class="muted">${esc(s.detail || '')}</div>
-    <h3>${T.edit}</h3><textarea data-r="steps:${s.id}:text">${esc((review.steps[s.id] || {}).text || s.text)}</textarea>
+    <h2><span class="chip">${esc(s.label)}</span> ${esc(s.actor ? s.actor + ': ' : '')}${esc(s.text)}${s.goal ? ` <span class="chip">${T.goal}</span>` : ''}${s.flows.length ? ` <span class="chip">${esc(s.flows.join('/'))}</span>` : ''}</h2>
+    <div class="muted">${esc(s.detail.join(' '))}</div>
+    ${editor}
     ${from.length ? `<h3>${T.prev}</h3><div class="nav">${btn(from.map(x => x.id))}</div>` : ''}
-    ${(s.next || []).length ? `<h3>${T.next}</h3><div class="nav">${btn(s.next)}</div>` : ''}
-    ${(s.detours || []).length ? `<h3>${T.detours}</h3><div class="nav">${btn(s.detours)}</div>` : ''}
-    ${(s.rules || []).length ? `<h2>${T.rules}</h2>${s.rules.map(ruleHtml).join('')}` : ''}
-    ${(s.variants || []).length ? `<h2>${T.variants}</h2><ul>${s.variants.map(v => `<li>${esc(v)}</li>`).join('')}</ul>` : ''}
+    ${s.next.length ? `<h3>${T.next}</h3><div class="nav">${btn(s.next)}</div>` : ''}
+    ${s.detours.length ? `<h3>${T.detours}</h3><div class="nav">${btn(s.detours)}</div>` : ''}
+    ${s.rules.length ? `<h2>${T.rules}</h2>${s.rules.map(ruleHtml).join('')}` : ''}
+    ${s.findings.length ? `<h2>${T.findings}</h2><ul>${s.findings.map(findingHtml).join('')}</ul>` : ''}
+    ${s.variants.length ? `<h2>${T.variants}</h2><ul>${s.variants.map(v => `<li>${esc(v)}</li>`).join('')}</ul>` : ''}
     ${concepts.length ? `<h2>${T.concepts}</h2>${concepts.map(conceptHtml).join('')}` : ''}
     ${qs.length ? `<h2>${T.questions}</h2>${qs.map(questionHtml).join('')}` : ''}
-    <details><summary>${T.technical}</summary><div>${T.repo}: <code>${esc(tech.repo || '')}</code> @ <code>${esc(tech.commit || '')}</code></div>
-      ${(tech.evidence || []).map(e => `<code>${esc(e)}</code>`).join('<br>')}<ul>${(tech.out || []).map(o => `<li><code>${esc(o)}</code></li>`).join('')}</ul></details>
-    ${(s.nodes || []).length ? `<p><button class="danger" data-cut="${esc(s.nodes.join(','))}" data-undo="${cutNow ? 1 : 0}">${cutNow ? T.undoCut : T.cutHere}</button></p>` : ''}`;
+    <details><summary>${T.technical}</summary>${s.technical.map(tech => `<div>${T.repo}: <code>${esc(tech.repo || '')}</code> @ <code>${esc(tech.commit || '')}</code></div>
+      ${(tech.evidence || []).map(e => `<code>${esc(e)}</code>`).join('<br>')}<ul>${(tech.out || []).map(o => `<li><code>${esc(o)}</code></li>`).join('')}</ul>`).join('')}
+      <div class="muted">${s.nodes.map(n => esc(((D.graph.nodes || {})[n] || {}).num || n)).join(', ')}</div></details>
+    ${s.nodes.length ? `<p><button class="danger" data-cut="${esc(s.nodes.join(','))}" data-undo="${cutNow ? 1 : 0}">${cutNow ? T.undoCut : T.cutHere}</button></p>` : ''}`;
   bindReview(panel);
 }
 function overviewPanel() {
@@ -280,8 +357,29 @@ function overviewPanel() {
     ${(J.actors || []).length ? `<h2>${T.actors}</h2><ul>${J.actors.map(a => `<li><b>${esc(a.name)}</b>: ${esc(a.description)}</li>`).join('')}</ul>` : ''}
     ${(J.concepts || []).length ? `<h2>${T.concepts}</h2>${J.concepts.map(conceptHtml).join('')}` : ''}
     ${(J.questions || []).length ? `<h2>${T.questions}</h2>${J.questions.map(questionHtml).join('')}` : ''}
-    ${(J.gaps || []).length ? `<h2>${T.gaps}</h2><ul>${J.gaps.map(g => `<li><b>${esc(g.label)}</b> <span class="chip">${T.status[g.status] || g.status}</span> ${esc(g.why)}</li>`).join('')}</ul>` : ''}
+    ${(J.gaps || []).length ? `<h2>${T.gaps}</h2><ul>${J.gaps.map(g => `<li><b>${esc(g.label)}</b> <span class="chip">${T.status[g.status] || g.status}</span> ${esc(g.why)}${g.step ? ` <button data-go="${esc(g.step)}">${pid(g.step)}</button>` : ''}</li>`).join('')}</ul>` : ''}
     <h2>${T.notes}</h2><textarea data-r="notes">${esc(review.notes || '')}</textarea>`;
+  bindReview(panel);
+}
+
+// ---------- comparison ----------
+function comparisonPanel() {
+  const C = (D.journey || {}).comparison;
+  const gE = $('edges'), gN = $('nodes'); gE.innerHTML = ''; gN.innerHTML = '';
+  if (!C) { panel.innerHTML = ''; return; }
+  review.comparison = review.comparison || {};
+  const flows = C.flows || [];
+  const verdicts = [...flows, 'neither', 'unknown'];
+  panel.innerHTML = `<h2>${T.compare}: ${esc(C.target || '')}</h2>` + (C.items || []).map(d => {
+    const rv = review.comparison[d.id] || {};
+    return `<div class="item ${rv.verdict ? 'ok' : ''}"><div class="row"><b>${esc(d.aspect)}</b><span class="chip">${esc(T.kind[d.kind] || d.kind)}</span>${d.difference ? '' : `<span class="chip">${T.same}</span>`}</div>
+      ${flows.map(f => { const x = (d.by_flow || {})[f] || {}; return `<div><b>${esc(f)}:</b> ${esc(x.text || '—')} ${x.step ? `<button data-go="${esc(x.step)}">${pid(x.step)}</button>` : ''}
+        ${(x.evidence || []).length ? `<details><summary>${T.technical}</summary>${x.evidence.map(e => `<code>${esc(e)}</code>`).join('<br>')}</details>` : ''}</div>`; }).join('')}
+      ${d.difference ? `<div><b>${T.difference}:</b> ${esc(d.difference)}</div>` : ''}
+      ${d.base_says ? `<div class="muted">${T.base}: ${esc(d.base_says)} ${d.kb ? `(${esc(d.kb)})` : ''} · ${T.matches}: ${esc(d.matches_base || 'unknown')}</div>` : ''}
+      <div class="row">${T.verdict}: ${verdicts.map(v => `<label><input type="radio" name="v-${esc(d.id)}" data-r="comparison:${esc(d.id)}:verdict" value="${esc(v)}" ${rv.verdict === v ? 'checked' : ''}> ${esc(T.verdicts[v] || v)}</label>`).join(' ')}</div>
+      <textarea data-r="comparison:${esc(d.id)}:note" placeholder="${T.why}">${esc(rv.note || '')}</textarea></div>`;
+  }).join('');
   bindReview(panel);
 }
 
@@ -313,8 +411,8 @@ function drawSearch() {
     const color = css(live ? '--current' : n.cut ? '--out' : COLORS[s] || '--out');
     g.setAttribute('transform', `translate(${p.x},${p.y})`); g.style.cursor = 'pointer'; g.style.opacity = n.cut ? .45 : 1;
     g.innerHTML = `<rect width="160" height="36" rx="8" stroke-width="${n.id === selNode ? 3 : 2}" stroke="${n.goal && s === 'visited' ? css('--goal') : color}"
-      fill="${s === 'visited' || live ? color + '33' : css('--panel')}" ${['out-of-scope','capped','after-goal','no-access','pruned'].includes(s) || n.cut ? 'stroke-dasharray="4 3"' : ''}></rect>
-      <text class="label" x="8" y="15">${esc(n.label.length > 24 ? n.label.slice(0, 23) + '…' : n.label)}</text>
+      fill="${s === 'visited' || live ? color + '33' : css('--panel')}" ${['out-of-scope','capped','after-goal','no-access','pruned','depth-limit','skipped'].includes(s) || n.cut ? 'stroke-dasharray="4 3"' : ''}></rect>
+      <text class="label" x="8" y="15"><tspan font-weight="700">${esc(n.num || '')}</tspan> ${esc(n.label.length > 20 ? n.label.slice(0, 19) + '…' : n.label)}</text>
       <text class="sub" x="8" y="29">${esc(n.repo || 'external')}</text><title>${esc(n.label)}</title>`;
     g.addEventListener('click', () => { if (!moved) { selNode = n.id; drawSearch(); nodePanel(); } });
     gN.appendChild(g);
@@ -324,16 +422,17 @@ function drawSearch() {
 }
 function nodePanel() {
   const G = D.graph, n = (G.nodes || {})[selNode];
-  const legend = `<div class="legend">${['current','frontier','visited','no-access','out-of-scope','external','pruned'].map(s => `<span><i class="dot" style="background:var(${COLORS[s] || '--current'})"></i>${T.status[s]}</span>`).join('')}<span><i class="dot" style="background:var(--goal)"></i>${T.goal}</span></div>`;
+  const legend = `<div class="legend">${['current','frontier','visited','no-access','out-of-scope','depth-limit','skipped','external','pruned'].map(s => `<span><i class="dot" style="background:var(${COLORS[s] || '--current'})"></i>${T.status[s]}</span>`).join('')}<span><i class="dot" style="background:var(--goal)"></i>${T.goal}</span></div>`;
   if (!n) { panel.innerHTML = legend + `<p class="muted">${T.pickNode}</p>`; return; }
   const outs = (G.edges || []).filter(e => e.from === n.id), isCut = localCuts.includes(n.id);
-  panel.innerHTML = legend + `<h2>${esc(n.label)}</h2>
-    <div class="muted">${T.status[n.status] || n.status}${n.cut ? ' · ' + T.status.cut : ''}${n.goal ? ' · ' + T.goal : ''} · ${T.repo}: ${esc(n.repo || 'external')}</div>
+  panel.innerHTML = legend + `<h2><span class="chip">${esc(n.num || '')}</span> ${esc(n.label)}</h2>
+    <div class="muted">${T.status[n.status] || n.status}${n.cut ? ' · ' + T.status.cut : ''}${n.goal ? ' · ' + T.goal + (n.stop_reason ? ` (${T.stopped} ${esc(n.stop_reason.join(', '))})` : '') : ''}${(n.flows || []).length ? ' · ' + esc(n.flows.join('/')) : ''} · ${T.repo}: ${esc(n.repo || 'external')}</div>
     <p><b>${T.reason}:</b> ${esc(n.reason)} ${n.evidence ? `<br><code>${esc(n.evidence)}</code>` : ''}</p>
     ${n.step ? `<p>${n.step.actor ? `<b>${esc(n.step.actor)}:</b> ` : ''}${esc(n.step.text)}</p>` : ''}
     ${(n.rules || []).length ? `<h3>${T.rules}</h3><ul>${n.rules.map(r => `<li>${esc(r.text)}<br><code>${esc(r.evidence)}</code></li>`).join('')}</ul>` : ''}
+    ${(n.findings || []).length ? `<h3>${T.findings}</h3><ul>${n.findings.map(findingHtml).join('')}</ul>` : ''}
     ${outs.length ? `<h3>${T.out}</h3><ul>${outs.map(e => `<li>${esc(e.kind)}: ${esc(e.label)}<br><code>${esc(e.evidence)}</code></li>`).join('')}</ul>` : ''}
-    ${n.id !== G.start ? `<p><button class="danger" data-cut="${esc(n.id)}" data-undo="${isCut ? 1 : 0}">${isCut ? T.undoCut : T.cutBranch}</button></p>` : ''}
+    ${!(G.starts || []).some(x => x.node === n.id) && n.id !== G.start ? `<p><button class="danger" data-cut="${esc(n.id)}" data-undo="${isCut ? 1 : 0}">${isCut ? T.undoCut : T.cutBranch}</button></p>` : ''}
     ${n.notes ? `<p class="muted">${esc(n.notes)}</p>` : ''}`;
   bindReview(panel);
 }
@@ -350,7 +449,8 @@ let localCuts = [...(D.graph.pruned || [])];
 function recut() {
   const G = D.graph, cuts = new Set(localCuts), out = {};
   (G.edges || []).forEach(e => (out[e.from] = out[e.from] || []).push(e.to));
-  const reach = new Set(), todo = cuts.has(G.start) ? [] : [G.start];
+  const roots = (G.starts && G.starts.length ? G.starts.map(x => x.node) : [G.start]);
+  const reach = new Set(), todo = roots.filter(r => !cuts.has(r));
   while (todo.length) { const c = todo.pop(); if (reach.has(c)) continue; reach.add(c); (out[c] || []).forEach(n => { if (!cuts.has(n) && G.nodes[n]) todo.push(n); }); }
   Object.values(G.nodes || {}).forEach(n => { n.cut = !reach.has(n.id); });
 }
@@ -364,6 +464,7 @@ function cut(ids, undo) {
 function render(refit) {
   header();
   if (tab === 'journey') { drawJourney(); if (selStep) stepPanel(); }
+  else if (tab === 'compare') comparisonPanel();
   else { drawSearch(); nodePanel(); }
   if (refit) fit();
 }
@@ -376,7 +477,7 @@ function useLocal() {
   $('saved').textContent = T.local; $('copy').textContent = T.copy; $('copy').style.display = '';
   try {
     const r = JSON.parse(localStorage.getItem(`explore:${D.graph.id}:review`) || 'null');
-    if (r) { review = r; ['rules','concepts','steps','answers'].forEach(k => review[k] = review[k] || {}); }
+    if (r) { review = r; ['rules','concepts','steps','answers','comparison'].forEach(k => review[k] = review[k] || {}); review.merges = review.merges || []; }
     const c = JSON.parse(localStorage.getItem(`explore:${D.graph.id}:cuts`) || 'null'); if (c) localCuts = c.ids || [];
   } catch (e) {}
   recut(); render(false);
@@ -389,7 +490,7 @@ async function connect() {
   const timer = setTimeout(() => { $('saved').textContent = T.offline; }, 10000);
   db.doc('explore/review').onSnapshot(snap => {
     clearTimeout(timer);
-    if (snap.exists && !snap.metadata.hasPendingWrites) { review = JSON.parse(JSON.stringify(snap.data() || {})); ['rules','concepts','steps','answers'].forEach(k => review[k] = review[k] || {}); }
+    if (snap.exists && !snap.metadata.hasPendingWrites) { review = JSON.parse(JSON.stringify(snap.data() || {})); ['rules','concepts','steps','answers','comparison'].forEach(k => review[k] = review[k] || {}); review.merges = review.merges || []; }
     if (!editing()) render(false);
   }, () => clearTimeout(timer));
   db.doc('explore/cuts').onSnapshot(snap => {
@@ -399,6 +500,7 @@ async function connect() {
 }
 $('tab-journey').onclick = () => { tab = 'journey'; stop(); render(true); };
 $('tab-search').onclick = () => { tab = 'search'; render(true); };
+$('tab-compare').onclick = () => { tab = 'compare'; stop(); render(false); };
 t = (D.graph.events || []).length;
 recut();
 render(true);

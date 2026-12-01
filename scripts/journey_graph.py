@@ -27,8 +27,12 @@ and review.json (the user's review, copied by the skill from the page). Formats:
 Standard library only.
 
 Usage:
-  journey_graph.py init     <graph.json> --title T --explanation E --label L --repo R [--kind K]
+  journey_graph.py init     <graph.json> --title T --explanation E --label L --repo R [--kind K] [--flow A]
                             [--mode open|scoped] [--scope REPO ...] [--max-nodes 80] [--max-outside 2]
+                            [--until TEXT] [--max-depth N] [--stop-repo REPO ...] [--skip-kind KIND ...]
+                            [--focus TEXT] [--target TEXT]
+  journey_graph.py start    <graph.json> --flow B --label L --repo R [--kind K] [--no-scope]
+                            another starting point, for comparing flows that update the same target
   journey_graph.py next     <graph.json>          JSON list of the frontier nodes of the lowest level ([] when done)
   journey_graph.py add      <graph.json> <result.json>   merge one tracer result
   journey_graph.py prune    <graph.json> [<id> ...] [--undo | --exact]
@@ -55,8 +59,14 @@ Modes:
   scoped  explores inside the scope (a list of repositories); a node more than --max-outside hops in a row
           outside the scope is not expanded (out-of-scope), and no node is added past --max-nodes (capped).
 
-Node status: frontier, visited, no-access, out-of-scope, capped, external, after-goal, pruned (a frontier node
-cut before its visit). A visited node inside a cut branch keeps its status and gets "cut": true.
+Stop conditions: the goal of the explanation and --until (a business condition the tracer judges: "until_met")
+stop the search after the node that meets them; --stop-repo does the same on reaching a repository; --max-depth
+stops at a level; --skip-kind never enters nodes of a kind (e.g. queue).
+
+Node status: frontier, visited, no-access, out-of-scope, capped, external, after-goal, depth-limit, skipped, pruned
+(a frontier node cut before its visit). A visited node inside a cut branch keeps its status and gets "cut": true.
+Every node has a short number (N1, N2...) that prune and add accept in place of its id; with several starts, every
+node lists the flows that reach it ("flows").
 
 Two sessions can explore at the same time: each exploration has its own folder (init refuses an existing graph)
 and its own worktrees; writes take a lock and replace files atomically; clones and fetches lock the repository.
@@ -123,22 +133,59 @@ def in_scope(graph, repo):
     return graph["mode"] == "open" or (repo is not None and repo in graph["scope"])
 
 
+def new_node(graph, node_id, label, repo, kind, level, status, parent, reason, outside, evidence=""):
+    graph["seq"] = graph.get("seq", 0) + 1
+    node = {"id": node_id, "num": f"N{graph['seq']}", "label": label, "repo": repo, "kind": kind, "level": level,
+            "status": status, "parent": parent, "reason": reason, "outside": outside}
+    if evidence:
+        node["evidence"] = evidence
+    graph["nodes"][node_id] = node
+    event(graph, node_id, status)
+    return node
+
+
+def entry_status(graph, kind):
+    return "skipped" if kind in graph["stop"]["skip_kinds"] else "frontier"
+
+
 def cmd_init(args):
     if os.path.exists(args.graph):
         sys.exit(f"{args.graph} already exists")
     if args.mode == "scoped" and not args.scope:
         args.scope = [args.repo]
-    node_id = slug(args.repo, args.label)
     graph = {
         "id": f"{slug(args.title)[:40]}-{uuid.uuid4().hex[:6]}",
         "title": args.title, "explanation": args.explanation, "mode": args.mode, "scope": args.scope or [],
-        "max_nodes": args.max_nodes, "max_outside": args.max_outside, "start": node_id, "pruned": [], "repos": {},
-        "nodes": {node_id: {"id": node_id, "label": args.label, "repo": args.repo, "kind": args.kind, "level": 0,
-                            "status": "frontier", "parent": None, "reason": "start", "outside": 0}},
-        "edges": [], "events": [],
+        "max_nodes": args.max_nodes, "max_outside": args.max_outside,
+        "stop": {"until": args.until or "", "max_depth": args.max_depth, "repos": args.stop_repo or [],
+                 "skip_kinds": args.skip_kind or []},
+        "focus": args.focus or "", "target": args.target or "",
+        "start": None, "starts": [], "pruned": [], "repos": {}, "nodes": {}, "edges": [], "events": [], "seq": 0,
     }
-    event(graph, node_id, "frontier")
+    node_id = add_start(graph, args.flow, args.label, args.repo, args.kind)
     save(args.graph, graph)
+    print(node_id)
+
+
+def add_start(graph, flow, label, repo, kind):
+    if any(s["flow"] == flow for s in graph["starts"]):
+        sys.exit(f"flow {flow!r} already has a start")
+    node_id = slug(repo, label)
+    if node_id not in graph["nodes"]:
+        new_node(graph, node_id, label, repo, kind, 0, "frontier", None, "start", 0)
+    graph["starts"].append({"flow": flow, "node": node_id})
+    graph["start"] = graph["start"] or node_id
+    recompute(graph)
+    return node_id
+
+
+def cmd_start(args):
+    with lock(args.graph):
+        graph = load(args.graph)
+        node_id = add_start(graph, args.flow, args.label, args.repo, args.kind)
+        if args.mode_scope and graph["mode"] == "scoped" and args.repo not in graph["scope"]:
+            graph["scope"].append(args.repo)
+        save(args.graph, graph)
     print(node_id)
 
 
@@ -154,11 +201,16 @@ def cmd_next(args):
     print(json.dumps(frontier(load(args.graph)), indent=2, ensure_ascii=False))
 
 
-def target_status(graph, parent, to, outside):
+def target_status(graph, parent, to, outside, kind):
     if parent.get("goal"):
         return "after-goal"
     if to.get("external"):
         return "external"
+    stop = graph["stop"]
+    if kind in stop["skip_kinds"]:
+        return "skipped"
+    if stop["max_depth"] is not None and parent["level"] + 1 > stop["max_depth"]:
+        return "depth-limit"
     if graph["mode"] == "scoped":
         if outside > graph["max_outside"]:
             return "out-of-scope"
@@ -175,7 +227,7 @@ def cmd_add(args):
 
 
 def add(graph, result):
-    node = graph["nodes"].get(result.get("node"))
+    node = graph["nodes"].get(resolve(graph, result.get("node", "")))
     if node is None:
         sys.exit(f"unknown node {result.get('node')!r}")
     if node["status"] == "pruned":
@@ -187,10 +239,14 @@ def add(graph, result):
         sys.exit(f"status must be visited or no-access, not {status!r}")
     node["status"] = status
     node["order"] = sum(1 for e in graph["events"] if e["status"] in ("visited", "no-access"))
-    for key in ("step", "rules", "variants", "terms", "notes"):
+    for key in ("step", "rules", "variants", "terms", "findings", "notes"):
         if key in result:
             node[key] = result[key]
-    node["goal"] = bool(result.get("goal_reached"))
+    reasons = [r for r, hit in (("goal", result.get("goal_reached")), ("until", result.get("until_met")),
+                                ("stop-repo", node["repo"] in graph["stop"]["repos"])) if hit]
+    node["goal"] = bool(reasons)
+    if reasons:
+        node["stop_reason"] = reasons
     event(graph, node["id"], status)
     added = 0
     for edge in result.get("edges", []) if status == "visited" else []:
@@ -203,33 +259,33 @@ def add(graph, result):
                                    "label": edge.get("label", ""), "evidence": edge.get("evidence", "")})
         if target_id in graph["nodes"]:
             continue
+        kind = to.get("kind", edge.get("kind", "call"))
         outside = 0 if in_scope(graph, to.get("repo")) else node["outside"] + 1
-        new_status = target_status(graph, node, to, outside)
-        graph["nodes"][target_id] = {"id": target_id, "label": to["label"], "repo": to.get("repo"),
-                                     "kind": to.get("kind", edge.get("kind", "call")), "level": node["level"] + 1,
-                                     "status": new_status, "parent": node["id"], "outside": outside,
-                                     "reason": f"{edge.get('kind', 'call')}: {edge.get('label', '')}".strip(": "),
-                                     "evidence": edge.get("evidence", "")}
-        event(graph, target_id, new_status)
+        new_status = target_status(graph, node, to, outside, kind)
+        new_node(graph, target_id, to["label"], to.get("repo"), kind, node["level"] + 1, new_status, node["id"],
+                 f"{edge.get('kind', 'call')}: {edge.get('label', '')}".strip(": "), outside, edge.get("evidence", ""))
         added += new_status == "frontier"
-    apply_cuts(graph)
-    return {"node": node["id"], "status": status, "new_in_frontier": added}
+    recompute(graph)
+    return {"node": node["id"], "num": node["num"], "status": status, "goal": node["goal"], "new_in_frontier": added}
 
 
-def apply_cuts(graph):
+def recompute(graph):
     cuts = set(graph.get("pruned", []))
-    reach, todo = set(), [graph["start"]] if graph["start"] not in cuts else []
     out = collections.defaultdict(list)
     for e in graph["edges"]:
         out[e["from"]].append(e["to"])
-    while todo:
-        current = todo.pop()
-        if current in reach:
-            continue
-        reach.add(current)
-        todo.extend(t for t in out[current] if t not in cuts and t in graph["nodes"])
+    flows = collections.defaultdict(set)
+    for start in graph["starts"]:
+        todo, seen = ([start["node"]] if start["node"] not in cuts else []), set()
+        while todo:
+            current = todo.pop()
+            if current in seen:
+                continue
+            seen.add(current)
+            flows[current].add(start["flow"])
+            todo.extend(t for t in out[current] if t not in cuts and t in graph["nodes"])
     for node in graph["nodes"].values():
-        cut = node["id"] not in reach
+        cut = node["id"] not in flows
         if cut and node["status"] == "frontier":
             node["status"] = "pruned"
             event(graph, node["id"], "pruned")
@@ -240,15 +296,25 @@ def apply_cuts(graph):
             node["cut"] = True
         else:
             node.pop("cut", None)
+        if len(graph["starts"]) > 1:
+            node["flows"] = sorted(flows.get(node["id"], set()))
+
+
+def resolve(graph, ref):
+    if ref in graph["nodes"]:
+        return ref
+    match = [n["id"] for n in graph["nodes"].values() if n.get("num", "").lower() == str(ref).lower()]
+    return match[0] if match else ref
 
 
 def prune(graph, ids, undo=False, exact=False):
+    ids = [resolve(graph, i) for i in ids]
     unknown = [i for i in ids if i not in graph["nodes"]]
     if unknown:
         raise ValueError(f"unknown node(s): {', '.join(unknown)}")
     current = set(graph.get("pruned", []))
     graph["pruned"] = sorted(set(ids) if exact else current - set(ids) if undo else current | set(ids))
-    apply_cuts(graph)
+    recompute(graph)
 
 
 def cmd_prune(args):
@@ -491,7 +557,22 @@ def main():
     p.add_argument("--scope", nargs="*")
     p.add_argument("--max-nodes", type=int, default=80)
     p.add_argument("--max-outside", type=int, default=2)
+    p.add_argument("--flow", default="A")
+    p.add_argument("--until")
+    p.add_argument("--max-depth", type=int)
+    p.add_argument("--stop-repo", nargs="*")
+    p.add_argument("--skip-kind", nargs="*")
+    p.add_argument("--focus")
+    p.add_argument("--target")
     p.set_defaults(func=cmd_init)
+    p = sub.add_parser("start")
+    p.add_argument("graph")
+    p.add_argument("--flow", required=True)
+    p.add_argument("--label", required=True)
+    p.add_argument("--repo", required=True)
+    p.add_argument("--kind", default="entry")
+    p.add_argument("--no-scope", dest="mode_scope", action="store_false")
+    p.set_defaults(func=cmd_start)
     for name, func in (("next", cmd_next), ("status", cmd_status), ("cleanup", cmd_cleanup)):
         p = sub.add_parser(name)
         p.add_argument("graph")
