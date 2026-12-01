@@ -19,11 +19,11 @@ Swallowed errors, generic catch blocks, a list of ignored errors written as "wha
 
 ## Architecture (available)
 
-Adapted from Matt Pocock's `improve-codebase-architecture` and `codebase-design` (MIT, see `THIRD_PARTY_NOTICES.md`). Use their vocabulary exactly: **module** (anything with an interface and an implementation), **interface** (everything a caller must know to use it), **depth** (a lot of behavior behind a small interface), **seam** (where behavior can change without editing in place), **adapter**, **leverage** (what callers get from depth), **locality** (what maintainers get: change and bugs concentrated in one place).
+How the code is cut into parts, and whether the cuts help the next change. A part (a class, a module, a service) is worth its existence when what it hides is larger than what a caller must learn to use it.
 
-- Look for: understanding one concept means bouncing between many small modules; **shallow** modules whose interface is nearly as complex as the implementation; pure functions extracted for testability while the bugs hide in how they are called (no locality); coupled modules leaking across seams; infrastructure that knows the use case; business rules in the wrong layer; parts untested or hard to test through their interface.
-- **Deletion test** for anything that looks shallow: would deleting it concentrate complexity (a real signal) or just move it?
-- Weight the **hot spots**: files that change often (`git log --oneline -- <path>`); deepening pays off where future changes land.
+- Look for: one business concept spread over many small parts, so following it means jumping between files; parts whose public surface is almost as complex as what they do; logic pulled into helpers to be tested while the bugs live in the code that calls them; parts that reach into each other's internals; infrastructure code (HTTP, queues, ORM) that knows the business case; business rules in the wrong layer; behavior that can only be tested by going around the public surface.
+- For a part that looks too thin, ask: if it were merged into its callers, would they get simpler (it was only indirection) or harder (it really hides something)?
+- Give more weight to files that change often (`git log --oneline -- <path>`): a better cut pays off where the next changes will land.
 - Do not re-suggest what the repository's recorded decisions settle (ADRs, architecture docs, when it has them), unless the friction is real enough to reopen it (say so).
 - **Worth it when**: a module is hard to change or test, or the same area keeps showing up in commits and bugs.
 

@@ -9,7 +9,7 @@ argument-hint: "[ISSUE-KEY or workspace name, only to pick where retro.md is sav
 
 `<plugin>` below is the root of this plugin (two levels above this skill's directory).
 
-Look back at this session and turn what went wrong into lasting fixes to the environment: checks, pointers, access, conventions. Categories adapted from Matt Pocock's `retro` (MIT, see `THIRD_PARTY_NOTICES.md`). The session is the evidence: quote it. Speak the user's language.
+Look back at this session and turn what went wrong into lasting fixes to the environment: checks, pointers, access, conventions. The session is the evidence: quote it. Speak the user's language.
 
 ## Before starting
 
@@ -21,14 +21,12 @@ Look back at this session and turn what went wrong into lasting fixes to the env
 
 Go through the session looking for:
 
-- **Corrections**: the user said something was wrong, asked to redo, undid a change, or repeated an instruction.
-- **Friction**: questions the user could not answer, back-and-forth on something that was already known, long detours, permission prompts that kept coming back.
-- **Rule breaks**: something done against the user's preferences, the Vault conventions or a devflow skill's steps (an edit without confirmation, a write in production, a file outside the Task).
-- **Navigation**: the agent took long to find a file, a command or where something lives. A pointer (repository profile, Vault convention) would have saved it.
-- **Automated checks**: a mistake a check could have caught (lint, types, tests, a hook). Look at what the repository already has first (`package.json` scripts, pre-commit, CI): a check that exists but is not wired or is broken is the finding. A repository with no check at all is a finding too.
-- **Information access**: something the agent needed and could not see (logs, data, a service, a document). Could it get read-only access next time?
-- **Tool economy**: expensive or repeated tool calls (huge outputs, the same search many times, a slow command) that a narrower command or a small script would replace.
-- **Steering files**: instructions in `~/.claude/CLAUDE.md`, `~/.claude/rules/`, the repository's `CLAUDE.md` or the Vault conventions that were ignored, contradicted each other, or change nothing (no-ops). Large steering files are a finding by themselves.
+- **The user stepped in**: a fix, a redo, an undone change, the same instruction given twice, or something done against their preferences, the Vault conventions or a devflow skill's steps (an edit not confirmed, a write in production, a file outside the Task).
+- **Time lost**: going back and forth on something already known, a question the user could not answer, a long detour, a file, command or place the agent took long to find (a pointer in a repository profile or Vault convention would have saved it), permission prompts that kept returning.
+- **A mistake nobody caught**: lint, types, tests or a hook would have stopped it. Start from what the repository has (`package.json` scripts, pre-commit, CI): a check that exists but does not run, or is broken, is the finding; no check at all is one too.
+- **Out of reach**: logs, data, a service or a document the agent needed and could not see. Ask whether read-only access is possible next time.
+- **Costly tool use**: huge outputs, the same search repeated, a slow command, where a narrower command or a small script would do.
+- **Instructions that did not steer**: lines in `~/.claude/CLAUDE.md`, `~/.claude/rules/`, the repository's `CLAUDE.md` or the Vault conventions that were ignored, clash with each other, or change nothing. A steering file grown large is a finding on its own.
 - **Visual explanation**: understanding cost a lot of reading where a diagram would have done it: a long block read to understand it (a function of hundreds of lines, several files in a row), the same structure explained more than once or the user asking to explain again, a flow between systems followed in the conversation (service → queue → job → database).
 - **devflow gaps**: a skill missing a step, asking the wrong thing, or a step the user had to do by hand every time.
 - **Corrections recorded in the workspace**: the Corrections section of the `type: Investigation` file (heading in the configured language, e.g. "Correções") (and facts struck out in other files; find workspace files by `type`, see `references/workspace.md` at the root of this plugin (two levels above this skill's directory)). Each one is a lesson: find why the first reading failed (a misleading field, a log in another place, the Issue's wording taken as fact) and where the fix goes so it does not happen again.

@@ -12,7 +12,7 @@ Then classify the request: it **exists** (point to it), it **extends** something
 
 ## Designing a change
 
-- Interview in rounds following `references/grilling.md`: the whole frontier of open decisions per round, numbered, each with a recommendation; the decisions are the user's. Look up cheap facts yourself (this repository, the user's Vault); do not send agents to explore unless the user asks.
+- Interview in rounds following `references/interview.md`: every decision that can be answered now in one round, numbered, each with a recommendation; the decisions are the user's. Look up cheap facts yourself (this repository, the user's Vault); do not send agents to explore unless the user asks.
 - Offer two or three ways when there is a real choice, each checked against the principles below.
 - When the user uses a term in two senses, point it out; a settled term is defined where it is used (the skill, a reference, the README).
 - A decision that shapes the whole plugin and came from a real trade-off goes into the Design decisions of `README.md`, one short item.
@@ -40,7 +40,7 @@ Then classify the request: it **exists** (point to it), it **extends** something
 | An external tool | an entry in `tools.json` (`devflow`, `user` or `project` kind); never install a project tool |
 | Vault files | `templates/vault/pt-BR/` **and** `templates/vault/en/`; `setup.py check` flags machines missing them, `setup.py apply` adds them |
 | Workspace file templates | `templates/issue/<lang>/` |
-| Third-party material | adapt, do not copy whole; credit it in `THIRD_PARTY_NOTICES.md` |
+| Third-party material | prefer writing it in devflow's own words; anything adapted from a licensed source is credited in a `THIRD_PARTY_NOTICES.md` at the root |
 
 `plugin.json` has no `version` on purpose: every commit is a new version for the users.
 

@@ -11,7 +11,7 @@ Problem → move. `/devflow:refactor` picks moves from here and names them in th
 | Long parameter list | many parameters, often passed together | group them into an object (parameter object) |
 | Names outside the domain | names that do not match the Vault glossary | rename (inside: free; in the contract: expand-contract) |
 | Dead code | never called, flags always on or off | remove, proving with a search for callers and the tests |
-| Shallow modules | many small modules a concept bounces between; interface as complex as the implementation | merge into a deeper module behind a smaller interface (Architecture lens) |
+| Thin, scattered parts | one concept spread over many small parts; a public surface as complex as what the part does | merge them into one part that hides more behind a smaller surface (Architecture lens) |
 | Temporal coupling | calls that must happen in a hidden order | make the order explicit in one function, or one call that does both |
 | Primitive obsession | strings or numbers carrying rules (codes, money, ids) | a small type that holds the value and its rules |
 
