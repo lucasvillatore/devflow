@@ -1,8 +1,8 @@
 ---
 name: retro
-description: Retrospective of the current session - lists what went wrong or cost the user time, by severity, with the fix for each (a guardrail, a devflow change, a Vault convention), and the knowledge the session had to discover that is missing from the Vault. Writes nothing without the user's choice. Use when the user asks for a retro or retrospective of the session.
+description: Retrospective of the current session - always brings the open notes the user wrote with /devflow:notes for the Issue, then lists what went wrong or cost the user time, by severity, with the fix for each (a guardrail, a devflow change, a Vault convention), and the knowledge the session had to discover that is missing from the Vault. Writes nothing without the user's choice. Use when the user asks for a retro or retrospective of the session.
 disable-model-invocation: true
-argument-hint: "[ISSUE-KEY or workspace name, only to pick where retro.md is saved]"
+argument-hint: "[ISSUE-KEY or workspace name: whose notes to read and where retro.md is saved]"
 ---
 
 # Retro
@@ -16,6 +16,10 @@ Look back at this session and turn what went wrong into lasting fixes to the env
 - Read `~/.config/devflow/config.json` (`vault`). Without it, skip the Vault parts and say so.
 - The evidence is this conversation. If it was compacted and the summary is not enough, read the session transcript: the newest `.jsonl` in the folder of `~/.claude/projects/` that matches the working directory (Claude Code replaces every character that is not a letter or digit with `-`, so `/home/a_b/x` becomes `-home-a-b-x`; list the folder to find it). Read only what you need.
 - The workspace (an Issue key or a name, `references/workspace.md`) comes from the argument or the conversation, when there is one.
+
+## 0. The user's notes
+
+With a workspace, read its `type: Notes` file (written by `/devflow:notes`; find it by `type`, see `references/workspace.md` at the root of this plugin). Each note is a `##` heading (date, time and title) with its context, its points and the original text. A note is **open** when its heading is not listed under "Notes covered" (heading in the configured language, e.g. "Notas tratadas") in a `type: Retro` file of the same workspace. Every open note goes into the list of step 2, whatever step 1 finds: the notes are what the user saw, and the session analysis may miss it. Covered notes are not shown again. No notes file or no open note: say so in one line and go on.
 
 ## 1. Find the candidates
 
@@ -42,7 +46,9 @@ Drop anything that happened once for a reason that will not repeat.
 
 ## 2. Show the list
 
-In two groups, highest severity first. Severity: **high** (wrong result, risk, or the user had to step in), **medium** (time lost), **low** (annoyance).
+**The user's notes come first**, every open note, before any finding: its heading and its points quoted in full (never summarized), then a severity, the evidence the session adds (if any) and a fix, in the same format as the improvements below. A finding of step 1 that says the same as a note is merged into the note, not repeated.
+
+Then the findings, in two groups, highest severity first. Severity: **high** (wrong result, risk, or the user had to step in), **medium** (time lost), **low** (annoyance).
 
 **Improvements**, one block each:
 
@@ -65,7 +71,7 @@ Prefer a check to an instruction: an instruction costs context in every session 
 
 **Missing knowledge**, one line each: the fact, its kind, where it belongs and the evidence. Kinds: **decision** (a business rule), **definition** (a glossary term), **consequence of** <a broader rule, existing or proposed> (it goes into that rule, not into a new one), **journey step**, **operational fact** (repository profile or investigate notes). A bug fix is not on the list.
 
-Then ask which items to act on.
+Then ask which items to act on (notes and findings).
 
 ## 3. Act on the chosen items
 
@@ -76,7 +82,7 @@ Then ask which items to act on.
 
 ## 4. Record
 
-When there is a workspace, write `<vault>/issues/<id>/retro.md` (frontmatter `type: Retro`, `title`, `timestamp`) with the list and what was done with each item. Do not add a `log.md` entry: the log only records changes to the Issue's state.
+When there is a workspace, write `<vault>/issues/<id>/retro.md` (frontmatter `type: Retro`, `title`, `timestamp`) with the list and what was done with each item; when the file already exists, add this retro as a new dated section and keep the earlier ones. Each retro that showed notes has a "Notes covered" section (heading in the configured language): one line per note, its heading exactly as in the notes file, then what was done with it (`→ devflow issue (draft)`, `→ guardrail`, `→ left for later`). A note shown is covered even when the user acted on nothing. Never edit the notes file. Do not add a `log.md` entry: the log only records changes to the Issue's state.
 
 ## Answer
 

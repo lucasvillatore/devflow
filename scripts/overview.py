@@ -39,7 +39,7 @@ TEXT = {
         },
         "files": "Workspace files (contracts)",
         "files_legend": ["`<vault>/issues/<KEY or name>/`: skills never call each other; they write and read these files.", "Solid arrow: writes. Dashed arrow: reads.", "Files are found by their `type`, not by name (names follow your language)."],
-        "labels": {"Issue": "index.md (Issue)", "Task": "Tasks (1 = Planning)", "Analysis": "Analysis", "Investigation": "Investigation", "Diagnosis": "Diagnosis", "Refactor": "Refactor record", "Retro": "Retro", "diagrams": "diagrams/ (pages)", "log": "log.md"},
+        "labels": {"Issue": "index.md (Issue)", "Task": "Tasks (1 = Planning)", "Analysis": "Analysis", "Investigation": "Investigation", "Diagnosis": "Diagnosis", "Refactor": "Refactor record", "Notes": "Notes", "Retro": "Retro", "diagrams": "diagrams/ (pages)", "log": "log.md"},
     },
     "pt-BR": {
         "title": "devflow: visão geral",
@@ -56,7 +56,7 @@ TEXT = {
         },
         "files": "Arquivos do workspace (contratos)",
         "files_legend": ["`<vault>/issues/<CHAVE ou nome>/`: as skills nunca chamam umas às outras; elas gravam e leem estes arquivos.", "Seta contínua: grava. Seta tracejada: lê.", "Os arquivos são achados pelo `type`, não pelo nome (os nomes seguem o seu idioma)."],
-        "labels": {"Issue": "index.md (Issue)", "Task": "Tasks (1 = planejamento)", "Analysis": "Análise", "Investigation": "Investigação", "Diagnosis": "Diagnóstico", "Refactor": "Registro da refatoração", "Retro": "Retro", "diagrams": "diagramas/ (páginas)", "log": "log.md"},
+        "labels": {"Issue": "index.md (Issue)", "Task": "Tasks (1 = planejamento)", "Analysis": "Análise", "Investigation": "Investigação", "Diagnosis": "Diagnóstico", "Refactor": "Registro da refatoração", "Notes": "Notas", "Retro": "Retro", "diagrams": "diagramas/ (páginas)", "log": "log.md"},
     },
 }
 

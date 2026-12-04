@@ -52,7 +52,8 @@
         "refactor",
         "refactor-plan",
         "kb-edit",
-        "kb-explore"
+        "kb-explore",
+        "notes"
       ]
     }
   }
