@@ -20,7 +20,7 @@ Read `references/interview.md` and the templates in `templates/issue/<language>/
 ## Files
 
 - `1-planning.md` (title in the configured language, e.g. `1-planejamento.md` for pt-BR) from `planning.md`. It is a Task too.
-- One file per Task from `task.md`, named `<N>-<slug>.md`: `N` follows `references/tasks.md` (after the highest existing number, never 1), `slug` is short kebab-case in the configured language.
+- One file per Task, named `<N>-<slug>.md`, written only by `scripts/tasks.py` from a JSON file (`references/tasks.md`); never write a Task by hand or with a shell heredoc.
 - Links between files are Obsidian wikilinks without extension: `[[2-adjust-query]]`.
 
 ## Steps
@@ -37,11 +37,11 @@ Read `references/interview.md` and the templates in `templates/issue/<language>/
 
 3. **Stop** when no decision is open and wait for the user to confirm you are aligned.
 
-4. **Write the Tasks** following `references/tasks.md` at the root of this plugin: numbering after the Planning, the checklist in the Planning, the `**Plan**` log entry. Then set the Planning's `status: done`.
+4. **Write the Tasks** following `references/tasks.md` at the root of this plugin: write their JSON and run `python3 <plugin>/scripts/tasks.py create --workspace <workspace> --input <file> --finish`. It numbers after the Planning, fills the Planning's checklist, writes the `**Plan**` log entry and sets the Planning's `status: done`.
 
 ## Re-planning
 
-When the planning is resumed after Tasks exist, follow the rules of `references/tasks.md` (done Tasks are never rewritten, new Tasks take the next number, changes to open Tasks are confirmed first). Set the Planning back to `doing` while the interview runs and to `done` when the Tasks are written; the log entry is `**Replan**`.
+When the planning is resumed after Tasks exist, follow the rules of `references/tasks.md` (done Tasks are never rewritten, new Tasks take the next number, changes to open Tasks are confirmed first). Set the Planning back to `doing` while the interview runs; `tasks.py create --finish` writes the new Tasks, the `**Replan**` log entry and sets it to `done`.
 
 ## Answer
 
