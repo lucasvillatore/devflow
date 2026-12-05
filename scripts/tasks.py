@@ -16,6 +16,7 @@ It numbers after the highest existing Task (never 1), writes each file from the 
 close sets a Task's status to done and timestamp to today, and ticks its box in the Planning. No log entry.
 
 The workspace is a folder, or an id under <vault>/issues/ (~/.config/devflow/config.json gives vault and language).
+Every Task, the Planning included, is a file in <workspace>/tasks/; log.md stays at the workspace root.
 Prints one line per file created or changed; warnings go to stderr. Standard library only.
 """
 import argparse
@@ -26,6 +27,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TASKS_FOLDER = "tasks"
 TASK_FILE = re.compile(r"^(\d+)-(.+)\.md$")
 SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 CHECKBOX = re.compile(r"^- \[[ xX]\] \[\[")
@@ -86,13 +88,13 @@ def set_field(lines, name, value):
     return [f"{name}: {value}" if line.startswith(name + ":") else line for line in lines]
 
 
-def tasks_of(workspace):
-    """{number: (file name, frontmatter lines, body)} of every Task file (type: Task) in the workspace."""
+def tasks_of(folder):
+    """{number: (file name, frontmatter lines, body)} of every Task file (type: Task) in the tasks folder."""
     found = {}
-    for name in os.listdir(workspace):
+    for name in os.listdir(folder) if os.path.isdir(folder) else []:
         match = TASK_FILE.match(name)
         if match:
-            lines, body = split(read(os.path.join(workspace, name)))
+            lines, body = split(read(os.path.join(folder, name)))
             if field(lines, "type") == "Task":
                 found[int(match.group(1))] = (name, lines, body)
     return found
@@ -159,7 +161,7 @@ def find_workspace(value, cfg):
 
 def planning_of(tasks):
     if 1 not in tasks:
-        fail("no Planning (a Task file named 1-<planning>.md): create it first from templates/issue/<language>/planning.md")
+        fail(f"no Planning ({TASKS_FOLDER}/1-<planning>.md): create it first from templates/issue/<language>/planning.md")
     return tasks[1]
 
 
@@ -228,13 +230,14 @@ def create(args):
     cfg = config()
     language = cfg.get("language") or "en"
     workspace = find_workspace(args.workspace, cfg)
+    folder = os.path.join(workspace, TASKS_FOLDER)
     template = os.path.join(ROOT, "templates", "issue", language, "task.md")
     if not os.path.exists(template):
         fail(f"no Task template for language {language}")
     template_lines, template_body = split(read(template))
     sections = headings(template_body)
     batch = load_input(args.input)
-    tasks = tasks_of(workspace)
+    tasks = tasks_of(folder)
     planning_name, planning_lines, planning_body = planning_of(tasks)
     existing = {slug_of(name): (name, lines) for name, lines, _ in tasks.values()}
     existing_names = {name[:-3] for name, _ in existing.values()}
@@ -274,7 +277,7 @@ def create(args):
         for path in task.get("paths", []):
             if not os.path.exists(path):
                 warnings.append(f"{name}: path does not exist on this machine: {path}")
-        path = os.path.join(workspace, name + ".md")
+        path = os.path.join(folder, name + ".md")
         if os.path.exists(path):
             errors.append(f"{name}.md already exists")
         files[path] = render(task, links, template_lines, sections)
@@ -285,7 +288,7 @@ def create(args):
         planning_body = add_box(planning_body, name, criteria_heading(sections))
     if args.finish:
         planning_lines = set_field(planning_lines, "status", "done")
-    files[os.path.join(workspace, planning_name)] = join(planning_lines, planning_body)
+    files[os.path.join(folder, planning_name)] = join(planning_lines, planning_body)
     log_path = os.path.join(workspace, "log.md")
     log = read(log_path) if os.path.exists(log_path) else "# Log\n"
     repos = sorted({repository(p) for task in batch for p in task.get("paths", [])})
@@ -300,23 +303,23 @@ def create(args):
 
 
 def close(args):
-    workspace = find_workspace(args.workspace, config())
-    tasks = tasks_of(workspace)
+    folder = os.path.join(find_workspace(args.workspace, config()), TASKS_FOLDER)
+    tasks = tasks_of(folder)
     planning_name, planning_lines, planning_body = planning_of(tasks)
     wanted = args.task[:-3] if args.task.endswith(".md") else args.task
     match = [entry for entry in tasks.values() if wanted in (entry[0][:-3], slug_of(entry[0]))]
     if len(match) != 1:
-        fail(f"no single Task {wanted} in {workspace}")
+        fail(f"no single Task {wanted} in {folder}")
     name, lines, body = match[0]
     if name == planning_name:
         fail("the Planning is closed with create --finish, not close")
     changed = []
     if field(lines, "status") != "done":
         lines = set_field(set_field(lines, "status", "done"), "timestamp", today())
-        changed.append((os.path.join(workspace, name), join(lines, body)))
+        changed.append((os.path.join(folder, name), join(lines, body)))
     ticked = tick_box(planning_body, name[:-3])
     if ticked != planning_body:
-        changed.append((os.path.join(workspace, planning_name), join(planning_lines, ticked)))
+        changed.append((os.path.join(folder, planning_name), join(planning_lines, ticked)))
     elif f"- [x] [[{name[:-3]}]]" not in planning_body:
         print(f"warning: {name[:-3]} is not in the Planning's checklist", file=sys.stderr)
     for path, text in changed:

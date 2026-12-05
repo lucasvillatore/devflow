@@ -2,6 +2,10 @@
 
 How devflow skills write and close Tasks in a workspace (`references/workspace.md`). Read `~/.config/devflow/config.json` (`vault`, `language`) before writing: names and headings follow the configured language. Every skill that creates Tasks follows this, and `scripts/tasks.py` does the writing, so the Planning, the numbering and the log stay consistent.
 
+## Where they live
+
+Every Task, the Planning included, is one file in the workspace's `tasks/` folder (`<vault>/issues/<id>/tasks/`, the same name in every language). Skills read and write Tasks only there.
+
 ## Statuses
 
 A Task's `status` (frontmatter) is one of these, always in English because agents filter by them. They belong to devflow's process, not to the tracker:
@@ -13,7 +17,7 @@ A Task's `status` (frontmatter) is one of these, always in English because agent
 
 ## The Planning
 
-- The Planning is always the Task numbered 1: `1-<planning>.md` (`1-planning.md`, `1-planejamento.md` in pt-BR), from `templates/issue/<language>/planning.md`.
+- The Planning is always the Task numbered 1: `tasks/1-<planning>.md` (`1-planning.md`, `1-planejamento.md` in pt-BR), from `templates/issue/<language>/planning.md`.
 - When a skill creates Tasks and there is no Planning yet, it creates one first (with the Write tool; `scripts/tasks.py` needs it): Context = what the Tasks come from (decisions, or a link to the skill's record), `status: doing` until the Tasks are written, then `done`.
 - Under its Acceptance criteria, every Task is listed as `- [ ] [[N-slug]]`.
 

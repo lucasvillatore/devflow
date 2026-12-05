@@ -8,7 +8,7 @@ Where devflow skills exchange files: `<vault>/issues/<id>/` (Vault path in `~/.c
 ## Terms
 
 - **Contract**: a workspace file that one Component writes and another reads (`index.md`, a Task file, an Analysis). Components depend on Contracts, never on each other.
-- **Planning**: the first Task of a workspace (`1-planning.md`, named in the configured language): the interview's decisions, what is left to record in the Vault, and a checklist linking every Task.
+- **Planning**: the first Task of a workspace (`tasks/1-planning.md`, named in the configured language): the interview's decisions, what is left to record in the Vault, and a checklist linking every Task.
 - **Analysis**, **Investigation**, **Diagnosis**: three views of a problem, each from its own Component. The Analysis reads the code and is neutral about the problem; the Investigation gathers facts by running things (reproduction, logs, data); the Diagnosis judges, crossing the problem with both, into a root cause (confirmed or probable) and a recommendation.
 
 ## Finding it
@@ -29,7 +29,7 @@ When the work later becomes an Issue, `/devflow:pick-issue <KEY> <name>` adopts 
 
 ## Names
 
-Files and folders that skills create in a workspace are named in the configured language (`investigacao.md`, `diagramas/`, `retro.md` stays `retro.md` when the word is the same), except `index.md`, `log.md` and `scripts/`, which keep their names in every language. Names are for people; skills find files by `type`.
+Files and folders that skills create in a workspace are named in the configured language (`investigacao.md`, `diagramas/`, `retro.md` stays `retro.md` when the word is the same), except `index.md`, `log.md`, `scripts/` and `tasks/`, which keep their names in every language. Names are for people; skills find files by `type`.
 
 ## Finding files inside it
 
@@ -40,7 +40,7 @@ This table is the single source of who writes and reads what (`scripts/overview.
 | type | What | Written by | Read by |
 | :-- | :-- | :-- | :-- |
 | `Issue` | `index.md`: the Issue or the work (created by pick-issue, or by whichever skill opens the workspace) | pick-issue | plan-issue, investigate-issue, diagnose, open-pr |
-| `Task` | one Task; the **Planning** is the Task whose file name starts with `1-` (rules in `references/tasks.md`; the files are written by `scripts/tasks.py`) | plan-issue, refactor-plan, refactor | plan-issue, refactor, open-pr |
+| `Task` | one Task, one file in `tasks/`; the **Planning** is the Task whose file name starts with `1-` (rules in `references/tasks.md`; the files are written by `scripts/tasks.py`) | plan-issue, refactor-plan, refactor | plan-issue, refactor, open-pr |
 | `Analysis` | map and findings of a target | analyze | investigate-issue, diagnose, draw, plan-issue, refactor, refactor-plan |
 | `Investigation` | facts, signal, premise, corrections | investigate-issue | diagnose, draw, plan-issue, open-pr, retro |
 | `Diagnosis` | verdict on the problem | diagnose | draw, plan-issue, open-pr |
@@ -53,4 +53,4 @@ This table is the single source of who writes and reads what (`scripts/overview.
 | `diagrams/` | zoomable pages and their data | draw | |
 | `exploration/` | one folder per explored journey: `graph.json`, `results/`, `journey.json`, `review.json` (`references/exploration.md`) | kb-explore | |
 
-`log.md` has no frontmatter. Folders (`diagrams/`, `scripts/`, `refactor/`, `refactor-plan/`, `exploration/`) hold supporting files, not typed documents; `refactor-plan/plan.md` is the refactor plan's own record.
+`log.md` has no frontmatter. `tasks/` holds only Task files. Other folders (`diagrams/`, `scripts/`, `refactor/`, `refactor-plan/`, `exploration/`) hold supporting files, not typed documents; `refactor-plan/plan.md` is the refactor plan's own record.

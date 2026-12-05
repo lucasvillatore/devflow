@@ -19,8 +19,9 @@ Read `references/interview.md` and the templates in `templates/issue/<language>/
 
 ## Files
 
-- `1-planning.md` (title in the configured language, e.g. `1-planejamento.md` for pt-BR) from `planning.md`. It is a Task too.
-- One file per Task, named `<N>-<slug>.md`, written only by `scripts/tasks.py` from a JSON file (`references/tasks.md`); never write a Task by hand or with a shell heredoc.
+- Every Task lives in the workspace's `tasks/` folder (`references/tasks.md`).
+- `tasks/1-planning.md` (title in the configured language, e.g. `tasks/1-planejamento.md` for pt-BR) from `planning.md`. It is a Task too.
+- One file per Task, named `tasks/<N>-<slug>.md`, written only by `scripts/tasks.py` from a JSON file (`references/tasks.md`); never write a Task by hand or with a shell heredoc.
 - Links between files are Obsidian wikilinks without extension: `[[2-adjust-query]]`.
 
 ## Steps
