@@ -7,6 +7,7 @@ Standard library only.
 import json
 import os
 import re
+import shutil
 import subprocess
 
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -32,7 +33,7 @@ def planned(repository):
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", slug):
         return None
     try:
-        result = subprocess.run(["gh", "issue", "list", "--repo", slug, "--state", "open", "--limit", "200", "--json", "number,title,labels"],
+        result = subprocess.run([shutil.which("gh") or "gh", "issue", "list", "--repo", slug, "--state", "open", "--limit", "200", "--json", "number,title,labels"],
                                 capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.TimeoutExpired):
         return None

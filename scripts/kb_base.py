@@ -116,7 +116,7 @@ def folder_of(cfg, role):
 
 def in_role(rel, role, cfg):
     """Whether a path relative to the base lives where documents of a folder role live."""
-    dirs = rel.split(os.sep)[:-1]
+    dirs = os.path.normpath(rel).split(os.sep)[:-1]
     glossary = folder_of(cfg, "glossary")
     if role == "journeys":
         return bool(dirs) and dirs[0] == folder_of(cfg, "journeys")
@@ -145,7 +145,7 @@ def walk_docs(base, cfg, start=""):
     files = []
     for root, dirs, names in os.walk(target):
         dirs[:] = sorted(d for d in dirs if not d.startswith(".")
-                         and os.path.relpath(os.path.join(root, d), base) not in skipped)
+                         and os.path.relpath(os.path.join(root, d), base).replace(os.sep, "/") not in skipped)
         files += [os.path.join(root, n) for n in sorted(names) if n.endswith(".md")]
     return files
 

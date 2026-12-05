@@ -120,7 +120,7 @@ def check_file(path, rel, cfg, problems):
             template = doc_type
             parts = cfg.get("folders", {}).get("process_parts", []) or []
             parts_template = next((t for t, d in types.items() if (d or {}).get("template_only")), None)
-            if parts_template and any(p in rel.split(os.sep)[:-1] for p in parts):
+            if parts_template and any(p in rel.split("/")[:-1] for p in parts):
                 template = parts_template
             rule = types.get(template) or {}
             required = rule.get("sections", [])
@@ -230,7 +230,7 @@ def check_traceability(base, cfg, scope, problems, as_active=()):
     glossary = kb_base.folder_of(cfg, "glossary")
     contexts_root = os.path.join(base, kb_base.folder_of(cfg, "contexts") or "")
     minimum = int(tr.get("min_term_citations", 2))
-    rel = lambda p: os.path.relpath(p, base)  # noqa: E731
+    rel = lambda p: os.path.relpath(p, base).replace(os.sep, "/")  # noqa: E731
 
     def context_of(path):
         """The nearest folder above a document that has a glossary folder: where its terms belong."""
@@ -253,7 +253,7 @@ def check_traceability(base, cfg, scope, problems, as_active=()):
             if len(cited[path]) < minimum:
                 error(f"not a term: cited by {len(cited[path])} document(s), minimum {minimum}; "
                       "explain it in the text that uses it")
-            if rel(path).split(os.sep)[0] == glossary:
+            if rel(path).split("/")[0] == glossary:
                 places = {context_of(q) for q in cited[path] if q.startswith(contexts_root + os.sep)}
                 if len(places) == 1 and None not in places:
                     place = places.pop()
@@ -289,7 +289,7 @@ def check_traceability(base, cfg, scope, problems, as_active=()):
             index = os.path.join(root, "index.md")
             if root == contexts_root or "index.md" not in names or index not in scope:
                 continue
-            if not any(p.startswith(root + os.sep) and fm.get("type") in rules and glossary not in rel(p).split(os.sep)
+            if not any(p.startswith(root + os.sep) and fm.get("type") in rules and glossary not in rel(p).split("/")
                        for p, fm in docs.items()):
                 problems.append(("ERROR", rel(index), "context without rules or lifecycles: a context exists to group them"))
 
@@ -316,17 +316,17 @@ def main():
         files = []
         for root, dirs, names in os.walk(target):
             dirs[:] = [d for d in dirs if not d.startswith(".")
-                       and os.path.relpath(os.path.join(root, d), base) not in skipped]
+                       and os.path.relpath(os.path.join(root, d), base).replace(os.sep, "/") not in skipped]
             files += [os.path.join(root, n) for n in names if n.endswith(".md")]
 
     problems = []
     for f in sorted(files):
-        check_file(f, os.path.relpath(f, base), cfg, problems)
+        check_file(f, os.path.relpath(f, base).replace(os.sep, "/"), cfg, problems)
     scanned = set(files)
     check_traceability(base, cfg, {os.path.normpath(f) for f in files}, problems)
     for index, (current, text) in kb_index.build(base, cfg).items():
         if index in scanned and current != text:
-            problems.append(("ERROR", os.path.relpath(index, base),
+            problems.append(("ERROR", os.path.relpath(index, base).replace(os.sep, "/"),
                              "generated sections out of date: run kb_index.py --base <base>"))
 
     for level in ("ERROR", "WARN"):

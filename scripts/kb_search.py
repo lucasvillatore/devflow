@@ -36,7 +36,7 @@ def entries(base):
     for target, sources in cited.items():
         for source in sources:
             cites[source].add(target)
-    rel = lambda p: os.path.relpath(p, base)  # noqa: E731
+    rel = lambda p: os.path.relpath(p, base).replace(os.sep, "/")  # noqa: E731
     out = []
     for path, fm in docs.items():
         out.append({

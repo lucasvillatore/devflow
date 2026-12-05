@@ -172,10 +172,10 @@ def main():
     if a.command == "allows":
         if not a.file:
             sys.exit("allows needs a path")
-        rel = os.path.relpath(os.path.abspath(a.file), base) if os.path.isabs(a.file) else a.file
+        rel = os.path.relpath(os.path.abspath(a.file), base).replace(os.sep, "/") if os.path.isabs(a.file) else a.file
         plan = covered(base, cfg, rel)
         if plan:
-            print(f"approved by {os.path.relpath(plan, base)}")
+            print(f"approved by {os.path.relpath(plan, base).replace(os.sep, '/')}")
             return
         print(f"no approved plan covers {rel}")
         sys.exit(1)
@@ -217,7 +217,7 @@ def main():
     if a.command != "validate":
         write_plan(path, plan, match)
     state = f"approved {plan['approved']}" if plan.get("approved") else "not approved"
-    print(f"{os.path.relpath(path, base) if path.startswith(base) else path}: {len(plan['items'])} items, {state}")
+    print(f"{os.path.relpath(path, base).replace(os.sep, '/') if path.startswith(base) else path}: {len(plan['items'])} items, {state}")
 
 
 if __name__ == "__main__":

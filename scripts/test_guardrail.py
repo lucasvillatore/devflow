@@ -15,7 +15,7 @@ TEMPLATE = os.path.join(os.path.dirname(HERE), "templates", "guardrail", "hook.p
 
 def run(home, *args):
     return subprocess.run([sys.executable, os.path.join(HERE, "guardrail.py"), *args],
-                          env={**os.environ, "HOME": home}, capture_output=True, text=True)
+                          env={**os.environ, "HOME": home, "USERPROFILE": home}, capture_output=True, text=True)
 
 
 def edit(old, new):

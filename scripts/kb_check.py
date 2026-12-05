@@ -31,7 +31,7 @@ def targets(payload, base):
         path = os.path.abspath(os.path.expanduser(path))
         if os.path.commonpath([path, base]) != base or not os.path.isfile(path):
             return []
-        if os.path.relpath(path, base).split(os.sep)[0].startswith("."):
+        if os.path.relpath(path, base).replace(os.sep, "/").split("/")[0].startswith("."):
             return []
         return [path]
     if tool == "Bash":
@@ -40,11 +40,11 @@ def targets(payload, base):
 
 
 def problems(base, path, skipped):
-    rel = os.path.relpath(path, base)
+    rel = os.path.relpath(path, base).replace(os.sep, "/")
     script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kb_verify.py")
     out = subprocess.run([sys.executable, script, "--base", base, "--path", rel],
                          capture_output=True, text=True).stdout
-    in_skipped = rel.split(os.sep)[0] in skipped
+    in_skipped = rel.split("/")[0] in skipped
     found = []
     for line in out.splitlines():
         if not line.startswith(("ERROR", "WARN")) or f" {rel}: " not in line:

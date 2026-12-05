@@ -68,7 +68,7 @@ def main():
         path = os.path.normpath(os.path.join(base, rel))
         if not os.path.isfile(path):
             sys.exit(f"not found: {rel}")
-        kb_verify.check_file(path, os.path.relpath(path, base), as_active, problems)
+        kb_verify.check_file(path, os.path.relpath(path, base).replace(os.sep, "/"), as_active, problems)
         paths.append(path)
     kb_verify.check_traceability(base, cfg, set(paths), problems, as_active=set(paths))
     errors = [p for p in problems if p[0] == "ERROR"]
@@ -80,7 +80,7 @@ def main():
     closed = {}
     for path in paths:
         fm = kb_base.read_frontmatter(path)
-        rel = os.path.relpath(path, base)
+        rel = os.path.relpath(path, base).replace(os.sep, "/")
         if fm.get("status") != draft:
             print(f"skipped (status is '{fm.get('status')}', not '{draft}'): {rel}")
             continue
@@ -98,7 +98,7 @@ def main():
             entry += f"\n{labels['decisions']}:\n" + "".join(f"- {d}\n" for d in decisions)
         log = os.path.join(folder, "log.md")
         add_entry(log, entry)
-        print(f"log: {os.path.relpath(log, base)}")
+        print(f"log: {os.path.relpath(log, base).replace(os.sep, '/')}")
 
     if a.archive_work:
         work = os.path.normpath(os.path.join(base, a.archive_work)) if not os.path.isabs(a.archive_work) else a.archive_work
@@ -106,7 +106,7 @@ def main():
             dest = os.path.join(base, ".kb", "work", "archived", f"{os.path.basename(work)} {a.today}")
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             shutil.move(work, dest)
-            print(f"archived: {os.path.relpath(dest, base)}")
+            print(f"archived: {os.path.relpath(dest, base).replace(os.sep, '/')}")
 
 
 if __name__ == "__main__":

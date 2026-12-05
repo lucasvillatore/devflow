@@ -15,8 +15,18 @@ PLUGIN = os.path.dirname(HERE)
 
 
 def run(script, *args, home=None):
-    env = {**os.environ, **({"HOME": home} if home else {})}
+    env = {**os.environ, **({"HOME": home, "USERPROFILE": home} if home else {})}
     return subprocess.run([sys.executable, os.path.join(HERE, script), *args], capture_output=True, text=True, env=env, timeout=120)
+
+
+def fake_gh(path, body):
+    """A fake executable in Python; on Windows a .cmd next to it lets the PATH find it."""
+    with open(path, "w") as handle:
+        handle.write("#!/usr/bin/env python3\n" + body + "\n")
+    os.chmod(path, 0o755)
+    if os.name == "nt":
+        with open(path + ".cmd", "w") as handle:
+            handle.write(f'@"{sys.executable}" "%~dp0{os.path.basename(path)}" %*\n')
 
 
 def data_block(page):
@@ -62,9 +72,7 @@ with tempfile.TemporaryDirectory() as home:
     os.makedirs(fakebin)
     gh = os.path.join(fakebin, "gh")
     issues = [{"number": 3, "title": "Later thing", "labels": []}, {"number": 7, "title": "Next thing", "labels": [{"name": "priority"}]}]
-    with open(gh, "w") as handle:
-        handle.write("#!/bin/sh\n" f"cat <<'JSON'\n{json.dumps(issues)}\nJSON\n")
-    os.chmod(gh, 0o755)
+    fake_gh(gh, f"print({json.dumps(json.dumps(issues))})")
     env_path = os.environ["PATH"]
     os.environ["PATH"] = fakebin + os.pathsep + env_path
     r = run("catalog.py", home=home)
@@ -75,8 +83,7 @@ with tempfile.TemporaryDirectory() as home:
             assert f"/devflow:{skill}" in r.stdout, skill
     assert "## experimental (off)" in r.stdout
     assert r.stdout.index("- #7 Next thing (priority)") < r.stdout.index("- #3 Later thing"), r.stdout
-    with open(gh, "w") as handle:
-        handle.write("#!/bin/sh\nexit 1\n")
+    fake_gh(gh, "raise SystemExit(1)")
     r = run("catalog.py", home=home)
     os.environ["PATH"] = env_path
     assert r.returncode == 0 and "## planned" not in r.stdout and "## base" in r.stdout, r.stdout
@@ -112,7 +119,7 @@ with tempfile.TemporaryDirectory() as tmp:
     run("projects.py", "--vault", vault, "add", "shop", "/elsewhere/shop")
     run("projects.py", "--vault", vault, "discover", "--root", os.path.join(tmp, "code"), "--write")
     local = json.load(open(os.path.join(vault, "local", "projects.json")))
-    assert local["shop"] == "/elsewhere/shop" and "api" in local and len(local) == 3, local
+    assert local["shop"] == os.path.abspath("/elsewhere/shop") and "api" in local and len(local) == 3, local
     assert run("projects.py", "--vault", vault, "where", "api").stdout.strip().endswith(os.path.join("code", "stack", "api"))
     assert run("projects.py", "--vault", vault, "where", "nope").returncode == 1
     prof = json.loads(run("projects.py", "--vault", vault, "profile", "--dir", os.path.join(tmp, "code", "my-clone")).stdout)

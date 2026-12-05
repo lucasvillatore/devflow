@@ -124,7 +124,7 @@ def vault_plan(language, vault):
     for root, _, names in os.walk(source):
         for name in names:
             src = os.path.join(root, name)
-            rel = os.path.relpath(src, source)
+            rel = os.path.relpath(src, source).replace(os.sep, "/")
             if not os.path.exists(os.path.join(vault, rel)):
                 missing.append((src, rel))
     return sorted(missing, key=lambda item: item[1])
@@ -151,7 +151,7 @@ def settings_plan(areas):
 def claude_md_plan(vault):
     current = read_text(CLAUDE_MD)
     flow = read_text(os.path.join(PLUGIN, "references", "flow.md")).strip()
-    block = "\n".join([START, flow, "", f"@{os.path.join(vault, 'devflow', 'conventions.md')}", END])
+    block = "\n".join([START, flow, "", f"@{vault.replace(os.sep, '/')}/devflow/conventions.md", END])
     if (START in current) != (END in current):
         raise BrokenBlock(f"{CLAUDE_MD} has only one of the devflow markers; fix or remove the devflow block by hand, then run the setup again")
     if START in current and END in current:

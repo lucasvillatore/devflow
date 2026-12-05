@@ -103,7 +103,7 @@ def main():
     cfg = kb_base.load_config(base, a.config and os.path.abspath(os.path.expanduser(a.config)))
     stale = 0
     for index, (current, text) in sorted(build(base, cfg).items()):
-        rel = os.path.relpath(index, base)
+        rel = os.path.relpath(index, base).replace(os.sep, "/")
         if current == text:
             continue
         stale += 1

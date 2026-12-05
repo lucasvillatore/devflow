@@ -55,7 +55,7 @@ def test(args):
 def command_for(hook):
     path = os.path.abspath(hook)
     if path.startswith(HOME + os.sep):
-        path = "$HOME" + path[len(HOME):]
+        path = "$HOME" + path[len(HOME):].replace(os.sep, "/")
     return f'python3 "{path}"'
 
 

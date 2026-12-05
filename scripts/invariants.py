@@ -411,7 +411,7 @@ def write_base(base, cfg, changes):
     import kb_plan
     written, blocked = [], []
     for path, (_, new) in changes.items():
-        if not kb_plan.covered(base, cfg, os.path.relpath(path, base)):
+        if not kb_plan.covered(base, cfg, os.path.relpath(path, base).replace(os.sep, "/")):
             blocked.append(_rel(base, path))
             continue
         os.makedirs(os.path.dirname(path), exist_ok=True)

@@ -16,7 +16,7 @@ PLUGIN = os.path.dirname(HERE)
 
 
 def run(script, *args, home=None, stdin=None):
-    env = {**os.environ, "HOME": home} if home else None
+    env = {**os.environ, "HOME": home, "USERPROFILE": home} if home else None
     return subprocess.run([sys.executable, os.path.join(HERE, script), *args],
                           capture_output=True, text=True, env=env, input=stdin)
 

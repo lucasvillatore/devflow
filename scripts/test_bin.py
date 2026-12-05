@@ -13,6 +13,19 @@ import tempfile
 BIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bin")
 
 
+def git_bash():
+    """Windows runs the bash tools with Git Bash, never the WSL bash in System32."""
+    folder = os.path.dirname(shutil.which("git") or "")
+    for _ in range(3):
+        folder = os.path.dirname(folder)
+        if os.path.isfile(os.path.join(folder, "bin", "bash.exe")):
+            return os.path.join(folder, "bin", "bash.exe")
+    return "bash"
+
+
+SHELL = [git_bash()] if os.name == "nt" else []
+
+
 def script(folder, name, body):
     path = os.path.join(folder, name)
     open(path, "w").write("#!/usr/bin/env bash\n" + body)
@@ -40,9 +53,9 @@ with tempfile.TemporaryDirectory() as home:
                           '  gpg) echo "gpg: decryption failed: No secret key" >&2; exit 2 ;;\n'
                           '  *) printf "redis://h:6379\\nnotes\\n" ;;\nesac\n')
     script(fakes, "redis-cli", 'echo "redis-cli $*"\n')
-    base = {**os.environ, "HOME": home, "PATH": fakes + os.pathsep + os.environ["PATH"], "AWSQ_LOGIN_WAIT": "2",
+    base = {**os.environ, "HOME": home, "USERPROFILE": home, "PATH": fakes + os.pathsep + os.environ["PATH"], "AWSQ_LOGIN_WAIT": "2",
             "XDG_CACHE_HOME": os.path.join(home, ".cache")}
-    run = lambda tool, *args, **env: subprocess.run([os.path.join(BIN, tool), *args], capture_output=True, text=True,
+    run = lambda tool, *args, **env: subprocess.run([*SHELL, os.path.join(BIN, tool), *args], capture_output=True, text=True,
                                                     env={**base, **env}, timeout=30)
 
     r = run("awsq", "stg", "dev", "s3", "ls")
@@ -66,11 +79,15 @@ with tempfile.TemporaryDirectory() as home:
     os.rename(aws_json + ".off", aws_json)
     no_aws = os.path.join(home, "noaws")
     os.makedirs(no_aws)
+    folders = [no_aws]
     for tool in ("bash", "python3", "grep", "head", "sed", "dirname", "env"):
         found = shutil.which(tool)
-        if found:
+        if found and os.name == "nt":
+            folders.append(os.path.dirname(found))
+        elif found:
             os.symlink(found, os.path.join(no_aws, tool))
-    r = run("awsq", "status", PATH=no_aws)
+    assert not any(shutil.which("aws", path=f) for f in folders[1:]), "a tool folder also holds aws"
+    r = run("awsq", "status", PATH=os.pathsep.join(dict.fromkeys(folders)))
     assert r.returncode == 1 and "not installed" in r.stderr, (r.returncode, r.stderr)
     r = run("awsq", "prod", "x", "s3", "ls")
     assert r.returncode == 1 and "unknown profile" in r.stderr

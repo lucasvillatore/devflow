@@ -37,9 +37,9 @@ def main():
     path = os.path.abspath(os.path.expanduser(path))
     if os.path.commonpath([path, base]) != base:
         return
-    rel = os.path.relpath(path, base)
+    rel = os.path.relpath(path, base).replace(os.sep, "/")
     if not os.path.exists(os.path.join(base, ".kb", "base.yaml")):
-        if rel.split(os.sep)[0] == ".kb" or not rel.endswith(".md"):
+        if rel.split("/")[0] == ".kb" or not rel.endswith(".md"):
             return
         sys.stderr.write(
             f"Blocked: the knowledge base configuration is missing ({os.path.join(base, '.kb', 'base.yaml')}), so no "
@@ -47,7 +47,7 @@ def main():
             "it from the template) before writing in the base.\n")
         sys.exit(2)
     cfg = kb_base.load_config(base)
-    top = rel.split(os.sep)[0]
+    top = rel.split("/")[0]
     kb_folders = {kb_base.folder_of(cfg, r) for r in kb_base.ROLES} - {None}
     reserved = set(cfg.get("reserved", ["index.md", "log.md"]))
     if top not in kb_folders or os.path.basename(rel) in reserved or not rel.endswith(".md"):

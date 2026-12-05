@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def run(home, *args):
-    env = {**os.environ, "HOME": home}
+    env = {**os.environ, "HOME": home, "USERPROFILE": home}
     return subprocess.run([sys.executable, os.path.join(HERE, "setup.py"), *args], env=env, capture_output=True, text=True)
 
 
@@ -41,7 +41,7 @@ for language in ("pt-BR", "en"):
         assert "Bash(rm -rf *)" in settings["permissions"]["deny"]
         md = open(os.path.join(claude, "CLAUDE.md")).read()
         assert md.startswith("# Mine\n\nKeep me.\n") and md.count("devflow:start") == 1
-        assert f"@{vault}/devflow/conventions.md" in md
+        assert f"@{vault.replace(os.sep, '/')}/devflow/conventions.md" in md
         config = json.load(open(os.path.join(home, ".config", "devflow", "config.json")))
         assert config["areas"] == ["base", "issue", "knowledge", "planning"], config
 
