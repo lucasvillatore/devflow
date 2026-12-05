@@ -48,6 +48,7 @@ This table is the single source of who writes and reads what (`scripts/overview.
 | `Notes` | notes written during the sessions for the retro, each with its context; only appended to | notes | retro |
 | `Retro` | retrospective of a session, with the notes it covered | retro | |
 | `Exploration` | `exploration/<journey slug>/journey.json` (a JSON file with `"type": "Exploration"`): the journey mapped from the code, for review on its page; the user's review in `review.json` next to it (`references/exploration.md`) | kb-explore | kb-journey |
+| `Invariants` | `invariants.yaml` (YAML with `type: Invariants`): the data invariants of the work, each named by its base document and statement, with its query and test, the holes and the user's review; its review page, the challenger's verdicts and the scenario pack sit next to it (`scripts/invariants.py`) | find-invariants | find-invariants |
 | `log.md` | dated changes to the Issue (no frontmatter) | pick-issue, plan-issue, refactor-plan, open-pr | plan-issue |
 | `diagrams/` | zoomable pages and their data | draw | |
 | `exploration/` | one folder per explored journey: `graph.json`, `results/`, `journey.json`, `review.json` (`references/exploration.md`) | kb-explore | |

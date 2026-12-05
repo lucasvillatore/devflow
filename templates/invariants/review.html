@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invariants</title>
+<style>
+:root {
+  --accent: #2f6fd6; --accent-hover: #2a62bd; --accent-soft: #e8f0fc; --accent-strong: #1f4f9c; --on-accent: #fff;
+  --secondary: #0f8a7e; --secondary-soft: #e3f4f2;
+  --ink-900: #0b0d10; --ink-800: #16191f; --ink-700: #2a2f37; --ink-600: #454b54; --ink-500: #646b75;
+  --ink-400: #8b929c; --ink-300: #b5bac2; --ink-200: #dde0e5; --ink-100: #eef0f3; --ink-50: #f6f7f9;
+  --danger: #e5484d; --danger-strong: #c44530; --danger-soft: #fdecea;
+  --font-display: ui-sans-serif, system-ui, sans-serif;
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-md: 8px; --radius-2xl: 18px; --radius-full: 999px;
+  --shadow-card: 0 1px 2px 0 rgba(15,18,23,.04), 0 0 0 1px rgba(15,18,23,.04);
+  --shadow-card-hover: 0 4px 14px -2px rgba(15,18,23,.08), 0 0 0 1px rgba(15,18,23,.06);
+  --focus-ring: 0 0 0 3px rgba(15,18,23,.10);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+body { margin: 0; background: var(--ink-50); color: var(--ink-800); font: 13px/1.5 var(--font-sans); }
+code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+code { font-size: 12px; background: var(--ink-100); padding: 1px 5px; border-radius: 4px; color: var(--ink-700); word-break: break-word; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; box-shadow: var(--focus-ring); border-color: var(--ink-700); }
+
+.topbar { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--ink-200); }
+.topbar-inner { max-width: 1360px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 16px; color: var(--ink-900); }
+.brand svg { width: 22px; height: 22px; }
+.topbar nav { display: flex; gap: 4px; margin-left: auto; }
+.topbar nav a { color: var(--ink-600); text-decoration: none; padding: 6px 10px; border-radius: var(--radius-md); font-weight: 500; }
+.topbar nav a:hover { background: var(--ink-100); color: var(--ink-900); }
+
+.page { max-width: 1360px; margin: 0 auto; padding: 24px; }
+.eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-400); font-weight: 500; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: 36px; line-height: 1.1; color: var(--ink-900); margin: 6px 0 8px; }
+h1 strong { color: var(--accent); font-weight: 400; }
+.lead { color: var(--ink-500); max-width: 760px; margin: 0 0 20px; font-size: 14px; }
+h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; color: var(--ink-900); margin: 0 0 4px; }
+h3 { font-family: var(--font-display); font-weight: 400; font-size: 18px; color: var(--ink-900); margin: 0; }
+h4 { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-400); font-weight: 600; margin: 18px 0 6px; }
+.section-sub { color: var(--ink-500); margin: 0 0 14px; }
+
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); background: #fff; border-radius: var(--radius-2xl); box-shadow: var(--shadow-card); margin-bottom: 24px; }
+.kpi { padding: 14px 18px; border-left: 1px solid var(--ink-100); }
+.kpi:first-child { border-left: 0; }
+.kpi .label { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-400); }
+.kpi .value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 26px; color: var(--ink-900); font-weight: 500; }
+.kpi .hint { color: var(--ink-500); font-size: 12px; }
+.kpi.alert .value { color: var(--danger-strong); }
+.bar { height: 4px; background: var(--ink-100); border-radius: 4px; margin-top: 6px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+
+.panel { background: #fff; border-radius: var(--radius-2xl); box-shadow: var(--shadow-card); padding: 20px; margin-bottom: 24px; }
+.map-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: start; }
+.matrix { border-collapse: separate; border-spacing: 4px; }
+.matrix th { font-weight: 500; color: var(--ink-600); font-size: 12px; padding: 4px 6px; text-align: right; white-space: nowrap; }
+.matrix thead th { text-align: center; writing-mode: initial; }
+.matrix td { padding: 0; }
+.cell { width: 64px; height: 52px; border-radius: var(--radius-md); border: 1px solid var(--ink-200); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; color: var(--ink-800); }
+.cell .n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 500; line-height: 1; }
+.cell .t { font-size: 10px; color: var(--ink-500); margin-top: 3px; }
+.cell.empty { background: transparent; border-style: dashed; border-color: var(--ink-200); color: var(--ink-300); cursor: default; }
+.cell.diag { background: var(--ink-50); }
+.cell.cross { background: var(--accent-soft); border-color: var(--accent-soft); }
+.cell.hole-fix::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.cell.hole-ok::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-300); }
+.view-switch { display: inline-flex; gap: 4px; margin: 0 0 14px; }
+.prot-list .count .was { color: var(--ink-400); }
+.chip.arrow { background: var(--accent-soft); color: var(--ink-900); }
+.cell.hole::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
+.cell.active { box-shadow: 0 0 0 2px var(--ink-900); }
+button.cell:hover:not(.empty) { box-shadow: var(--shadow-card-hover); border-color: var(--ink-300); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; color: var(--ink-500); font-size: 12px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; border: 1px solid var(--ink-200); }
+.legend .d { background: var(--ink-50); } .legend .c { background: var(--accent-soft); border-color: var(--accent-soft); }
+.legend .h { background: var(--danger); border-radius: 50%; border: 0; width: 8px; height: 8px; vertical-align: 0; }
+.insight { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; color: var(--ink-700); margin: 0 0 14px; font-size: 14px; }
+.prot-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.prot-list li { display: grid; grid-template-columns: 92px 1fr auto; gap: 10px; align-items: center; color: var(--ink-600); }
+.prot-list .count { font-family: var(--font-mono); color: var(--ink-900); font-weight: 500; }
+
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: var(--radius-full); font-size: 11.5px; font-weight: 500; border: 1px solid transparent; white-space: nowrap; }
+.p-database { background: var(--secondary-soft); color: var(--secondary); }
+.p-aggregate { background: var(--ink-100); color: var(--ink-700); }
+.p-transaction { background: var(--accent-soft); color: var(--accent-strong); }
+.p-lock { background: #fff; color: var(--ink-800); border-color: var(--ink-300); }
+.p-none { background: var(--danger-soft); color: var(--danger-strong); }
+.chip.hole-chip { background: var(--danger-soft); color: var(--danger-strong); cursor: pointer; font-family: var(--font-sans); }
+button.chip { line-height: 1; }
+.chip.hole-chip:hover { border-color: var(--danger-strong); }
+.chip.quiet { background: transparent; color: var(--ink-500); border-color: var(--ink-200); }
+.chip.temp { background: transparent; color: var(--accent-strong); border-color: var(--accent-soft); }
+
+.layout { display: grid; grid-template-columns: 260px 1fr; gap: 24px; align-items: start; }
+.filters { position: sticky; top: 72px; background: #fff; border-radius: var(--radius-2xl); box-shadow: var(--shadow-card); padding: 16px; display: grid; gap: 14px; max-height: calc(100vh - 96px); overflow: auto; }
+.filters .group > span { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-400); margin-bottom: 6px; font-weight: 500; }
+.search { position: relative; }
+.search svg { position: absolute; left: 10px; top: 10px; width: 16px; height: 16px; color: var(--ink-400); }
+.search input { width: 100%; height: 36px; border: 1px solid var(--ink-200); border-radius: var(--radius-md); padding: 0 10px 0 32px; font: inherit; background: #fff; }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.toggle { height: 28px; padding: 0 10px; border-radius: var(--radius-full); border: 1px solid var(--ink-200); background: #fff; color: var(--ink-700); font-size: 12px; transition: background .12s, border-color .12s; }
+.toggle:hover { border-color: var(--ink-300); background: var(--ink-50); }
+.toggle[aria-pressed="true"] { background: var(--ink-900); border-color: var(--ink-900); color: #fff; }
+select.dec { height: 28px; border: 1px solid var(--ink-200); border-radius: var(--radius-md); padding: 0 6px; font: inherit; font-size: 12px; color: var(--ink-700); background: #fff; }
+select.dec.set { border-color: var(--accent); background: var(--accent-soft); color: var(--ink-900); }
+.furo .dec-row { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+.check { display: flex; align-items: center; gap: 8px; color: var(--ink-700); cursor: pointer; }
+.check input { width: 16px; height: 16px; accent-color: var(--ink-900); }
+.btn { height: 32px; padding: 0 12px; border-radius: var(--radius-md); border: 1px solid var(--ink-200); background: #fff; color: var(--ink-800); display: inline-flex; align-items: center; gap: 6px; font-weight: 500; transition: background .12s; }
+.btn:hover { background: var(--ink-50); border-color: var(--ink-300); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn svg { width: 14px; height: 14px; }
+
+.toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.toolbar .count { color: var(--ink-500); margin-right: auto; }
+.toolbar .count b { font-family: var(--font-mono); color: var(--ink-900); font-weight: 500; }
+.concept-head { display: flex; align-items: baseline; gap: 10px; margin: 22px 0 10px; }
+.concept-head:first-child { margin-top: 0; }
+.concept-head .n { font-family: var(--font-mono); color: var(--ink-400); }
+
+.card { background: #fff; border-radius: var(--radius-md); box-shadow: var(--shadow-card); margin-bottom: 8px; transition: box-shadow .12s; }
+.card:hover { box-shadow: var(--shadow-card-hover); }
+.card.cross { box-shadow: inset 3px 0 0 var(--accent), var(--shadow-card); }
+.card.reviewed { opacity: .62; }
+.card-main { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; padding: 12px 14px; align-items: start; }
+.card .id { font-family: var(--font-mono); font-weight: 600; color: var(--ink-900); padding-top: 1px; }
+.card .phrase { font-size: 14px; color: var(--ink-900); line-height: 1.45; margin: 0 0 8px; }
+.card .why { font-size: 13px; color: var(--ink-600); line-height: 1.45; margin: -4px 0 8px; }
+.card .meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.card .side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.expand { background: transparent; border: 1px solid transparent; color: var(--ink-600); height: 28px; padding: 0 8px; border-radius: var(--radius-md); display: inline-flex; align-items: center; gap: 4px; }
+.expand:hover { background: var(--ink-50); }
+.expand svg { width: 14px; height: 14px; transition: transform .15s; }
+.expand[aria-expanded="true"] svg { transform: rotate(180deg); }
+.details { border-top: 1px solid var(--ink-100); padding: 12px 14px 14px 90px; display: grid; gap: 10px; }
+.details dl { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; margin: 0; }
+.details dt { color: var(--ink-400); font-size: 12px; }
+.details dd { margin: 0; color: var(--ink-700); }
+pre.query { margin: 0; background: var(--ink-900); color: #e8eaee; border-radius: var(--radius-md); padding: 12px 14px; font: 12px/1.6 var(--font-mono); overflow-x: auto; white-space: pre; }
+.details .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.details textarea { width: 100%; min-height: 56px; border: 1px solid var(--ink-200); border-radius: var(--radius-md); padding: 8px 10px; font: inherit; resize: vertical; }
+.empty-state { text-align: center; padding: 40px; color: var(--ink-500); background: #fff; border-radius: var(--radius-2xl); box-shadow: var(--shadow-card); }
+
+.chip.d-low { background: var(--secondary-soft); color: var(--secondary); }
+.chip.d-medium { background: var(--accent-soft); color: var(--accent-strong); }
+.chip.d-high { background: var(--danger-soft); color: var(--danger-strong); }
+.chip.doubt { background: var(--secondary-soft); color: var(--secondary); }
+.fix { display: grid; gap: 8px; margin-top: 8px; }
+.fix .rec { margin: 0; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 var(--radius-md) var(--radius-md) 0; color: var(--ink-800); }
+.fix .opts { display: grid; gap: 6px; }
+.fix .opt { border: 1px solid var(--ink-100); border-radius: var(--radius-md); padding: 8px 10px; }
+.fix .opt.best { border-color: var(--ink-300); }
+.fix .opt.chosen { border-color: var(--accent); background: var(--accent-soft); }
+.fix .opt { cursor: pointer; display: block; }
+.fix .opt input { margin: 0 6px 0 0; accent-color: var(--ink-900); }
+.fix .opt-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 600; color: var(--ink-900); }
+.fix .opt p { margin: 4px 0 0; color: var(--ink-700); font-size: 13px; }
+.fix .opt .pc { color: var(--ink-500); font-size: 12px; }
+.fix .label { font-size: 12px; color: var(--ink-400); text-transform: uppercase; letter-spacing: .04em; }
+.furo-list { display: grid; gap: 10px; }
+.furo { display: grid; grid-template-columns: 44px 1fr; gap: 12px; padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--ink-100); }
+.furo.flash, .furo:target { border-color: var(--danger-strong); box-shadow: 0 0 0 3px rgba(196,69,48,.08); }
+.furo .fid { font-family: var(--font-mono); font-weight: 600; color: var(--danger-strong); }
+.furo p { margin: 0 0 6px; color: var(--ink-800); }
+.furo .where { color: var(--ink-500); font-size: 12px; margin-bottom: 6px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.panel ul { margin: 0; padding-left: 18px; color: var(--ink-700); }
+.panel li { margin-bottom: 6px; }
+.panel ol { margin: 0; padding-left: 20px; color: var(--ink-700); }
+.panel ol li { margin-bottom: 8px; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink-900); color: #fff; padding: 8px 14px; border-radius: var(--radius-md); opacity: 0; transition: opacity .15s, transform .15s; pointer-events: none; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+@media (max-width: 1100px) { .map-grid, .two { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } .filters { position: static; max-height: none; } .details { padding-left: 14px; } .kpis { grid-template-columns: repeat(2, 1fr); } }
+.card .id.doc { font-family: var(--font-sans); font-size: 11px; font-weight: 600; color: var(--ink-600); word-break: break-word; }
+.phrase .tol { color: var(--ink-500); font-weight: 400; }
+</style>
+<style>
+/*THEME*/
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><span data-t="invariants"></span></div>
+    <nav data-t-aria="sections">
+      <a href="#mapa" data-t="map"></a>
+      <a href="#lista" data-t="invariants"></a>
+      <a href="#furos" data-t="holes"></a>
+      <a href="#perguntas" data-t="questions"></a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <div class="eyebrow" id="eyebrow"></div>
+  <h1 id="title"></h1>
+  <p class="lead" data-t="lead"></p>
+
+  <section class="kpis" data-t-aria="summary">
+    <div class="kpi"><div class="label" data-t="invariants"></div><div class="value" id="k-total">0</div><div class="hint" id="k-total-hint"></div></div>
+    <div class="kpi"><div class="label" data-t="crossWithHole"></div><div class="value" id="k-cross">0</div><div class="hint" id="k-cross-hint"></div></div>
+    <div class="kpi alert"><div class="label" data-t="withHole"></div><div class="value" id="k-holes">0</div><div class="hint" id="k-holes-hint"></div></div>
+    <div class="kpi"><div class="label" data-t="unprotected"></div><div class="value" id="k-none">0</div><div class="hint" id="k-none-hint"></div></div>
+    <div class="kpi"><div class="label" data-t="reviewedPl"></div><div class="value" id="k-rev">0</div><div class="bar" aria-hidden="true"><span id="k-rev-bar"></span></div></div>
+  </section>
+
+  <section class="panel" id="mapa" aria-labelledby="mapa-t">
+    <h2 id="mapa-t" data-t="map"></h2>
+    <p class="section-sub" data-t="mapSub"></p>
+    <div class="view-switch" role="group"><button type="button" class="toggle" data-view="now" aria-pressed="false" data-t="now"></button><button type="button" class="toggle" data-view="after" aria-pressed="true" data-t="after"></button></div>
+    <div class="map-grid">
+      <div>
+        <div style="overflow-x:auto"><table class="matrix" id="matrix"></table></div>
+        <div class="legend">
+          <span><i class="d"></i><span data-t="inside"></span></span>
+          <span><i class="c"></i><span data-t="cross"></span></span>
+          <span><i class="h"></i><span data-t="holeOpen"></span></span>
+          <span><i class="h" style="background:var(--accent)"></i><span data-t="holeFix"></span></span>
+          <span><i class="h" style="background:var(--ink-300)"></i><span data-t="holeAccepted"></span></span>
+        </div>
+      </div>
+      <div>
+        <p class="insight" id="insight"></p>
+        <h4 id="prot-title"></h4>
+        <ul class="prot-list" id="prot-list"></ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="layout" id="lista">
+    <aside class="filters" data-t-aria="filters">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="sr-only" data-t="search"></span>
+        <input id="q" type="search" autocomplete="off">
+      </label>
+      <div class="group"><span data-t="concept"></span><div class="toggles" id="f-concept"></div></div>
+      <div class="group"><span data-t="scope"></span><div class="toggles" id="f-scope"></div></div>
+      <div class="group"><span data-t="protection"></span><div class="toggles" id="f-prot"></div></div>
+      <div class="group"><span data-t="guarantee"></span><div class="toggles" id="f-guar"></div></div>
+      <div class="group"><span data-t="test"></span><div class="toggles" id="f-test"></div></div>
+      <div class="group">
+        <span data-t="show"></span>
+        <label class="check"><input type="checkbox" id="f-holes"> <span data-t="onlyHoles"></span></label>
+        <label class="check"><input type="checkbox" id="f-doubt"> <span data-t="onlyDoubt"></span></label>
+        <label class="check"><input type="checkbox" id="f-tofix"> <span data-t="onlyFix"></span></label>
+        <label class="check"><input type="checkbox" id="f-unreviewed"> <span data-t="onlyUnreviewed"></span></label>
+        <label class="check"><input type="checkbox" id="f-temp"> <span data-t="hideTemp"></span></label>
+      </div>
+      <button class="btn" id="clear" type="button" data-t="clear"></button>
+    </aside>
+
+    <section data-t-aria="list">
+      <div class="toolbar">
+        <div class="count" id="count" aria-live="polite"></div>
+        <button class="btn" type="button" id="toggle-all"></button>
+        <button class="btn" type="button" id="copy-review">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span data-t="copyReview"></span>
+        </button>
+        <button class="btn primary" type="button" id="copy-filtered">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-t="copyFiltered"></span>
+        </button>
+      </div>
+      <div id="list"></div>
+    </section>
+  </div>
+
+  <section class="panel" id="furos" aria-labelledby="furos-t" style="margin-top:24px">
+    <h2 id="furos-t" data-t="holes"></h2>
+    <p class="section-sub" data-t="holesSub"></p>
+    <div class="furo-list" id="furo-list"></div>
+  </section>
+
+  <div class="two">
+    <section class="panel" id="perguntas" aria-labelledby="perg-t">
+      <h2 id="perg-t" data-t="questions"></h2>
+      <div id="questions"></div>
+    </section>
+    <section class="panel" aria-labelledby="cons-t">
+      <h2 id="cons-t" data-t="constraints"></h2>
+      <p class="section-sub" data-t="constraintsSub"></p>
+      <ol id="constraints"></ol>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const DATA = /*DATA*/null;
+const PT = (DATA.language || "").toLowerCase().startsWith("pt");
+const T = PT ? {
+  invariants: "Invariantes", map: "Mapa", holes: "Furos", questions: "Perguntas", sections: "Seções", summary: "Resumo", filters: "Filtros", list: "Lista de invariantes",
+  lead: "O que sempre vale no banco, agrupado pelo conceito. Marque as revisadas e anote; a marcação fica salva neste navegador. Use \"Copiar revisão\" e cole na conversa.",
+  crossWithHole: "Entre conceitos com furo", withHole: "Com furo", unprotected: "Sem proteção", reviewedPl: "Revisadas",
+  mapSub: "Cada célula conta as invariantes que envolvem os dois conceitos. A diagonal conta as de um conceito só. Clique para filtrar a lista.",
+  now: "Hoje", after: "Depois das correções marcadas", inside: "Dentro do conceito", cross: "Entre conceitos",
+  holeOpen: "Furo sem decisão", holeFix: "Furo marcado para corrigir", holeAccepted: "Furo aceito",
+  search: "Buscar", searchPh: "Buscar frase, documento ou query", concept: "Conceito", scope: "Escopo", protection: "Proteção", guarantee: "Garantia", test: "Teste",
+  show: "Mostrar", onlyHoles: "Só com furo", onlyDoubt: "Só com dúvida", onlyFix: "Só marcadas para corrigir", onlyUnreviewed: "Só não revisadas", hideTemp: "Esconder temporárias",
+  clear: "Limpar filtros", openAll: "Abrir todas", closeAll: "Fechar todas", copyReview: "Copiar revisão", copyFiltered: "Copiar blocos filtrados",
+  holesSub: "Caminhos que gravam sem a proteção. Clique numa invariante para filtrar a lista.",
+  constraints: "Constraints sugeridas", constraintsSub: "Em ordem de valor. Cada uma tira a invariante da coluna \"código\".",
+  decided: "Decididas", open: "Abertas", toReview: "Para revisar", of: "de",
+  prot: { database: "banco", aggregate: "agregado", transaction: "transação", lock: "trava", none: "nenhuma" },
+  protWhy: { database: "Constraint no banco. Nenhum caminho escapa.", aggregate: "O construtor ou um método da raiz protege, na transação do agregado.", transaction: "Agregados diferentes mudam na mesma transação, sem trava.", lock: "Trava explícita de mais de um agregado, na mesma ordem.", none: "Nada protege hoje. A query é o único detector." },
+  guar: { database: "banco", code: "código", none: "nenhuma" },
+  kind: { journey: "jornada", concurrency: "concorrência", time: "tempo", provider: "provedor", "legacy-data": "dado legado" },
+  diff: { low: "baixa", medium: "média", high: "alta" },
+  status: { candidate: "candidata", confirmed: "confirmada", violated: "violada", discarded: "descartada" },
+  dec: { "fix-now": "corrigir agora", "fix-later": "corrigir depois", "accept-monitor": "aceitar e monitorar", "wont-fix": "não corrigir" },
+  decision: "Decisão", decisionOf: "Decisão de", afterFixes: "depois das correções marcadas", against: (a, b) => `contra ${a} de ${b} dentro de um conceito`,
+  closedByFixes: (n) => `${n} fechadas pelas correções marcadas`, holeStates: (o, f, a) => `${o} sem decisão · ${f} p/ corrigir · ${a} aceitas`,
+  allProtected: "todas têm proteção", protNow: "Proteção de hoje (→ depois das correções marcadas)", protAfter: "Proteção depois das correções marcadas",
+  insightAfter: (c, i) => `Depois das correções marcadas, <strong>${c}%</strong> das invariantes entre conceitos ainda têm furo, contra <strong>${i}%</strong> das de um conceito só.`,
+  insightNow: (c, i) => `<strong>${c}%</strong> das invariantes entre conceitos têm furo, contra <strong>${i}%</strong> das de um conceito só. Fora da transação do agregado, nada protege por padrão.`,
+  cellLabel: (n, a, b, h) => `${n} invariantes ${a === b ? "de " + a : "entre " + a + " e " + b}${h ? ", com furo" : ""}`, withHoleShort: "c/ furo", fixedShort: "corr.", noHole: "sem furo",
+  recommended: "recomendada", pros: "A favor", cons: "Contra", recommendation: "Recomendação", yourDecision: "decisão sua", options: "Opções", pickOne: " (escolha uma)",
+  doubt: "Dúvida", finding: "Achado", suggestedStatement: "Frase sugerida", suggestedQuery: "Query sugerida", holeFixOf: "Correção do furo",
+  holeClosed: " · furo fechado", fixedTag: " · corrigida", temporary: "temporária", dbGuaranteed: "garantida pelo banco", category: "Categoria", howToTest: "Como testar", seeHole: "Ver o furo",
+  example: "Exemplo", technical: "Regra técnica", afterFix: "Depois da correção", origin: "Origem", expects: "Espera", statusL: "Status", document: "Documento", tolerance: "Tolerância",
+  copyQuery: "Copiar query", copyBlock: "Copiar bloco", note: "Anotação da revisão (fica salva neste navegador)", noteOf: "Anotação de",
+  reviewed: "Revisada", close: "Fechar", details: "Detalhes", empty: "Nenhuma invariante com esses filtros.",
+  queryCopied: "Query copiada", blockCopied: "Bloco copiado", blocksCopied: (n) => `${n} blocos copiados`, marksCopied: (n) => `${n} marcações copiadas`, noMarks: "Nenhuma marcação ainda",
+  risk: "Risco", hole: "furo", pending: "pendente", option: "opção"
+} : {
+  invariants: "Invariants", map: "Map", holes: "Holes", questions: "Questions", sections: "Sections", summary: "Summary", filters: "Filters", list: "Invariants list",
+  lead: "What always holds in the database, grouped by concept. Mark the reviewed ones and take notes; marks stay in this browser. Use \"Copy review\" and paste it in the conversation.",
+  crossWithHole: "Between concepts, with a hole", withHole: "With a hole", unprotected: "Unprotected", reviewedPl: "Reviewed",
+  mapSub: "Each cell counts the invariants that involve both concepts. The diagonal counts those of one concept. Click to filter the list.",
+  now: "Now", after: "After the marked fixes", inside: "Inside the concept", cross: "Between concepts",
+  holeOpen: "Hole without a decision", holeFix: "Hole marked to fix", holeAccepted: "Hole accepted",
+  search: "Search", searchPh: "Search statement, document or query", concept: "Concept", scope: "Scope", protection: "Protection", guarantee: "Guarantee", test: "Test",
+  show: "Show", onlyHoles: "Only with a hole", onlyDoubt: "Only with a doubt", onlyFix: "Only marked to fix", onlyUnreviewed: "Only not reviewed", hideTemp: "Hide temporary",
+  clear: "Clear filters", openAll: "Open all", closeAll: "Close all", copyReview: "Copy review", copyFiltered: "Copy filtered blocks",
+  holesSub: "Paths that write without the protection. Click an invariant to filter the list.",
+  constraints: "Suggested constraints", constraintsSub: "By value. Each one moves the invariant out of the \"code\" column.",
+  decided: "Decided", open: "Open", toReview: "To review", of: "of",
+  prot: { database: "database", aggregate: "aggregate", transaction: "transaction", lock: "lock", none: "none" },
+  protWhy: { database: "A database constraint. No path escapes.", aggregate: "The constructor or a root method guards it, in the aggregate's transaction.", transaction: "Different aggregates change in the same transaction, without a lock.", lock: "An explicit lock on more than one aggregate, in the same order.", none: "Nothing guards it today. The query is the only detector." },
+  guar: { database: "database", code: "code", none: "none" },
+  kind: { journey: "journey", concurrency: "concurrency", time: "time", provider: "provider", "legacy-data": "legacy data" },
+  diff: { low: "low", medium: "medium", high: "high" },
+  status: { candidate: "candidate", confirmed: "confirmed", violated: "violated", discarded: "discarded" },
+  dec: { "fix-now": "fix now", "fix-later": "fix later", "accept-monitor": "accept and monitor", "wont-fix": "won't fix" },
+  decision: "Decision", decisionOf: "Decision for", afterFixes: "after the marked fixes", against: (a, b) => `against ${a} of ${b} inside one concept`,
+  closedByFixes: (n) => `${n} closed by the marked fixes`, holeStates: (o, f, a) => `${o} without a decision · ${f} to fix · ${a} accepted`,
+  allProtected: "all are protected", protNow: "Protection now (→ after the marked fixes)", protAfter: "Protection after the marked fixes",
+  insightAfter: (c, i) => `After the marked fixes, <strong>${c}%</strong> of the invariants between concepts still have a hole, against <strong>${i}%</strong> of those of one concept.`,
+  insightNow: (c, i) => `<strong>${c}%</strong> of the invariants between concepts have a hole, against <strong>${i}%</strong> of those of one concept. Outside the aggregate's transaction, nothing guards by default.`,
+  cellLabel: (n, a, b, h) => `${n} invariants ${a === b ? "of " + a : "between " + a + " and " + b}${h ? ", with a hole" : ""}`, withHoleShort: "w/ hole", fixedShort: "fix", noHole: "no hole",
+  recommended: "recommended", pros: "For", cons: "Against", recommendation: "Recommendation", yourDecision: "your decision", options: "Options", pickOne: " (pick one)",
+  doubt: "Doubt", finding: "Finding", suggestedStatement: "Suggested statement", suggestedQuery: "Suggested query", holeFixOf: "Fix for the hole",
+  holeClosed: " · hole closed", fixedTag: " · fixed", temporary: "temporary", dbGuaranteed: "guaranteed by the database", category: "Category", howToTest: "How to test", seeHole: "See the hole",
+  example: "Example", technical: "Technical rule", afterFix: "After the fix", origin: "Origin", expects: "Expects", statusL: "Status", document: "Document", tolerance: "Tolerance",
+  copyQuery: "Copy query", copyBlock: "Copy block", note: "Review note (stays in this browser)", noteOf: "Note for",
+  reviewed: "Reviewed", close: "Close", details: "Details", empty: "No invariant matches these filters.",
+  queryCopied: "Query copied", blockCopied: "Block copied", blocksCopied: (n) => `${n} blocks copied`, marksCopied: (n) => `${n} marks copied`, noMarks: "No marks yet",
+  risk: "Risk", hole: "hole", pending: "pending", option: "option"
+};
+document.documentElement.lang = PT ? "pt-BR" : "en";
+document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = T[el.dataset.t]; });
+document.querySelectorAll("[data-t-aria]").forEach((el) => el.setAttribute("aria-label", T[el.dataset.tAria]));
+
+const STORE = DATA.store;
+const saved = JSON.parse(localStorage.getItem(STORE) || "{}");
+for (const [k, v] of Object.entries(DATA.revisao || {})) saved[k] = { ...v, ...(saved[k] || {}) };
+const state = { view: "after", q: "", concepts: new Set(), pair: null, scope: new Set(), prot: new Set(), guar: new Set(), test: new Set(), holes: false, unreviewed: false, hideTemp: false };
+const open = new Set();
+const PROT_ORDER = ["database", "aggregate", "transaction", "lock", "none"];
+const SCOPES = ["inside", "cross"];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const md = (s) => esc(s).replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+const label = (group, v) => (T[group] && T[group][v]) || v;
+const persist = () => localStorage.setItem(STORE, JSON.stringify(saved));
+const reviewed = (id) => saved[id]?.ok;
+const byId = (id) => DATA.invs.find((i) => i.id === id) || DATA.furos.find((f) => f.id === id);
+const isFix = (d) => (d || "").startsWith("fix-");
+const decSelect = (id) => { const v = saved[id]?.dec || ""; return `<label><span class="sr-only">${T.decisionOf} ${esc(byId(id)?.key)}</span><select class="dec${v ? " set" : ""}" data-dec="${id}"><option value="">${T.decision}…</option>${Object.keys(T.dec).map((d) => `<option value="${d}"${d === v ? " selected" : ""}>${T.dec[d]}</option>`).join("")}</select></label>`; };
+function bindDecisions(root) { root.querySelectorAll("[data-dec]").forEach((s) => s.addEventListener("change", () => { saved[s.dataset.dec] = { ...(saved[s.dataset.dec] || {}), dec: s.value }; persist(); s.classList.toggle("set", !!s.value); renderMatrix(); renderKpis(); if (state.toFix || state.view === "after") renderList(); })); }
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1600);
+}
+async function copy(text, msg) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const a = document.createElement("textarea"); a.value = text; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); }
+  toast(msg);
+}
+
+function matches(i) {
+  if (state.concepts.size && !i.conceitos.some((c) => state.concepts.has(c))) return false;
+  if (state.pair) {
+    const [a, b] = state.pair;
+    if (a === b ? !(i.conceitos.length === 1 && i.conceitos[0] === a) : !(i.conceitos.includes(a) && i.conceitos.includes(b))) return false;
+  }
+  if (state.scope.size && !state.scope.has(i.entre ? "cross" : "inside")) return false;
+  if (state.prot.size && !state.prot.has(prot(i))) return false;
+  if (state.guar.size && !state.guar.has(i.garantia)) return false;
+  if (state.test.size && !state.test.has(i.teste)) return false;
+  if (state.holes && !i.furos.length) return false;
+  if (state.doubt && !i.duvida) return false;
+  if (state.toFix && !isFix(saved[i.id]?.dec) && !i.furos.some((f) => isFix(saved[f]?.dec))) return false;
+  if (state.unreviewed && reviewed(i.id)) return false;
+  if (state.hideTemp && i.temporaria) return false;
+  if (state.q) {
+    const hay = [i.document, i.frase, i.porque, i.frase_tecnica, i.Query, i.escopo, i.Origem].join(" ").toLowerCase();
+    if (!hay.includes(state.q)) return false;
+  }
+  return true;
+}
+
+function fixState(i) {
+  const v = saved[i.id]?.dec || i.furos.map((f) => saved[f]?.dec || "").find((x) => x) || "";
+  return isFix(v) ? "fix" : v ? "accepted" : "open";
+}
+const fixed = (i) => fixState(i) === "fix" && !!i.alvo;
+const prot = (i) => (state.view === "after" && fixed(i) ? i.alvo.protection : i.protecao);
+const openHole = (i) => i.furos.length > 0 && !(state.view === "after" && fixState(i) === "fix");
+
+function renderKpis() {
+  const all = DATA.invs;
+  const later = state.view === "after";
+  $("k-total").textContent = all.length;
+  const byStatus = all.reduce((m, i) => (m[i.status] = (m[i.status] || 0) + 1, m), {});
+  $("k-total-hint").textContent = Object.entries(byStatus).map(([k, n]) => `${n} ${label("status", k)}`).join(" · ");
+  const cross = all.filter((i) => i.entre);
+  $("k-cross").textContent = `${cross.filter(openHole).length}/${cross.length}`;
+  $("k-cross-hint").textContent = later ? T.afterFixes : T.against(all.filter((i) => !i.entre && i.furos.length).length, all.length - cross.length);
+  const holed = all.filter((i) => i.furos.length);
+  const by = (s) => holed.filter((i) => fixState(i) === s).length;
+  $("k-holes").textContent = all.filter(openHole).length;
+  $("k-holes-hint").textContent = later ? T.closedByFixes(by("fix")) : T.holeStates(by("open"), by("fix"), by("accepted"));
+  const none = all.filter((i) => prot(i) === "none");
+  $("k-none").textContent = none.length;
+  $("k-none-hint").textContent = none.length ? [...new Set(none.map((i) => i.document))].join(", ") : T.allProtected;
+  const done = all.filter((i) => reviewed(i.id)).length;
+  $("k-rev").textContent = `${done}/${all.length}`;
+  $("k-rev-bar").style.width = `${all.length ? (done / all.length) * 100 : 0}%`;
+}
+
+function protCount(p) {
+  const now = DATA.invs.filter((i) => i.protecao === p).length;
+  const then = DATA.invs.filter((i) => (fixed(i) ? i.alvo.protection : i.protecao) === p).length;
+  return now === then ? now : `<span class="was">${now} →</span> ${then}`;
+}
+
+function renderMatrix() {
+  const C = DATA.concepts;
+  const count = (a, b) => DATA.invs.filter((i) => a === b ? i.conceitos.length === 1 && i.conceitos[0] === a : i.conceitos.includes(a) && i.conceitos.includes(b));
+  let h = "<thead><tr><th></th>" + C.map((c) => `<th scope="col">${esc(c)}</th>`).join("") + "</tr></thead><tbody>";
+  C.forEach((row, r) => {
+    h += `<tr><th scope="row">${esc(row)}</th>`;
+    C.forEach((col, c) => {
+      if (c > r) { h += "<td></td>"; return; }
+      const list = count(row, col);
+      const diag = r === c;
+      const isActive = state.pair && ((state.pair[0] === row && state.pair[1] === col) || (state.pair[0] === col && state.pair[1] === row));
+      if (!list.length) { h += `<td><div class="cell empty${diag ? " diag" : ""}" aria-hidden="true"><span class="n">·</span></div></td>`; return; }
+      const holes = list.filter(openHole);
+      const hole = holes.length > 0;
+      const dot = !hole ? "" : holes.some((i) => fixState(i) === "open") ? " hole" : holes.some((i) => fixState(i) === "fix") ? " hole-fix" : " hole-ok";
+      const marked = holes.filter((i) => fixState(i) === "fix").length;
+      h += `<td><button type="button" class="cell ${diag ? "diag" : "cross"}${dot}${isActive ? " active" : ""}" data-pair="${esc(row)}|${esc(col)}" aria-label="${esc(T.cellLabel(list.length, row, col, hole))}" aria-pressed="${!!isActive}"><span class="n">${list.length}</span><span class="t">${hole ? holes.length + " " + T.withHoleShort + (marked ? " · " + marked + " " + T.fixedShort : "") : T.noHole}</span></button></td>`;
+    });
+    h += "</tr>";
+  });
+  $("matrix").innerHTML = h + "</tbody>";
+  $("matrix").querySelectorAll("button.cell").forEach((b) => b.addEventListener("click", () => {
+    const [a, c] = b.dataset.pair.split("|");
+    state.pair = state.pair && state.pair[0] === a && state.pair[1] === c ? null : [a, c];
+    renderAll();
+    if (state.pair) $("lista").scrollIntoView();
+  }));
+  const inside = DATA.invs.filter((i) => !i.entre), cross = DATA.invs.filter((i) => i.entre);
+  const pct = (l) => l.length ? Math.round((l.filter(openHole).length / l.length) * 100) : 0;
+  $("insight").innerHTML = state.view === "after" ? T.insightAfter(pct(cross), pct(inside)) : T.insightNow(pct(cross), pct(inside));
+  $("prot-title").textContent = state.view === "after" ? T.protAfter : T.protNow;
+  $("prot-list").innerHTML = PROT_ORDER.map((p) => `<li><span class="chip p-${p}">${label("prot", p)}</span><span>${esc(T.protWhy[p])}</span><span class="count">${protCount(p)}</span></li>`).join("");
+}
+
+function toggles(id, values, set, group) {
+  $(id).innerHTML = values.map((v) => `<button type="button" class="toggle" aria-pressed="${set.has(v)}" data-v="${esc(v)}">${esc(group ? label(group, v) : v)}</button>`).join("");
+  $(id).querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    set.has(b.dataset.v) ? set.delete(b.dataset.v) : set.add(b.dataset.v);
+    renderAll();
+  }));
+}
+
+function diffChip(d) { return d ? `<span class="chip d-${esc(d)}">${esc(label("diff", d))}</span>` : ""; }
+function chosenIndex(e, id) {
+  const pick = saved[id]?.opcao;
+  const byTitle = (e.opcoes || []).findIndex((o) => o.titulo === pick);
+  return byTitle >= 0 ? byTitle : (e.opcoes || []).findIndex((o) => o.recomendada);
+}
+
+function fixHtml(e, id) {
+  if (!e) return "";
+  const chosen = id ? chosenIndex(e, id) : -1;
+  const opts = (e.opcoes || []).map((o, n) => `<label class="opt${o.recomendada ? " best" : ""}${n === chosen ? " chosen" : ""}">
+      <div class="opt-head">${id ? `<input type="radio" name="opt-${id}" data-opt="${id}" value="${n}"${n === chosen ? " checked" : ""}>` : ""}${md(o.titulo || "")} ${diffChip(o.dificuldade)}${o.esforco ? ` <span class="chip quiet">${md(o.esforco)}</span>` : ""}${o.recomendada ? ` <span class="chip quiet">${T.recommended}</span>` : ""}</div>
+      ${o.como ? `<p>${md(o.como)}</p>` : ""}
+      ${o.pros || o.contras ? `<p class="pc">${o.pros ? T.pros + ": " + md(o.pros) : ""}${o.pros && o.contras ? " · " : ""}${o.contras ? T.cons + ": " + md(o.contras) : ""}</p>` : ""}
+    </label>`).join("");
+  return `<div class="fix">
+    <p class="rec"><strong>${T.recommendation}</strong> ${diffChip(e.dificuldade)}${e.user_decides ? ` <span class="chip doubt">${T.yourDecision}</span>` : ""}<br>${md(e.recomendacao || "")}</p>
+    ${e.teste ? `<p><span class="label">${T.test}</span><br>${md(e.teste)}</p>` : ""}
+    ${opts ? `<div class="label">${T.options}${id ? T.pickOne : ""}</div><div class="opts">${opts}</div>` : ""}
+  </div>`;
+}
+function doubtHtml(d) {
+  if (!d) return "";
+  return `<div class="fix"><div class="label">${T.doubt}</div><p>${md(d.duvida || "")}</p>
+    ${d.achado ? `<div class="label">${T.finding}</div><p>${md(d.achado)}</p>` : ""}
+    ${d.frase_sugerida ? `<div class="label">${T.suggestedStatement}</div><p>${md(d.frase_sugerida)}</p>` : ""}
+    ${d.query_sugerida ? `<div class="label">${T.suggestedQuery}</div><pre class="query">${esc(d.query_sugerida)}</pre>` : ""}
+  </div>${fixHtml(d, d.chave)}`;
+}
+function holeFixHtml(i) {
+  return i.furos.map(byId).filter((f) => f && f.correcao).map((f) =>
+    `<p class="rec" style="margin:0"><strong>${T.holeFixOf}: ${esc(f.nome)}</strong> ${diffChip(f.correcao.dificuldade)}<br>${md(f.correcao.recomendacao || "")}</p>`).join("");
+}
+function card(i) {
+  const isOpen = open.has(i.id);
+  const chips = [
+    fixed(i) ? `<span class="chip arrow" title="${esc(i.alvo.how)}">${i.alvo.protection === i.protecao ? label("prot", i.protecao) + (i.furos.length ? T.holeClosed : T.fixedTag) : label("prot", i.protecao) + " → " + label("prot", i.alvo.protection)}</span>` : `<span class="chip p-${i.protecao}" title="${esc(T.protWhy[i.protecao])}">${label("prot", i.protecao)}</span>`,
+    i.entre ? `<span class="chip quiet">${esc(i.escopo)}</span>` : "",
+    `<span class="chip quiet" title="${T.category}">${esc(i.categoria)}</span>`,
+    i.garantia === "database" ? `<span class="chip quiet">${T.dbGuaranteed}</span>` : "",
+    i.temporaria ? `<span class="chip temp">${T.temporary}</span>` : "",
+    i.duvida ? `<span class="chip doubt">${T.doubt.toLowerCase()}</span>` : "",
+    i.status === "discarded" ? `<span class="chip temp">${label("status", "discarded")}</span>` : "",
+    `<span class="chip quiet" title="${T.howToTest}">${T.test.toLowerCase()}: ${esc(label("kind", i.teste))}</span>`,
+    ...i.furos.map((f) => `<button type="button" class="chip hole-chip" data-furo="${f}" title="${T.seeHole}">${T.hole}: ${esc(byId(f).nome)}</button>`),
+  ].join("");
+  const note = saved[i.id]?.note || "";
+  const details = isOpen ? `
+    <div class="details">
+      <dl>
+        <dt>${T.example}</dt><dd>${md(i.exemplo)}</dd>
+        <dt>${T.technical}</dt><dd>${md(i.frase_tecnica)}</dd>
+        <dt>${T.test}</dt><dd><strong>${esc(label("kind", i.teste))}</strong> — ${md(i.teste_como)}</dd>
+        ${i.alvo ? `<dt>${T.afterFix}</dt><dd><span class="chip p-${i.alvo.protection}">${label("prot", i.alvo.protection)}</span> ${md(i.alvo.how)}</dd>` : ""}
+        <dt>${T.scope}</dt><dd>${esc(i.escopo)}</dd>
+        <dt>${T.origin}</dt><dd>${md(i.Origem)}</dd>
+        ${i.Espera ? `<dt>${T.expects}</dt><dd>${md(i.Espera)}</dd>` : ""}
+        ${i["Constraint possível"] ? `<dt>Constraint</dt><dd><code>${esc(i["Constraint possível"])}</code></dd>` : ""}
+        <dt>${T.statusL}</dt><dd>${esc(label("status", i.status))}</dd>
+      </dl>
+      ${holeFixHtml(i)}${doubtHtml(i.duvida)}
+      ${i.Query ? `<pre class="query">${esc(i.Query)}</pre>` : ""}
+      <div class="actions">
+        ${i.Query ? `<button type="button" class="btn" data-copy-query="${i.id}">${T.copyQuery}</button>` : ""}
+        <button type="button" class="btn" data-copy-block="${i.id}">${T.copyBlock}</button>
+      </div>
+      <label><span class="sr-only">${T.noteOf} ${esc(i.key)}</span><textarea data-note="${i.id}" placeholder="${T.note}">${esc(note)}</textarea></label>
+    </div>` : "";
+  return `<article class="card${i.entre ? " cross" : ""}${reviewed(i.id) ? " reviewed" : ""}" id="${i.id}">
+    <div class="card-main">
+      <div class="id doc" title="${T.document}">${esc(i.document)}</div>
+      <div><p class="phrase">${md(i.frase)} <span class="tol">${esc(i.tolerancia)}</span></p><p class="why">${md(i.porque)}</p><div class="meta">${chips}</div></div>
+      <div class="side">
+        <label class="check"><input type="checkbox" data-rev="${i.id}" ${reviewed(i.id) ? "checked" : ""}> ${T.reviewed}</label>
+        ${decSelect(i.id)}
+        <button type="button" class="expand" data-open="${i.id}" aria-expanded="${isOpen}" aria-controls="${i.id}">
+          ${isOpen ? T.close : T.details}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+    </div>${details}
+  </article>`;
+}
+
+function renderList() {
+  const shown = DATA.invs.filter(matches);
+  const parts = [];
+  const todo = shown.filter((i) => i.duvida);
+  if (todo.length) parts.push(`<div class="concept-head"><h3>${T.toReview}</h3><span class="n">${todo.length}</span></div>`, todo.map(card).join(""));
+  for (const c of DATA.concepts) {
+    const mine = shown.filter((i) => i.conceito === c && !i.duvida);
+    if (mine.length) parts.push(`<div class="concept-head"><h3>${esc(c)}</h3><span class="n">${mine.length}</span></div>`, mine.map(card).join(""));
+  }
+  $("list").innerHTML = parts.join("") || `<div class="empty-state">${T.empty} <button class="btn" type="button" id="empty-clear">${T.clear}</button></div>`;
+  $("empty-clear")?.addEventListener("click", () => clearFilters());
+  const pairText = state.pair ? ` · ${state.pair[0] === state.pair[1] ? state.pair[0] : state.pair.join(" × ")}` : "";
+  $("count").innerHTML = `<b>${shown.length}</b> ${T.of} ${DATA.invs.length}${esc(pairText)}`;
+  $("toggle-all").textContent = shown.length && shown.every((i) => open.has(i.id)) ? T.closeAll : T.openAll;
+  $("list").querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => {
+    open.has(b.dataset.open) ? open.delete(b.dataset.open) : open.add(b.dataset.open); renderList();
+  }));
+  bindDecisions($("list"));
+  $("list").querySelectorAll("[data-rev]").forEach((b) => b.addEventListener("change", () => {
+    saved[b.dataset.rev] = { ...(saved[b.dataset.rev] || {}), ok: b.checked }; persist(); renderKpis(); renderList();
+  }));
+  $("list").querySelectorAll("[data-note]").forEach((t) => t.addEventListener("input", () => {
+    saved[t.dataset.note] = { ...(saved[t.dataset.note] || {}), note: t.value }; persist();
+  }));
+  $("list").querySelectorAll("[data-furo]").forEach((b) => b.addEventListener("click", () => {
+    const target = $(b.dataset.furo);
+    target.scrollIntoView(); target.classList.add("flash"); setTimeout(() => target.classList.remove("flash"), 1600);
+  }));
+  $("list").querySelectorAll("[data-copy-query]").forEach((b) => b.addEventListener("click", () => copy(byId(b.dataset.copyQuery).Query, T.queryCopied)));
+  $("list").querySelectorAll("[data-copy-block]").forEach((b) => b.addEventListener("click", () => copy(byId(b.dataset.copyBlock).raw, T.blockCopied)));
+}
+
+function renderFuros() {
+  $("furo-list").innerHTML = DATA.furos.map((f) => `<div class="furo" id="${f.id}"><div class="fid">${esc(f.nome)}</div><div>
+      <div class="dec-row">${decSelect(f.id)}</div>
+      <p>${md(f.desc)}</p>
+      <div class="where">${md(f.onde)}</div>
+      ${f.correcao?.risco ? `<p><strong>${T.risk}:</strong> ${md(f.correcao.risco)}</p>` : ""}
+      <div class="meta">${f.invariantes.map((k) => { const i = DATA.invs.find((x) => x.key === k); return i ? `<button type="button" class="chip quiet" data-goto="${i.id}">${esc(k)}</button>` : ""; }).join(" ")}</div>
+      ${fixHtml(f.correcao, f.id)}
+    </div></div>`).join("");
+  bindDecisions($("furo-list"));
+  $("furo-list").querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => {
+    const i = byId(b.dataset.goto);
+    clearFilters(false); state.q = i.frase.toLowerCase(); $("q").value = i.frase; open.add(i.id); renderAll();
+    $(i.id)?.scrollIntoView();
+  }));
+}
+
+function renderStatic() {
+  $("title").textContent = DATA.title || T.invariants;
+  $("eyebrow").textContent = DATA.workspace || "";
+  $("q").placeholder = T.searchPh;
+  const q = DATA.questions || {};
+  $("questions").innerHTML = [["decided", q.decided], ["open", q.open]].filter(([, l]) => l && l.length)
+    .map(([k, l]) => `<h4>${T[k]}</h4><ul>${l.map((x) => `<li>${md(x)}</li>`).join("")}</ul>`).join("");
+  $("constraints").innerHTML = (DATA.constraints || []).map((c) => `<li>${md(c)}</li>`).join("");
+}
+
+function renderAll() {
+  toggles("f-concept", DATA.concepts, state.concepts);
+  toggles("f-scope", SCOPES, state.scope, null);
+  $("f-scope").querySelectorAll("button").forEach((b) => { b.textContent = T[b.dataset.v]; });
+  toggles("f-prot", PROT_ORDER, state.prot, "prot");
+  toggles("f-guar", ["database", "code", "none"], state.guar, "guar");
+  toggles("f-test", Object.keys(T.kind), state.test, "kind");
+  renderMatrix(); renderKpis(); renderList();
+}
+
+function clearFilters(render = true) {
+  Object.assign(state, { q: "", pair: null, holes: false, doubt: false, toFix: false, unreviewed: false, hideTemp: false });
+  [state.concepts, state.scope, state.prot, state.guar, state.test].forEach((s) => s.clear());
+  $("q").value = ""; $("f-tofix").checked = $("f-doubt").checked = $("f-holes").checked = $("f-unreviewed").checked = $("f-temp").checked = false;
+  if (render) renderAll();
+}
+
+$("q").addEventListener("input", (e) => { state.q = e.target.value.trim().toLowerCase(); renderList(); });
+$("f-holes").addEventListener("change", (e) => { state.holes = e.target.checked; renderList(); });
+$("f-tofix").addEventListener("change", (e) => { state.toFix = e.target.checked; renderList(); });
+$("f-doubt").addEventListener("change", (e) => { state.doubt = e.target.checked; renderList(); });
+$("f-unreviewed").addEventListener("change", (e) => { state.unreviewed = e.target.checked; renderList(); });
+$("f-temp").addEventListener("change", (e) => { state.hideTemp = e.target.checked; renderList(); });
+$("clear").addEventListener("click", () => clearFilters());
+document.addEventListener("change", (ev) => {
+  const r = ev.target.closest("[data-opt]");
+  if (!r) return;
+  const item = byId(r.dataset.opt);
+  const e = item.correcao || item.duvida;
+  saved[r.dataset.opt] = { ...(saved[r.dataset.opt] || {}), opcao: e.opcoes[+r.value].titulo }; persist();
+  r.closest(".opts").querySelectorAll(".opt").forEach((o) => o.classList.toggle("chosen", o.contains(r)));
+});
+document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => {
+  state.view = b.dataset.view;
+  document.querySelectorAll("[data-view]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  renderAll();
+}));
+$("toggle-all").addEventListener("click", () => {
+  const shown = DATA.invs.filter(matches);
+  const allOpen = shown.every((i) => open.has(i.id));
+  shown.forEach((i) => allOpen ? open.delete(i.id) : open.add(i.id)); renderList();
+});
+$("copy-filtered").addEventListener("click", () => {
+  const shown = DATA.invs.filter(matches);
+  copy(shown.map((i) => i.raw).join("\n"), T.blocksCopied(shown.length));
+});
+$("copy-review").addEventListener("click", () => {
+  const marked = Object.entries(saved).filter(([id, v]) => byId(id) && (v.ok || v.note || v.dec || v.opcao));
+  const line = ([id, v]) => `- ${byId(id).key} ${v.ok ? "[" + T.reviewed.toLowerCase() + "]" : "[" + T.pending + "]"}${v.dec ? " [" + label("dec", v.dec) + "]" : ""}${v.opcao ? " [" + T.option + ": " + v.opcao + "]" : ""}${v.note ? ": " + v.note.replace(/\n+/g, " ") : ""}`;
+  const json = JSON.stringify(Object.fromEntries(marked.map(([id, v]) => [byId(id).key, v])), null, 1);
+  copy(marked.length ? marked.map(line).join("\n") + "\n\n```json\n" + json + "\n```" : T.noMarks, marked.length ? T.marksCopied(marked.length) : T.noMarks);
+});
+renderStatic(); renderAll(); renderFuros();
+</script>
+</body>
+</html>

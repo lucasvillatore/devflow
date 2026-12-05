@@ -53,7 +53,8 @@
         "refactor-plan",
         "kb-edit",
         "kb-explore",
-        "notes"
+        "notes",
+        "find-invariants"
       ]
     }
   }
