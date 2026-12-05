@@ -2,9 +2,10 @@
 """Build the generated sections of the context indexes of a knowledge base, from <base>/.kb/base.yaml.
 
 In each context folder (a folder of the contexts tree, outside glossary folders, holding rules or an
-index.md), the `index` configuration names two sections of the index.md:
+index.md), the `index` configuration names the sections of the index.md:
 - rules: every rule document directly in the folder;
-- journeys: every journey that links to one of those rules.
+- any other key (e.g. lifecycles): the documents of the types whose `index_section` is that key;
+- journeys: every journey that links to one of those documents.
 Each line follows `index.item` ({title}, {link}, {description}). The rest of the index is left as is.
 
 Usage: python3 kb_index.py --base <path> [--config <.kb folder>] [--check]
@@ -37,7 +38,7 @@ def context_dirs(base, cfg, docs):
 
 
 def build(base, cfg):
-    """{index path: (current text or None, built text)} for every context folder with rules."""
+    """{index path: (current text or None, built text)} for every context folder with rules or lifecycles."""
     index_cfg = cfg.get("index") or {}
     sections = index_cfg.get("sections") or {}
     item = index_cfg.get("item", "- [{title}]({link}): {description}")
@@ -58,15 +59,17 @@ def build(base, cfg):
 
     result = {}
     for d in context_dirs(base, cfg, docs):
-        rules = by_title(p for p, fm in docs.items() if os.path.dirname(p) == d and fm.get("type") in rule_types)
-        if not rules:
+        listed = by_title(p for p, fm in docs.items() if os.path.dirname(p) == d and fm.get("type") in rule_types)
+        if not listed:
             continue
-        journeys = by_title(j for j, ls in journey_links.items() if ls & set(rules))
+        journeys = by_title(j for j, ls in journey_links.items() if ls & set(listed))
         index = os.path.join(d, "index.md")
         current = open(index, encoding="utf-8").read() if os.path.exists(index) else None
         text = current if current is not None else f"# {os.path.basename(d)}\n"
-        if sections.get("rules"):
-            text = replace_section(text, sections["rules"], [line(p, d) for p in rules])
+        for key, heading in sections.items():
+            if key != "journeys" and heading:
+                text = replace_section(text, heading, [line(p, d) for p in listed
+                                                       if kb_base.index_key(cfg, docs[p]["type"]) == key])
         if sections.get("journeys"):
             text = replace_section(text, sections["journeys"], [line(p, d) for p in journeys])
         result[index] = (current, text)

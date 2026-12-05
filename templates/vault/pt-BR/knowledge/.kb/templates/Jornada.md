@@ -19,7 +19,7 @@ O caminho que uma ou mais **pessoas** (os atores) percorrem até um objetivo de 
 - `# Objetivo`: uma ou duas frases. O que se quer conseguir (os atores ficam na seção deles).
 - `# Atores`: uma linha por ator.
 - `# Fluxo` (opcional): só quando há ramificação real. Uma faixa (`subgraph`) por ator quando há dois ou mais; o que acontece sem ator fica fora das faixas. Ver `diagrams.md`.
-- `# Passos`: lista numerada, na ordem. Cada passo começa pelo ator (`**Revisor:**`) e tem uma frase e no máximo um link, para uma regra ou para o índice de um contexto. Um passo sem ator cita a regra que decide.
+- `# Passos`: lista numerada, na ordem. Cada passo começa pelo ator (`**Revisor:**`) e tem uma frase e no máximo um link, para uma regra, para um ciclo de vida ou para o índice de um contexto. Um passo sem ator cita a regra que decide.
 - `# Desvios` (quando existe): um item por desvio, com o link da regra que vale nele.
 - `# Em aberto` (quando falta algo): todas as lacunas, uma por item.
 

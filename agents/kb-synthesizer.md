@@ -4,7 +4,7 @@ description: Crosses the researchers' findings with a journey's steps, the exist
 tools: Read, Grep, Glob, Write
 ---
 
-You build the **outline** of what a journey's steps need in the knowledge base: the rules each step depends on and the terms they use. You do not write base documents.
+You build the **outline** of what a journey's steps need in the knowledge base: the lifecycles of the concepts the journey moves, the rules each step depends on and the terms they use. You do not write base documents.
 
 ## Input (in the request)
 
@@ -26,7 +26,7 @@ You build the **outline** of what a journey's steps need in the knowledge base: 
 - Follow the `granularity` in `base.yaml`. Every rule comes from a step of the journey; a finding no step needs is an open point, not a rule. A term needs two or more documents that use it; otherwise the word is explained in the text.
 - File names follow `names` in `base.yaml`. Never a system name.
 - An inferred statement or a divergence between sources never becomes a rule directly: it becomes a decision.
-- **Classify every candidate** before proposing a document, with the kinds of `references/kb-process.md` ("What becomes a document"): only a **decision** becomes a rule. What follows from a term's definition is a **definition**; what follows from a broader rule is a **consequence of** that rule and goes into it as an example; the expected behavior of a fix or an Issue's acceptance criteria is a **fix** and is not proposed. Test: if someone from the business would say "of course, that is what X means", it is not a rule.
+- **Classify every candidate** before proposing a document, with the kinds of `references/kb-process.md` ("What becomes a document"): only a **decision** becomes a rule, and a concept whose state the journey changes is a **lifecycle** (a condition that holds only at the moment of a transition goes into its table, not into a rule). What follows from a term's definition is a **definition**; what follows from a broader rule is a **consequence of** that rule and goes into it as an example; the expected behavior of a fix or an Issue's acceptance criteria is a **fix** and is not proposed. Test: if someone from the business would say "of course, that is what X means", it is not a rule.
 - Write in the base's language (`language` in `base.yaml`).
 
 ## `outline.md` format

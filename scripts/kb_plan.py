@@ -6,22 +6,23 @@ A plan is a fenced block in a markdown file (a work folder's outline.md or plan.
     ```kb-plan
     approved: null            # set by `approve` after the user approves in the chat
     items:
-      - kind: decision        # decision | definition | consequence | journey | operational | fix
+      - kind: decision        # decision | lifecycle | definition | consequence | journey | operational | fix
         target: <path of the document, relative to the base>
         of: <path of the broader rule>   # consequence only
-        from: <journey path>             # decision: the journey whose step needs the rule
+        from: <journey path>             # decision, lifecycle: the journey whose step needs it
         used_by: [<path>, <path>]        # definition: the documents that use the term
         note: one line
         evidence: <file:line or source>
     ```
 
-Kinds: decision -> a business rule (target in a context folder); definition -> a term (target in a glossary
+Kinds: decision -> a business rule (target in a context folder); lifecycle -> the lifecycle of a concept a journey
+moves (target in a context folder); definition -> a term (target in a glossary
 folder); journey -> a journey (target in the journeys folder); consequence -> goes into the broader rule `of`
 (no new document); operational -> repository profile or investigate notes (no target in the base); fix -> the
 expected behavior of a fix or an Issue's acceptance criteria (stays in the Issue, no target).
 
-With a `traceability` block in base.yaml, every item says why it exists: a decision names the journey that needs
-it (`from`), a definition the documents that use it (`used_by`, at least min_term_citations). Each origin must be
+With a `traceability` block in base.yaml, every item says why it exists: a decision or a lifecycle names the journey
+that needs it (`from`), a definition the documents that use it (`used_by`, at least min_term_citations). Each origin must be
 an existing document of the base or a target of the same plan.
 
 Usage:
@@ -42,7 +43,7 @@ import kb_base  # noqa: E402
 
 yaml = kb_base.yaml
 BLOCK = re.compile(r"^```kb-plan[ \t]*\n(.*?)^```[ \t]*$", re.S | re.M)
-KINDS = {"decision": "contexts", "definition": "glossary", "journey": "journeys",
+KINDS = {"decision": "contexts", "lifecycle": "contexts", "definition": "glossary", "journey": "journeys",
          "consequence": None, "operational": None, "fix": None}
 PLAN_FILES = ("outline.md", "plan.md")
 
@@ -84,12 +85,12 @@ def problems(plan, cfg, base=None):
                 found.append(f"item {n} ({kind}): needs a target .md path")
             elif not kb_base.in_role(os.path.normpath(str(target)), role, cfg):
                 found.append(f"item {n} ({kind}): target '{target}' is not in a {kb_base.folder_of(cfg, role)} folder")
-        if tr and kind == "decision":
+        if tr and kind in ("decision", "lifecycle"):
             origin = it.get("from")
             if not origin:
-                found.append(f"item {n} (decision): needs 'from', the journey whose step needs this rule")
+                found.append(f"item {n} ({kind}): needs 'from', the journey whose step needs this document")
             elif not kb_base.in_role(os.path.normpath(str(origin)), "journeys", cfg) or not known(origin):
-                found.append(f"item {n} (decision): 'from' {origin} is not a journey of the base or of this plan")
+                found.append(f"item {n} ({kind}): 'from' {origin} is not a journey of the base or of this plan")
         if tr and kind == "definition":
             users = it.get("used_by") or []
             users = users if isinstance(users, list) else [users]

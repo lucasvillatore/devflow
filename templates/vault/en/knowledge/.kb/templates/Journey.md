@@ -19,7 +19,7 @@ The path one or more **people** (the actors) take to a business goal, from start
 - `# Goal`: one or two sentences. What is to be achieved (the actors have their own section).
 - `# Actors`: one line per actor.
 - `# Flow` (optional): only when there is a real branch. One lane (`subgraph`) per actor when there are two or more; what happens with no actor stays outside the lanes. See `diagrams.md`.
-- `# Steps`: numbered list, in order. Each step starts with its actor (`**Reviewer:**`) and has one sentence and at most one link, to a rule or to a context index. A step with no actor cites the rule that decides.
+- `# Steps`: numbered list, in order. Each step starts with its actor (`**Reviewer:**`) and has one sentence and at most one link, to a rule, to a lifecycle or to a context index. A step with no actor cites the rule that decides.
 - `# Detours` (when there are any): one item per detour, with the link to the rule that applies.
 - `# Open points` (when something is missing): every gap, one per item.
 

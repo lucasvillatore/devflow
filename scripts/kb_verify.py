@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Mechanical checks of a knowledge base, driven by <base>/.kb/base.yaml: frontmatter, types, folders, sections,
-links, forbidden phrases and terms, generated indexes and, with a `traceability` block, the traceability of every
-active document to a journey (orphan rules, terms cited too little, contexts without rules, journeys' actors).
+links, forbidden phrases and terms, the allowed values of a type's `fields`, the tolerance of every invariant (an
+`invariants` block), generated indexes and, with a `traceability` block, the traceability of every active document to a
+journey (orphan rules and lifecycles, terms cited too little, contexts without rules or lifecycles, journeys' actors).
 
 Usage: python3 kb_verify.py --base <path> [--config <.kb folder>] [--path <relative to the base>]
 Output: ERROR and WARN lines per file. Exit code 1 when there is an error.
@@ -109,6 +110,12 @@ def check_file(path, rel, cfg, problems):
             status = fm.get("status")
             if status and status not in statuses.values():
                 error(f"status '{status}' is not in the configuration")
+            for field, allowed in ((types.get(doc_type) or {}).get("fields") or {}).items():
+                value = fm.get(field)
+                if value is None:
+                    error(f"missing field of type '{doc_type}': {field} ({', '.join(map(str, allowed))})")
+                elif value not in allowed:
+                    error(f"{field} '{value}' is not one of: {', '.join(map(str, allowed))}")
 
             template = doc_type
             parts = cfg.get("folders", {}).get("process_parts", []) or []
@@ -123,6 +130,8 @@ def check_file(path, rel, cfg, problems):
             for s in required:
                 if s not in present:
                     error(f"missing required section of template '{template}': # {s}")
+
+    check_invariants(body, fm, cfg, error)
 
     forbidden = cfg.get("forbidden", {})
     for s in headings(body):
@@ -151,6 +160,43 @@ def check_file(path, rel, cfg, problems):
                 dest = os.path.normpath(os.path.join(os.path.dirname(path), urllib.parse.unquote(file_part)))
                 if not os.path.exists(dest):
                     error(f"body line {n}: broken link: {file_part}")
+
+
+def list_items(lines):
+    """The top-level list items of some lines, each with its continuation lines (outside code)."""
+    items, inside = [], False
+    for line in lines:
+        if FENCE.match(line.strip()):
+            inside = not inside
+            continue
+        if inside or not line.strip():
+            continue
+        if re.match(r"([-*+]|\d+\.)\s", line):
+            items.append(line.strip())
+        elif items:
+            items[-1] += " " + line.strip()
+    return items
+
+
+def check_invariants(body, fm, cfg, error):
+    """The `invariants` block of base.yaml: every item of the invariants section ends with a tolerance phrase, and so
+    does the text of a document whose field marks it as an invariant (the section text before its first subsection)."""
+    inv = cfg.get("invariants") or {}
+    tolerances = [re.compile(rf"(?:{p})\s*$") for p in inv.get("tolerance") or []]
+    if not tolerances:
+        return
+    phrases = " or ".join(f"'{p}'" for p in inv["tolerance"])
+    if inv.get("section") and inv["section"] in headings(body):
+        for item in list_items(section(body, inv["section"])):
+            if not any(t.search(item) for t in tolerances):
+                error(f"invariant without a tolerance (end it with {phrases}): {item[:80]}")
+    rule = inv.get("rule") or {}
+    if rule.get("field") and fm.get(rule["field"]) == rule.get("value"):
+        lines = section(body, rule.get("section", ""))
+        cut = next((i for i, l in enumerate(lines) if l.startswith("## ")), len(lines))
+        text = " ".join(l.strip() for l in lines[:cut] if l.strip())
+        if not any(t.search(text) for t in tolerances):
+            error(f"{rule['field']} '{rule['value']}': the {rule.get('section')} text must end with a tolerance ({phrases})")
 
 
 def section(body, name):
@@ -201,7 +247,8 @@ def check_traceability(base, cfg, scope, problems, as_active=()):
         kind = fm.get("type")
         error = lambda msg: problems.append(("ERROR", rel(path), msg))  # noqa: E731
         if kind in rules and not any(docs[q].get("type") in journeys for q in cited[path]):
-            error("orphan rule: no journey links to it")
+            what = "rule" if kb_base.index_key(cfg, kind) == "rules" else f"'{kind}'"
+            error(f"orphan {what}: no journey links to it")
         elif kind in terms:
             if len(cited[path]) < minimum:
                 error(f"not a term: cited by {len(cited[path])} document(s), minimum {minimum}; "
@@ -244,7 +291,7 @@ def check_traceability(base, cfg, scope, problems, as_active=()):
                 continue
             if not any(p.startswith(root + os.sep) and fm.get("type") in rules and glossary not in rel(p).split(os.sep)
                        for p, fm in docs.items()):
-                problems.append(("ERROR", rel(index), "context without rules: a context exists to group rules"))
+                problems.append(("ERROR", rel(index), "context without rules or lifecycles: a context exists to group them"))
 
 
 def main():

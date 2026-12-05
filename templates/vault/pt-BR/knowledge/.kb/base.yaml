@@ -22,8 +22,10 @@ required_fields: [type, title, description, status, timestamp]
 
 # Seções obrigatórias de cada tipo, na ordem. "draft_sections" é o mínimo enquanto o status é rascunho.
 # Pasta de cada tipo (folder: journeys, contexts ou glossary). O kb_verify acusa um documento fora dela.
-# Termo fica em qualquer pasta de glossário (na raiz ou dentro de um contexto); Regra de negócio fica
-# num contexto, fora das pastas de glossário.
+# Termo fica em qualquer pasta de glossário (na raiz ou dentro de um contexto); Regra de negócio e Ciclo de
+# vida ficam num contexto, fora das pastas de glossário.
+# "fields": campos obrigatórios do frontmatter e os valores permitidos de cada um (o kb_verify confere).
+# "index_section": a chave de index.sections que lista o tipo no índice do contexto (padrão: rules).
 types:
   Jornada:
     folder: journeys
@@ -34,31 +36,55 @@ types:
     folder: contexts
     sections: [Regra, Exemplo]
     template: templates/Regra de negócio.md
+    fields:
+      natureza: [invariante, condição, política, cálculo]
+  Ciclo de vida:
+    folder: contexts
+    sections: [Conceito, Estados, Transições]
+    draft_sections: [Conceito]
+    template: templates/Ciclo de vida.md
+    index_section: lifecycles
   Termo:
     folder: glossary
     sections: [Definição, Exemplo]
     template: templates/Termo.md
 
 # Rastreabilidade: todo documento ativo existe porque uma jornada precisa dele (kb_verify, kb_plan, kb_close).
-# - regra ativa: alguma jornada aponta para ela;
+# - regra ou ciclo de vida ativo: alguma jornada aponta para ele;
 # - termo ativo: citado (link ou nome no texto, com plural) por pelo menos min_term_citations documentos;
 #   termo da raiz usado por um contexto só desce para o glossário desse contexto (aviso);
-# - contexto (pasta com index.md em contexts): tem pelo menos uma regra;
+# - contexto (pasta com index.md em contexts): tem pelo menos uma regra ou um ciclo de vida;
 # - jornada ativa: lista os atores no frontmatter; cada ator aparece num passo; cada passo começa por
-#   **<ator>:** ou cita uma regra; o fluxo tem uma faixa (subgraph) por ator quando há dois ou mais.
+#   **<ator>:** ou cita uma regra ou um ciclo de vida; o fluxo tem uma faixa (subgraph) por ator quando há dois ou mais.
 traceability:
   actors_field: atores
   steps_section: Passos
   flow_section: Fluxo
   min_term_citations: 2
 
-# Índices gerados pelo kb_index.py. No index.md de cada contexto, a seção "rules" lista as regras da
-# pasta e a seção "journeys" lista as jornadas que apontam para elas. O resto do índice é escrito à mão.
+# Índices gerados pelo kb_index.py. No index.md de cada contexto, a seção "lifecycles" lista os ciclos de
+# vida da pasta, a seção "rules" lista as regras e a seção "journeys" lista as jornadas que apontam para eles.
+# O resto do índice é escrito à mão.
 index:
   item: "- [{title}]({link}): {description}"
   sections:
+    lifecycles: Ciclos de vida
     rules: Regras
     journeys: Jornadas
+
+# Invariantes: o que vale sempre sobre o estado, com a tolerância a uma violação. Num documento com a seção
+# "section", cada item da lista termina com uma das frases de "tolerance" (expressões regulares). Uma regra
+# com natureza invariante (rule) termina o texto da seção Regra com uma delas. Nunca o mecanismo (trava,
+# índice): isso é engenharia.
+invariants:
+  section: Invariantes
+  tolerance:
+    - 'Recusada na hora\.'
+    - 'Corrigida em até [^.]+\.'
+  rule:
+    field: natureza
+    value: invariante
+    section: Regra
 
 names:
   rule: "Nome de negócio, primeira letra maiúscula, com espaços e acentos. Sem hífen, sem nome de sistema."
@@ -92,5 +118,7 @@ forbidden:
 
 granularity: >-
   Uma regra vira arquivo quando é uma decisão do negócio e algum passo de jornada depende dela.
+  Um ciclo de vida vira arquivo quando uma jornada muda o estado de um conceito do negócio.
+  Uma condição que só vale no instante de uma ação fica na tabela de transições do ciclo de vida.
   Um termo vira arquivo quando é citado por dois ou mais documentos e não se explica sozinho;
   senão, ele é explicado no texto que o usa.

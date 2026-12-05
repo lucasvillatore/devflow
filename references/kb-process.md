@@ -6,9 +6,9 @@ Shared reference for every `kb-*` skill and agent of devflow. Read it before any
 
 1. **Framework (devflow):** the process, the roles and the checks. It knows nothing about a specific business.
 2. **Base configuration (`<base>/.kb/`):** types, templates, names, style, diagram colors and review checklist. **Every format decision comes from here.** Never use a format that is not in the configuration.
-3. **Content (`<base>/`):** journeys, business contexts, rules, terms.
+3. **Content (`<base>/`):** journeys, business contexts, lifecycles, rules, terms.
 
-Folder names, type names, section names and status values are whatever `.kb/base.yaml` says, in the base's own language (`language`). This file uses the English role names (journey, business context, business rule, process part, term, draft, active).
+Folder names, type names, section names and status values are whatever `.kb/base.yaml` says, in the base's own language (`language`). This file uses the English role names (journey, business context, lifecycle, business rule, process part, term, draft, active).
 
 ## Finding the base
 
@@ -20,7 +20,7 @@ Folder names, type names, section names and status values are whatever `.kb/base
 
 | File | Content |
 | :--- | :--- |
-| `.kb/base.yaml` | Folders, types, required sections per type, status values, names, the `to_be_confirmed` marker, forbidden phrases and terms, folders to skip |
+| `.kb/base.yaml` | Folders, types, required sections and fields per type, status values, names, the `to_be_confirmed` marker, the invariants' tolerance phrases, forbidden phrases and terms, folders to skip |
 | `.kb/templates/<Type>.md` | The template of each document type, with the rules of each section and a good example |
 | `.kb/style.md` | How to write |
 | `.kb/diagrams.md` | How to draw the mermaid diagrams and the colors per state |
@@ -46,17 +46,19 @@ Based on DDD. The journey is the root: every other document exists because a jou
 | Document | In DDD | What it is | Exists only if |
 | :-- | :-- | :-- | :-- |
 | Journey | close to Domain Storytelling | the path one or more actors take to a goal, in steps | it is the root; active only with actors and steps |
-| Business rule | policy / invariant | a decision the business made that could have been otherwise | a journey step depends on it (a journey links to it) |
+| Lifecycle | Entity / Aggregate | the states of a business concept, the transitions (who moves it, under which condition, which rule applies) and its invariants | a journey changes the concept's state (a journey links to it) |
+| Business rule | invariant between concepts, condition, policy or calculation (its `nature` field) | a decision the business made that could have been otherwise | a journey step depends on it (a journey links to it) |
 | Term | Ubiquitous Language | a word with its own sense in the business | two or more documents cite it and it does not explain itself |
-| Business context | Bounded Context | the boundary where each word has one sense and the rules apply: a folder with an index | it has at least one rule |
+| Business context | Bounded Context | the boundary where each word has one sense and the rules apply: a folder with an index | it has at least one rule or lifecycle |
 
-New knowledge starts from a journey: map its steps and actors (`kb-journey`), then, per step, the decisions it depends on (rules), then the words that need a definition (terms), then the context each rule belongs to. Terms belong to the context's glossary; the root glossary holds only terms shared by several contexts. An actor that appears in two or more journeys is a term. With the `traceability` block of `base.yaml`, `kb_verify` reports every active document that breaks this chain, and `kb_plan.py` refuses an item without its origin.
+New knowledge starts from a journey: map its steps and actors (`kb-journey`), then the lifecycles of the concepts the journey moves (states, transitions, invariants), then, per step, the decisions it depends on (rules), then the words that need a definition (terms), then the context each rule belongs to. A condition that holds only at the moment of an action stays in the lifecycle's transitions table, not in a rule; a transition links to the rule that applies in it, so the lifecycle is where an agent starts in a context. An invariant (in a lifecycle, or a rule whose nature is invariant) ends with its tolerance to a violation (the phrases in `base.yaml`), never with the mechanism that enforces it. Terms belong to the context's glossary; the root glossary holds only terms shared by several contexts. An actor that appears in two or more journeys is a term. With the `traceability` block of `base.yaml`, `kb_verify` reports every active document that breaks this chain, and `kb_plan.py` refuses an item without its origin.
 
 ## What becomes a document
 
 Every candidate gets a **kind** before anything is written, recorded in a `kb-plan` block (format in `scripts/kb_plan.py`):
 
 - **decision**: a business rule, in a context folder. Only decisions become rules. Its origin: `from`, the journey whose step needs it.
+- **lifecycle**: the lifecycle of a concept, in its context folder. Its origin: `from`, the journey that changes the concept's state.
 - **definition**: a term, in a glossary folder. Its origin: `used_by`, at least two documents that use it; with fewer, the word is explained in the text instead.
 - **journey**: a journey, in the journeys folder.
 - **consequence** of a broader rule: it goes into that rule (as an example or a sentence), not into a new document.
@@ -71,8 +73,8 @@ Deterministic work goes through the plugin's scripts (`<plugin>/scripts/`), neve
 
 | Script | Does |
 | :-- | :-- |
-| `kb_verify.py` | mechanical checks: frontmatter, types, the folder of each type, sections, links, forbidden phrases, generated index sections up to date, and traceability (orphan rules, terms cited too little, contexts without rules, journeys' actors and steps) |
-| `kb_index.py` | builds the generated sections of the context indexes (rules of the folder, journeys that cite them) |
+| `kb_verify.py` | mechanical checks: frontmatter, types, the folder of each type, sections, links, forbidden phrases, generated index sections up to date, and allowed field values (a rule's nature), invariants' tolerance, and traceability (orphan rules and lifecycles, terms cited too little, contexts without rules or lifecycles, journeys' actors and steps) |
+| `kb_index.py` | builds the generated sections of the context indexes (lifecycles and rules of the folder, journeys that cite them) |
 | `kb_plan.py` | validates a kb-plan block (with the origin of each rule and term), records the user's approval (`approve`), adds an item (`add`, with `--from` and `--used-by`), answers whether a path is covered (`allows`) |
 | `kb_close.py` | draft -> active after checking each document as active (sections and traceability), timestamp, the entry in the base's single `log.md`, archiving the work folder |
 | `kb_search.py` | searches the base by type, tag, actor, status or text and shows who cites whom (links and term names); reads the base on each call, `--dump` writes the result to a file |

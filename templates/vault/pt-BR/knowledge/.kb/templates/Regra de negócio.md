@@ -13,6 +13,17 @@ Não é regra:
 
 Teste: se alguém do negócio diria "claro, é isso que X significa", não é regra.
 
+## Natureza
+
+O campo `natureza` do frontmatter diz que tipo de decisão a regra é. O `kb_verify` exige o campo e confere o valor.
+
+- `invariante`: "sempre" ou "nunca" sobre o estado de dois ou mais conceitos. A invariante de um conceito só é uma linha da seção Invariantes do ciclo de vida dele, não uma regra. O texto da seção `# Regra` termina com a tolerância a uma violação: `Recusada na hora.` ou `Corrigida em até <prazo>.` (ex.: "Corrigida em até 10 minutos.").
+- `condição`: só vale no instante de uma ação. Prefira a coluna Condição da tabela de transições do ciclo de vida; vira regra só quando é uma decisão com exemplos próprios.
+- `política`: "quando X acontece, faça Y".
+- `cálculo`: deriva um valor (um prazo, um preço, uma nota).
+
+A tolerância diz o que o negócio aceita, nunca o mecanismo (trava, índice): isso é engenharia.
+
 ## Onde fica
 
 Solta na raiz do contexto que ela restringe: `Contextos de negócio/<Contexto>/<Nome da regra>.md`. Nunca dentro de uma jornada. Listada na seção "Regras" do `index.md` do contexto.
@@ -39,6 +50,7 @@ type: Regra de negócio
 title: Uma análise por pedido
 description: Define quantas análises um mesmo pedido pode ter em andamento.
 tags: [pedido]
+natureza: condição
 status: ativo
 timestamp: 2026-01-15
 ---

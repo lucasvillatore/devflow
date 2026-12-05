@@ -2,7 +2,7 @@
 
 ## Regras
 
-- Use mermaid `flowchart LR`.
+- Use mermaid `flowchart LR`. O fluxo de um ciclo de vida é a exceção: `stateDiagram-v2`.
 - Cada caixinha mostra o nome e o estado ou o papel no próprio texto: `rev[Revisão<br/>desconsiderada]`.
 - Antes dos cenários, uma frase explica como ler as setas. Exemplo: "A seta mostra o caminho do pedido até o resultado."
 - Cada cenário é um `##` com uma frase e um diagrama.
@@ -26,3 +26,9 @@ classDef skip fill:#eceef2,stroke:#5d6779,color:#1b2230,stroke-dasharray: 4 3
 - `wait`: aguardando ou processo em andamento. Acrescente `stroke-dasharray: 4 3` quando é pendência.
 - `info`: passo, informação, em andamento.
 - `skip`: desconsiderado, não pedido.
+
+## Ciclo de vida
+
+- Um estado por caixa, com o nome do estado do ciclo de vida. Nome com espaço ou acento ganha um apelido: `state "Em análise" as EmAnalise`. A seta leva a ação: `EmAnalise --> Aprovado: Analista aprova`.
+- `[*]` marca o nascimento e o fim do conceito.
+- As mesmas cores por estado, com `classDef` e `class <estado> <classe>`: `ok` e `bad` para os terminais, `wait` para quem aguarda alguém, `info` para os demais.

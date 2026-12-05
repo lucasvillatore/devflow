@@ -22,7 +22,8 @@ def run(script, *args, home=None, stdin=None):
 
 
 def doc(type_, title, desc, status="rascunho", body=""):
-    return f"---\ntype: {type_}\ntitle: {title}\ndescription: {desc}\nstatus: {status}\ntimestamp: 2026-01-15\n---\n\n{body}"
+    nature = "natureza: política\n" if type_ == "Regra de negócio" else ""
+    return f"---\ntype: {type_}\ntitle: {title}\ndescription: {desc}\n{nature}status: {status}\ntimestamp: 2026-01-15\n---\n\n{body}"
 
 
 RULE = "# Regra\nO prazo do pedido é sempre de pelo menos 1 dia.\n\n# Exemplo\nUm caso.\n"
@@ -30,6 +31,7 @@ FILES = {
     "Contextos de negócio/Pedido/index.md": "# Pedido\n\nIntrodução escrita à mão.\n\n## Regras\n\n- velho\n\n## Outra\n\nfica\n",
     "Contextos de negócio/Pedido/Prazo mínimo.md": doc("Regra de negócio", "Prazo mínimo", "Define o prazo mínimo.", body=RULE),
     "Contextos de negócio/Pedido/Análise única.md": doc("Regra de negócio", "Análise única", "Define as análises.", body=RULE),
+    "Contextos de negócio/Pedido/Pedido.md": doc("Ciclo de vida", "Pedido", "Estados do pedido.", body="# Conceito\nx\n"),
     "Contextos de negócio/Pedido/Glossário/Pedido.md": doc("Termo", "Pedido", "O que é um pedido.", body="# Definição\nx\n\n# Exemplo\ny\n"),
     "Jornadas/Compra.md": doc("Jornada", "Compra", "Caminho da compra.",
                               body="# Objetivo\nx\n\n# Passos\n1. Vale o [Prazo mínimo](../Contextos%20de%20neg%C3%B3cio/Pedido/Prazo%20m%C3%ADnimo.md).\n"),
@@ -56,10 +58,13 @@ with tempfile.TemporaryDirectory() as vault_root:
     assert a < p, "rules not sorted by title"
     assert "[Compra](../../Jornadas/Compra.md): Caminho da compra." in text and "[Outra]" not in text, text
     assert "## Jornadas" in text, text
+    sections = {part.split("\n", 1)[0]: part for part in text.split("\n## ")[1:]}
+    assert "[Pedido](Pedido.md): Estados do pedido." in sections["Ciclos de vida"], text
+    assert "[Pedido](Pedido.md)" not in sections["Regras"] and "[Prazo mínimo]" not in sections["Ciclos de vida"], text
     assert run("kb_index.py", "--base", base, "--check").returncode == 0
     r = run("kb_verify.py", "--base", base)
     assert r.returncode == 0, r.stdout
-    print("ok kb_index: builds rules and journeys sections, keeps hand-written parts, --check and kb_verify agree")
+    print("ok kb_index: builds lifecycles, rules and journeys sections, keeps hand-written parts, --check and kb_verify agree")
 
     # kb_plan: validate kinds and targets; add + approve; allows
     bad = os.path.join(base, "bad.md")
@@ -67,9 +72,11 @@ with tempfile.TemporaryDirectory() as vault_root:
                          "  - kind: decision\n    target: Glossário/X.md\n"
                          "  - kind: consequence\n"
                          "  - kind: fix\n    target: Contextos de negócio/Pedido/Y.md\n"
-                         "  - kind: palpite\n```\n")
+                         "  - kind: palpite\n"
+                         "  - kind: lifecycle\n    target: Contextos de negócio/Pedido/Pedido.md\n```\n")
     r = run("kb_plan.py", "validate", "--base", base, bad)
-    for msg in ("is not in a Contextos de negócio folder", "needs 'of'", "(fix): no target", "kind 'palpite'"):
+    for msg in ("is not in a Contextos de negócio folder", "needs 'of'", "(fix): no target", "kind 'palpite'",
+                "(lifecycle): needs 'from'"):
         assert msg in r.stdout, (msg, r.stdout)
     target = "Contextos de negócio/Pedido/Nova.md"
     r = run("kb_plan.py", "allows", "--base", base, target)

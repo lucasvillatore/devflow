@@ -13,6 +13,17 @@ Not a rule:
 
 Test: if someone from the business would say "of course, that is what X means", it is not a rule.
 
+## Nature
+
+The `nature` field of the frontmatter says what kind of decision the rule is. `kb_verify` requires the field and checks its value.
+
+- `invariant`: "always" or "never" about the state of two or more concepts. The invariant of a single concept is a line of the Invariants section of its lifecycle, not a rule. The text of the `# Rule` section ends with the tolerance to a violation: `Refused at once.` or `Corrected within <time>.` (e.g. "Corrected within 10 minutes.").
+- `condition`: holds only at the moment of an action. Prefer the Condition column of the lifecycle's transitions table; it becomes a rule only when it is a decision with examples of its own.
+- `policy`: "when X happens, do Y".
+- `calculation`: derives a value (a deadline, a price, a score).
+
+The tolerance says what the business accepts, never the mechanism (lock, index): that is engineering.
+
 ## Where it lives
 
 Standalone at the root of the context it constrains: `Business contexts/<Context>/<Rule name>.md`. Never inside a journey. Listed in the "Rules" section of the context's `index.md`.
@@ -39,6 +50,7 @@ type: Business rule
 title: One review per order
 description: Defines how many reviews the same order can have in progress.
 tags: [order]
+nature: condition
 status: active
 timestamp: 2026-01-15
 ---

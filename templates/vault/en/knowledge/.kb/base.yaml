@@ -22,8 +22,10 @@ required_fields: [type, title, description, status, timestamp]
 
 # Required sections of each type, in order. "draft_sections" is the minimum while the status is draft.
 # Folder of each type (folder: journeys, contexts or glossary). kb_verify reports a document outside it.
-# A Term lives in any glossary folder (at the root or inside a context); a Business rule lives in a
-# context, outside the glossary folders.
+# A Term lives in any glossary folder (at the root or inside a context); a Business rule and a Lifecycle
+# live in a context, outside the glossary folders.
+# "fields": required frontmatter fields and the allowed values of each (kb_verify checks them).
+# "index_section": the index.sections key that lists the type in the context index (default: rules).
 types:
   Journey:
     folder: journeys
@@ -34,31 +36,55 @@ types:
     folder: contexts
     sections: [Rule, Example]
     template: templates/Business rule.md
+    fields:
+      nature: [invariant, condition, policy, calculation]
+  Lifecycle:
+    folder: contexts
+    sections: [Concept, States, Transitions]
+    draft_sections: [Concept]
+    template: templates/Lifecycle.md
+    index_section: lifecycles
   Term:
     folder: glossary
     sections: [Definition, Example]
     template: templates/Term.md
 
 # Traceability: every active document exists because a journey needs it (kb_verify, kb_plan, kb_close).
-# - active rule: some journey links to it;
+# - active rule or lifecycle: some journey links to it;
 # - active term: cited (a link, or its name in the text, plural too) by at least min_term_citations documents;
 #   a root term used by a single context moves down to that context's glossary (warning);
-# - context (a folder with index.md under contexts): has at least one rule;
+# - context (a folder with index.md under contexts): has at least one rule or lifecycle;
 # - active journey: lists its actors in the frontmatter; each actor appears in a step; each step starts with
-#   **<actor>:** or cites a rule; the flow has one lane (subgraph) per actor when there are two or more.
+#   **<actor>:** or cites a rule or a lifecycle; the flow has one lane (subgraph) per actor when there are two or more.
 traceability:
   actors_field: actors
   steps_section: Steps
   flow_section: Flow
   min_term_citations: 2
 
-# Indexes built by kb_index.py. In each context's index.md, the "rules" section lists the folder's
-# rules and the "journeys" section lists the journeys that link to them. The rest of the index is hand-written.
+# Indexes built by kb_index.py. In each context's index.md, the "lifecycles" section lists the folder's
+# lifecycles, the "rules" section its rules and the "journeys" section the journeys that link to them.
+# The rest of the index is hand-written.
 index:
   item: "- [{title}]({link}): {description}"
   sections:
+    lifecycles: Lifecycles
     rules: Rules
     journeys: Journeys
+
+# Invariants: what always holds about the state, with the tolerance to a violation. In a document with the
+# "section", every list item ends with one of the "tolerance" phrases (regular expressions). A rule whose
+# nature is invariant (rule) ends the text of its Rule section with one of them. Never the mechanism (lock,
+# index): that is engineering.
+invariants:
+  section: Invariants
+  tolerance:
+    - 'Refused at once\.'
+    - 'Corrected within [^.]+\.'
+  rule:
+    field: nature
+    value: invariant
+    section: Rule
 
 names:
   rule: "Business name, first letter capitalized, with spaces. No hyphens, no system names."
@@ -92,5 +118,7 @@ forbidden:
 
 granularity: >-
   A rule becomes a file when it is a business decision and some journey step depends on it.
+  A lifecycle becomes a file when a journey changes the state of a business concept.
+  A condition that holds only at the moment of an action stays in the lifecycle's transitions table.
   A term becomes a file when two or more documents cite it and it does not explain itself;
   otherwise it is explained in the text that uses it.

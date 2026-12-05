@@ -131,6 +131,11 @@ def types_with_role(cfg, role):
     return [t for t, d in (cfg.get("types") or {}).items() if (d or {}).get("folder") == role]
 
 
+def index_key(cfg, doc_type):
+    """The `index.sections` key that lists a contexts type in its context index: its `index_section`, or rules."""
+    return ((cfg.get("types") or {}).get(doc_type) or {}).get("index_section", "rules")
+
+
 def walk_docs(base, cfg, start=""):
     """Every .md file under start (relative to the base), skipping dot folders and skip_folders."""
     skipped = set(cfg.get("skip_folders", []))
