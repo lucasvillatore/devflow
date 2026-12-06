@@ -2,7 +2,7 @@
 
 How devflow skills write, move and close Tasks in a workspace (`references/workspace.md`). Read `~/.config/devflow/config.json` (`vault`, `language`) first: names and headings follow the configured language.
 
-**Only `scripts/tasks.py` writes Task files.** Never edit a Task file by hand, with the Write or Edit tools, with a shell heredoc or with `sed`: a hook blocks Write and Edit on them, and the rule covers the shell too. Every text (a reason, a decision, evidence, a review finding, a section) goes into a JSON input file written with the Write tool (e.g. `<workspace>/scripts/<name>.json`) and passed with `--input`; never as a command argument, where quotes and accents break. Run the script as `python3 <plugin>/scripts/tasks.py ...` (`python` where `python3` does not exist; `devflow-tasks ...` on the PATH does the same), and repeat its output to the user. A refused command writes nothing: fix the input and run it again.
+**Only `scripts/tasks.py` writes Task files.** Never edit a Task file by hand, with the Write or Edit tools, with a shell heredoc or with `sed`: a hook blocks Write, Edit and shell writes (heredoc, `>`, `tee`, `sed -i`) on them, and the rule covers writes from inside a script too. Every text (a reason, a decision, evidence, a review finding, a section) goes into a JSON input file written with the Write tool (e.g. `<workspace>/scripts/<name>.json`) and passed with `--input`; never as a command argument, where quotes and accents break. Run the script as `python3 <plugin>/scripts/tasks.py ...` (`python` where `python3` does not exist; `devflow-tasks ...` on the PATH does the same), and repeat its output to the user. A refused command writes nothing: fix the input and run it again.
 
 ## Where they live
 

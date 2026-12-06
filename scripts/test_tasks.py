@@ -234,8 +234,23 @@ with tempfile.TemporaryDirectory() as home:
     assert guarded(os.path.join(ws, "log.md")) == 0 and guarded(os.path.join(ws, "scripts", "in.json")) == 0
     assert guarded(third_file, "Read") == 0 and guarded(os.path.join(home, "other", "tasks", "x.md")) == 0
 
+    def shell(command, cwd=home, tool="Bash"):
+        payload = json.dumps({"tool_name": tool, "tool_input": {"command": command}, "cwd": cwd})
+        return subprocess.run([sys.executable, guard], input=payload, capture_output=True, text=True, env=env).returncode
+
+    third_name = os.path.basename(third_file)
+    assert shell(f"cat >> {third_file} <<'EOF'\nnote\nEOF") == 2
+    assert shell(f"cd {os.path.join(ws, 'tasks')} && cat > 9-new.md <<'EOF'\n---\nEOF") == 2
+    assert shell(f"sed -i 's/a/b/' tasks/{third_name}", cwd=ws) == 2
+    assert shell(f"echo x | tee tasks/{third_name}", cwd=ws) == 2 and shell("cat x > $W/tasks/1-a.md") == 2
+    assert shell(f"Set-Content -Path {third_file} -Value x", tool="PowerShell") == 2
+    assert shell(f"cat {third_file} 2>/dev/null; grep -n x tasks/{third_name}", cwd=ws) == 0, "reads pass"
+    assert shell(f"python3 scripts/tasks.py edit --workspace {ws} --task 3-x --input in.json > out.txt") == 0
+    assert shell(f"echo x > {os.path.join(home, 'other', 'tasks', 'x.md')}") == 0, "outside the Vault"
+    assert shell(f"python - <<'EOF'\nprint(1) > tasks/{third_name}\nEOF", cwd=ws) == 0, "heredoc body is data"
+
     os.remove(planning)
     r = create([task("oitava")])
     assert r.returncode != 0 and "no Planning" in r.stderr, r.stderr
 
-print("ok: tasks create numbers, links, ticks the Planning and logs Plan/Replan; invalid batches write nothing; planning, status, review, check, close, block, decide, edit and migrate follow the lifecycle; the guard blocks direct edits")
+print("ok: tasks create numbers, links, ticks the Planning and logs Plan/Replan; invalid batches write nothing; planning, status, review, check, close, block, decide, edit and migrate follow the lifecycle; the guard blocks direct edits and shell writes")
