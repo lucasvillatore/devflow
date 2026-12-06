@@ -3,6 +3,7 @@
 
 Usage: python3 test_scripts.py
 """
+import datetime
 import json
 import os
 import re
@@ -97,7 +98,55 @@ with tempfile.TemporaryDirectory() as home:
     assert run("tools.py", "check", "nope", home=home).returncode != 0
     assert run("tools.py", "path", "stryker", home=home).returncode != 0
 
-print("ok: draw_view fills and escapes; overview writes every diagram in both languages with Areas state and contracts; catalog lists Areas; tools never installs project tools")
+    ws = os.path.join(vault, "issues", "ABC-9")
+    tasks_dir = os.path.join(ws, "tasks")
+    repo = os.path.join(home, "repo-a")
+    os.makedirs(os.path.join(repo, ".git"))
+    os.makedirs(os.path.join(repo, "src"))
+    os.makedirs(tasks_dir)
+    open(os.path.join(ws, "index.md"), "w", encoding="utf-8").write("---\ntype: Issue\ntitle: \"Board </script> test\"\ndescription: d\n---\n")
+    open(os.path.join(ws, "log.md"), "w", encoding="utf-8").write("# Log\n")
+    planning = open(os.path.join(PLUGIN, "templates", "issue", "pt-BR", "planning.md"), encoding="utf-8").read()
+    open(os.path.join(tasks_dir, "1-planejamento.md"), "w", encoding="utf-8").write(planning)
+    batch = [{"title": "A", "slug": "a", "paths": [os.path.join(repo, "src")],
+              "sections": {"Como": "- [x] not a criterion", "Criterios de aceite": "- [x] one\n- [ ] two"}},
+             {"title": "B", "slug": "b", "depends_on": ["a"], "paths": [repo]}]
+    json.dump(batch, open(os.path.join(home, "batch.json"), "w", encoding="utf-8"))
+    assert run("tasks.py", "create", "--workspace", "ABC-9", "--input", os.path.join(home, "batch.json"), "--finish", home=home).returncode == 0
+    hand = ("---\ntype: Task\ntitle: C\ndescription: by hand\nstatus: in-development\nblocked: \"deploy\"\n"
+            "depends_on:\n  - \"[[3-b]]\"\n  - \"[[2-a]]\"\n"
+            "paths:\n  - " + repo + "\ntimestamp: 2026-01-01\n---\n\n# Contexto\n\n# Criterios de aceite\n\n- [ ] x\n\n"
+            "# Decisões\n\n## 01/01: first\n\n- a\n\n## 02/01: second\n\n# Revisão\n\n## 2026-01-02 10:00: pede mudança (agente)\n\n- y\n\n"
+            "# Histórico\n\n- 2026-01-01 09:00 → ready-for-development\n- 2026-01-03 11:30 code-review → in-development: pede mudança\n")
+    open(os.path.join(tasks_dir, "4-c.md"), "w", encoding="utf-8").write(hand)
+    assert run("tasks.py", "status", "--workspace", "ABC-9", "--task", "a", "--status", "in-development", home=home).returncode == 0
+    r = run("kanban.py", "--workspace", "ABC-9", home=home)
+    assert r.returncode == 0, r.stderr
+    page = open(os.path.join(ws, "kanban.html"), encoding="utf-8").read()
+    assert page.count("</script>") == page.count("<script"), "an unescaped </script> broke the page"
+    board = data_block(page)
+    by_n = {t["n"]: t for t in board["tasks"]}
+    assert board["title"] == "Board </script> test" and board["labels"]["code-review"] == "Em revisão"
+    assert board["statuses"] == ["ready-for-development", "in-development", "code-review", "ready-for-test", "testing", "done"]
+    assert [(n, by_n[n]["status"], by_n[n]["wave"], by_n[n]["deps"]) for n in (1, 2, 3, 4)] == \
+        [(1, "done", 0, []), (2, "in-development", 0, []), (3, "ready-for-development", 1, [2]), (4, "in-development", 2, [3, 2])], by_n
+    assert (by_n[4]["blocked"], by_n[4]["verdict"], by_n[4]["since"]) == ("deploy", "pede mudança (agente)", "2026-01-03 11:30"), by_n[4]
+    assert by_n[3]["blocked"] == "" and by_n[3]["since"].startswith(datetime.date.today().isoformat()), by_n[3]
+    assert by_n[2]["ac"] == [1, 2] and by_n[4]["ac"] == [0, 1] and by_n[4]["decisions"] == 2, (by_n[2]["ac"], by_n[4])
+    assert by_n[2]["repos"] == ["repo-a"] and by_n[4]["repos"] == ["repo-a"], (by_n[2]["repos"], by_n[4]["repos"])
+    assert "t2 -.-> t3" in board["graph"] and "class t4 bad" in board["graph"] and "Onda 2" in board["graph"], board["graph"]
+    open(os.path.join(tasks_dir, "4-c.md"), "w", encoding="utf-8").write(hand.replace("status: in-development", "status: int"))
+    r = run("kanban.py", "--workspace", "ABC-9", home=home)
+    assert r.returncode != 0 and "is not one of" in r.stderr, r.stderr
+    open(os.path.join(tasks_dir, "4-c.md"), "w", encoding="utf-8").write(hand)
+    two = open(os.path.join(tasks_dir, "2-a.md"), encoding="utf-8").read()
+    open(os.path.join(tasks_dir, "2-a.md"), "w", encoding="utf-8").write(two.replace("depends_on: []", 'depends_on: ["[[4-c]]"]'))
+    r = run("kanban.py", "--workspace", "ABC-9", home=home)
+    assert r.returncode != 0 and "cycle" in r.stderr, r.stderr
+    os.makedirs(os.path.join(vault, "issues", "empty"))
+    assert "no tasks/" in run("kanban.py", "--workspace", "empty", home=home).stderr
+
+print("ok: kanban builds the board from Task files and refuses bad statuses and cycles; draw_view fills and escapes; overview writes every diagram in both languages with Areas state and contracts; catalog lists Areas; tools never installs project tools")
 
 # projects.py: the remote name is the key; discover finds repositories two levels down; where/add use local/projects.json
 with tempfile.TemporaryDirectory() as tmp:

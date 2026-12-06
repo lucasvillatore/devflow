@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# devflow-tasks create|close ...: runs scripts/tasks.py (see its --help) with python3, or python where python3 is missing.
+# devflow-tasks <command> ...: runs scripts/tasks.py (see its --help) with python3, or python where python3 is missing.
 set -euo pipefail
 script="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/tasks.py"
 python=$(command -v python3 || command -v python) || { echo "devflow-tasks: Python 3 is not installed" >&2; exit 1; }

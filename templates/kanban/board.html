@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kanban</title>
+<style>
+:root{
+  --ink-900:#14161a;--ink-700:#3a3f47;--ink-500:#6b717b;--ink-300:#c9cdd3;--ink-200:#e2e5e9;--ink-100:#f1f3f5;--ink-50:#f8f9fa;
+  --doing:#2456c9;--blocked:#b3261e;--done:#1d7a46;--accent:#14161a;
+  --sans:system-ui,"Segoe UI",sans-serif;--mono:ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--ink-900);background:var(--ink-50)}
+header{padding:20px 28px 12px;background:#fff}
+.crumb{font:12px var(--mono);color:var(--ink-500)}
+h1{font-size:22px;margin:4px 0 2px}
+.sub{color:var(--ink-700);margin:0 0 12px;max-width:900px}
+.progress{display:flex;gap:20px;align-items:center;flex-wrap:wrap;font:12px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-700)}
+.bar{width:220px;height:8px;border-radius:4px;background:var(--ink-200);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--ink-200);padding:0 28px;background:#fff}
+.tabs button{font:inherit;border:0;background:none;padding:10px 14px;cursor:pointer;color:var(--ink-500);border-bottom:2px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink-900);border-bottom-color:var(--accent);font-weight:600}
+.toolbar{display:flex;gap:10px;align-items:center;padding:12px 28px;flex-wrap:wrap}
+.toolbar input,.toolbar select{font:inherit;padding:6px 10px;border:1px solid var(--ink-300);border-radius:6px;background:#fff}
+.toolbar input{width:240px}
+.toolbar label{font-size:12px;color:var(--ink-500)}
+.lane{padding:0 28px 18px}
+.lane h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-500);margin:10px 0 8px;display:flex;gap:8px;align-items:center}
+.lane h2 .n{font:11px var(--mono);background:var(--ink-200);border-radius:10px;padding:1px 7px;color:var(--ink-700)}
+.board{display:grid;grid-template-columns:repeat(6,minmax(190px,1fr));gap:10px;overflow-x:auto}
+.col{background:var(--ink-100);border-radius:8px;padding:8px;min-height:60px}
+.col>h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin:2px 4px 8px;color:var(--ink-700);display:flex;justify-content:space-between}
+.col>h3 span{font:12px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-500)}
+.card{background:#fff;border:1px solid var(--ink-200);border-left:3px solid var(--ink-300);border-radius:6px;padding:10px;margin-bottom:8px;cursor:pointer;width:100%;text-align:left;font:inherit;color:inherit;display:block}
+.card:hover{border-color:var(--ink-300);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card:focus-visible{outline:2px solid var(--doing);outline-offset:1px}
+.card.active{border-left-color:var(--doing)}.card.done{border-left-color:var(--done)}.card.is-blocked{border-left-color:var(--blocked)}
+.blk{font-size:12px;color:#fff;background:var(--blocked);border-radius:4px;padding:3px 6px;margin-bottom:6px}
+.verdict{font:11px var(--mono);color:var(--ink-700)}
+.card.done .t{color:var(--ink-500)}
+.key{font:11px var(--mono);color:var(--ink-500)}
+.t{font-weight:600;margin:2px 0 6px}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.chip{font:11px var(--mono);padding:1px 6px;border-radius:4px;background:var(--ink-100);color:var(--ink-700)}
+.wait{font-size:12px;color:var(--blocked);margin-bottom:6px}
+.meta{display:flex;gap:12px;align-items:center;font:11px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-500)}
+.mini{flex:1;height:4px;border-radius:2px;background:var(--ink-200);overflow:hidden}
+.mini i{display:block;height:100%;background:var(--done)}
+.empty{font-size:12px;color:var(--ink-500);padding:6px 4px}
+#graphView{padding:12px 28px 28px}
+.frame{position:relative;background:#fff;border:1px solid var(--ink-200);border-radius:8px;height:calc(100vh - 260px);min-height:420px;overflow:hidden}
+#graph{height:100%}
+.frame svg{width:100%;height:100%;max-width:none!important}
+.frame .node{cursor:pointer}
+.zoom{position:absolute;top:10px;right:10px;display:flex;gap:4px;z-index:1}
+.zoom button{width:30px;height:30px;border:1px solid var(--ink-300);background:#fff;border-radius:6px;cursor:pointer;font:14px var(--mono)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink-700);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid;vertical-align:-2px;margin-right:4px}
+[hidden]{display:none!important}
+aside{position:fixed;z-index:10;top:0;right:0;bottom:0;width:min(620px,100%);background:#fff;border-left:1px solid var(--ink-200);box-shadow:-8px 0 24px rgba(0,0,0,.08);transform:translateX(100%);transition:transform .2s ease;overflow:auto;padding:22px 28px}
+aside.open{transform:none}
+@media (prefers-reduced-motion:reduce){aside{transition:none}}
+aside .close{position:absolute;top:14px;right:16px;border:0;background:none;font-size:20px;cursor:pointer;color:var(--ink-500)}
+aside h1{font-size:20px;padding-right:30px}
+.facts{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;font-size:13px;margin:12px 0 16px;padding:12px;background:var(--ink-50);border-radius:6px}
+.facts dt{color:var(--ink-500)}.facts dd{margin:0}
+.facts a{color:var(--ink-900)}
+.pill{font:11px var(--mono);padding:2px 8px;border-radius:10px;background:var(--ink-200)}
+.pill.active{background:var(--doing);color:#fff}.pill.done{background:var(--done);color:#fff}.pill.blocked{background:var(--blocked);color:#fff}
+.md h1{font-size:15px;margin:20px 0 6px;border-bottom:1px solid var(--ink-200);padding-bottom:4px}
+.md h2{font-size:14px;margin:14px 0 4px}.md h3{font-size:13px}
+.md ul{padding-left:20px;margin:4px 0}.md li{margin:2px 0}
+.md li.cb{list-style:none;margin-left:-18px}
+.md code{font:12px var(--mono);background:var(--ink-100);padding:1px 4px;border-radius:3px}
+.md p{margin:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="crumb" id="crumb"></div>
+  <h1 id="title"></h1>
+  <p class="sub" id="desc"></p>
+  <div class="progress" id="progress"></div>
+</header>
+<nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="boardView" id="tabBoard"></button>
+  <button role="tab" aria-selected="false" data-tab="graphView" id="tabDeps"></button>
+</nav>
+<div id="boardView">
+  <div class="toolbar">
+    <input id="q" type="search">
+    <label><span id="lRepo"></span> <select id="repo"></select></label>
+    <label><span id="lGroup"></span> <select id="group"></select></label>
+  </div>
+  <main id="lanes"></main>
+</div>
+<section id="graphView" hidden>
+  <div class="frame">
+    <div class="zoom"><button data-z="in">+</button><button data-z="out">-</button><button data-z="fit">&#x2922;</button></div>
+    <div id="graph"></div>
+  </div>
+  <div class="legend" id="legend"></div>
+</section>
+<aside id="drawer" aria-hidden="true"><button class="close">&times;</button><div id="detail"></div></aside>
+<script type="application/json" id="data">
+{"workspace":"example","title":"Example","description":"","generated":"","labels":{},"statuses":["todo","doing","blocked","done"],"tasks":[],"graph":"flowchart LR"}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"></script>
+<script>
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const L = DATA.labels;
+const byN = Object.fromEntries(DATA.tasks.map(t => [t.n, t]));
+const key = n => `#${n}`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pending = t => t.status === "done" ? [] : t.deps.filter(d => byN[d].status !== "done");
+const kind = t => t.status === "done" ? "done" : t.status === DATA.statuses[0] ? "" : "active";
+function ago(stamp) {
+  const then = new Date(stamp.replace(" ", "T")); if (isNaN(then)) return "";
+  const m = Math.max(0, Math.round((Date.now() - then) / 60000));
+  return m < 60 ? `${m}min` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`;
+}
+const $ = id => document.getElementById(id);
+
+$("crumb").textContent = `${DATA.workspace} · ${L.generated} ${DATA.generated}`;
+$("title").textContent = DATA.title;
+$("desc").textContent = DATA.description;
+document.title = `Kanban · ${DATA.title}`;
+$("tabBoard").textContent = L.board;
+$("tabDeps").textContent = L.deps;
+$("q").placeholder = L.search;
+$("q").setAttribute("aria-label", L.search);
+$("lRepo").textContent = L.repo;
+$("lGroup").textContent = L.group;
+$("repo").add(new Option(L.all, ""));
+[...new Set(DATA.tasks.flatMap(t => t.repos))].sort().forEach(r => $("repo").add(new Option(r, r)));
+[["", L.none], ["wave", L.wave], ["repo", L.repo]].forEach(([v, l]) => $("group").add(new Option(l, v)));
+document.querySelectorAll("[data-z]").forEach(b => b.setAttribute("aria-label", L[{in: "zoomIn", out: "zoomOut", fit: "fit"}[b.dataset.z]]));
+document.querySelector("aside .close").setAttribute("aria-label", L.close);
+$("legend").innerHTML = `<span>${esc(L.legend)}</span>` + [
+  ["#d9f2e3", "#1d7a46", "solid", L.lDone], ["#e8eefb", "#2456c9", "solid", L.lDoing], ["#fbe0dd", "#b3261e", "solid", L.lBlocked],
+  ["#fbeedf", "#b4570e", "dashed", L.lWaiting], ["#fff", "#9aa0a6", "solid", L.lFree],
+].map(([bg, border, style, label]) => `<span><i style="background:${bg};border-color:${border};border-style:${style}"></i>${esc(label)}</span>`).join("") + `<span>${esc(L.lDashed)}</span>`;
+{
+  const ts = DATA.tasks, done = ts.filter(t => t.status === "done").length, doing = ts.filter(t => kind(t) === "active").length;
+  const acd = ts.reduce((a, t) => a + t.ac[0], 0), act = ts.reduce((a, t) => a + t.ac[1], 0);
+  const pc = x => ts.length ? (100 * x / ts.length) + "%" : "0";
+  $("progress").innerHTML = `<div class="bar"><i style="width:${pc(done)};background:var(--done)"></i><i style="width:${pc(doing)};background:var(--doing)"></i></div>
+    <span>${done}/${ts.length} ${esc(L.tasksDone)}</span><span>${doing} ${esc(L.inProgress)}</span><span>${acd}/${act} ${esc(L.criteria)}</span>`;
+}
+
+function card(t) {
+  const w = pending(t), [a, b] = t.ac;
+  const since = t.status !== "done" && ago(t.since);
+  return `<button class="card ${kind(t)} ${t.blocked ? "is-blocked" : ""}" data-n="${t.n}">
+    <div class="key">${key(t.n)}${since ? ` · ${esc(L.since)} ${since}` : ""}</div><div class="t">${esc(t.title)}</div>
+    ${t.blocked ? `<div class="blk">${esc(L.blockedBy)}: ${esc(t.blocked)}</div>` : ""}
+    <div class="chips">${t.repos.map(r => `<span class="chip">${esc(r)}</span>`).join("")}</div>
+    ${w.length ? `<div class="wait">${esc(L.waits)} ${w.map(key).join(", ")}</div>` : ""}
+    <div class="meta">${b ? `<span>${a}/${b}</span><span class="mini"><i style="width:${100 * a / b}%"></i></span>` : `<span>${esc(L.noCriteria)}</span>`}
+    ${t.decisions ? `<span>${t.decisions} ${esc(L.decisions)}</span>` : ""}</div>
+    ${t.verdict ? `<div class="verdict">${esc(L.verdict)}: ${esc(t.verdict)}</div>` : ""}</button>`;
+}
+function board(ts) {
+  return `<div class="board">${DATA.statuses.map(s => {
+    const c = ts.filter(t => t.status === s);
+    return `<section class="col"><h3>${esc(L[s])}<span>${c.length}</span></h3>${c.map(card).join("") || `<div class="empty">${esc(L.empty)}</div>`}</section>`;
+  }).join("")}</div>`;
+}
+function render() {
+  const q = $("q").value.toLowerCase(), repo = $("repo").value, g = $("group").value;
+  const ts = DATA.tasks.filter(t => (!repo || t.repos.includes(repo)) &&
+    (!q || `${key(t.n)} ${t.title} ${t.desc}`.toLowerCase().includes(q)));
+  let lanes = [["", ts]];
+  if (g === "wave") lanes = [...new Set(ts.map(t => t.wave))].sort((a, b) => a - b).map(w => [`${L.wave} ${w}${w ? "" : " · " + L.noDeps}`, ts.filter(t => t.wave === w)]);
+  if (g === "repo") lanes = [...new Set(ts.flatMap(t => t.repos))].sort().map(r => [r, ts.filter(t => t.repos.includes(r))]);
+  $("lanes").innerHTML = lanes.map(([name, l]) => `<div class="lane">${name ? `<h2>${esc(name)} <span class="n">${l.length}</span></h2>` : ""}${board(l)}</div>`).join("");
+}
+function md(src) {
+  const inline = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[\[(\d+)-[^\]|]*(?:\|([^\]]+))?\]\]/g, (m, n, l) => byN[n] ? `<a href="#" data-n="${n}">${l || key(n)}</a>` : (l || key(n)))
+    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, p, l) => l || p);
+  let out = "", list = 0;
+  for (const raw of src.split(/\r?\n/)) {
+    const ind = raw.match(/^\s*/)[0].length >> 1, line = raw.trim();
+    const li = line.match(/^[-*] (\[( |x|X)\] )?(.*)/);
+    if (li) {
+      while (list <= ind) { out += "<ul>"; list++; }
+      while (list > ind + 1) { out += "</ul>"; list--; }
+      out += li[1] ? `<li class="cb"><input type="checkbox" disabled ${li[2].trim() ? "checked" : ""}> ${inline(li[3])}</li>` : `<li>${inline(li[3])}</li>`;
+      continue;
+    }
+    while (list) { out += "</ul>"; list--; }
+    const h = line.match(/^(#{1,3}) (.*)/);
+    if (h) out += `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`;
+    else if (line) out += `<p>${inline(line)}</p>`;
+  }
+  while (list--) out += "</ul>";
+  return out;
+}
+function open(n) {
+  const t = byN[n], users = DATA.tasks.filter(x => x.deps.includes(t.n));
+  const link = x => `<a href="#" data-n="${x}">${key(x)}</a>`;
+  $("detail").innerHTML = `<div class="key">${key(t.n)} · ${esc(t.file)}</div><h1>${esc(t.title)}</h1>
+    <p class="sub">${esc(t.desc)}</p>
+    <dl class="facts"><dt>${esc(L.status)}</dt><dd><span class="pill ${kind(t)}">${esc(L[t.status])}</span>${t.blocked ? ` <span class="pill blocked">${esc(L.blockedBy)}: ${esc(t.blocked)}</span>` : ""}</dd>
+    ${t.verdict ? `<dt>${esc(L.verdict)}</dt><dd>${esc(t.verdict)}</dd>` : ""}
+    <dt>${esc(L.wave)}</dt><dd>${t.wave}</dd><dt>${esc(L.repo)}</dt><dd>${t.repos.map(esc).join(", ") || "-"}</dd>
+    <dt>${esc(L.dependsOn)}</dt><dd>${t.deps.map(link).join(", ") || "-"}</dd><dt>${esc(L.blocks)}</dt><dd>${users.map(u => link(u.n)).join(", ") || "-"}</dd>
+    <dt>${esc(L.updated)}</dt><dd>${esc(t.updated)}</dd></dl><div class="md">${md(t.body)}</div>`;
+  $("drawer").classList.add("open"); $("drawer").setAttribute("aria-hidden", "false");
+  history.replaceState(null, "", `#${t.n}`);
+}
+function close() { $("drawer").classList.remove("open"); $("drawer").setAttribute("aria-hidden", "true"); history.replaceState(null, "", " "); }
+let zoom = null;
+async function drawGraph() {
+  if (zoom) return;
+  if (!window.mermaid || !window.svgPanZoom) { $("graph").textContent = L.noMermaid; return; }
+  mermaid.initialize({ startOnLoad: false, theme: "base", securityLevel: "strict", flowchart: { htmlLabels: true, curve: "basis" },
+    themeVariables: { fontFamily: "system-ui, Segoe UI, sans-serif", primaryColor: "#ffffff", primaryBorderColor: "#9aa0a6",
+      primaryTextColor: "#14161a", lineColor: "#6b717b", clusterBkg: "#f8f9fa", clusterBorder: "#e2e5e9" } });
+  const { svg } = await mermaid.render("deps", DATA.graph);
+  $("graph").innerHTML = svg;
+  const el = $("graph").querySelector("svg");
+  el.querySelectorAll(".node").forEach(g => { const m = g.id.match(/-t(\d+)-/); if (m) g.dataset.n = m[1]; });
+  zoom = svgPanZoom(el, { fit: true, center: true, minZoom: 0.2, maxZoom: 20, zoomScaleSensitivity: 0.3, dblClickZoomEnabled: false });
+}
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-n]");
+  if (c) { e.preventDefault(); open(+c.dataset.n); }
+  else if (e.target.closest(".close")) close();
+});
+document.addEventListener("keydown", e => e.key === "Escape" && close());
+["q", "repo", "group"].forEach(id => $(id).addEventListener("input", render));
+document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-tab]").forEach(x => { x.setAttribute("aria-selected", x === b); $(x.dataset.tab).hidden = x !== b; });
+  if (b.dataset.tab === "graphView") drawGraph();
+}));
+document.querySelectorAll("[data-z]").forEach(b => b.addEventListener("click", () => {
+  if (!zoom) return;
+  if (b.dataset.z === "in") zoom.zoomIn(); else if (b.dataset.z === "out") zoom.zoomOut(); else { zoom.resize(); zoom.fit(); zoom.center(); }
+}));
+render();
+const start = location.hash.match(/^#(\d+)$/); if (start && byN[start[1]]) open(+start[1]);
+</script>
+</body>
+</html>

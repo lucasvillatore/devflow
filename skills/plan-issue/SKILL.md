@@ -21,16 +21,16 @@ Read `references/interview.md` and the templates in `templates/issue/<language>/
 
 - Every Task lives in the workspace's `tasks/` folder (`references/tasks.md`).
 - `tasks/1-planning.md` (title in the configured language, e.g. `tasks/1-planejamento.md` for pt-BR) from `planning.md`. It is a Task too.
-- One file per Task, named `tasks/<N>-<slug>.md`, written only by `scripts/tasks.py` from a JSON file (`references/tasks.md`); never write a Task by hand or with a shell heredoc.
+- One file per Task, named `tasks/<N>-<slug>.md`. Every Task file, the Planning included, is written only by `scripts/tasks.py` from a JSON input file (`references/tasks.md`); never by hand, with Write or Edit, or with the shell.
 - Links between files are Obsidian wikilinks without extension: `[[2-adjust-query]]`.
 
 ## Steps
 
 1. **Open or resume the planning.**
-   - No planning file: create it with `status: doing`, `timestamp` today, `paths` from `index.md`.
+   - No planning file: run `python3 <plugin>/scripts/tasks.py planning --workspace <workspace>` (status `in-development`, `paths` from `index.md`).
    - Planning exists: its Context holds the decisions made so far. Summarize them in two or three lines and resume the interview from the open ones.
 
-2. **Interview** following `references/interview.md`. After **each** answered round, write the settled decisions into the planning file before asking the next round:
+2. **Interview** following `references/interview.md`. After **each** answered round, write the settled decisions into the planning file before asking the next round, with `tasks.py edit --workspace <workspace> --task 1 --input <file>` (`{"sections": {"<heading>": "..."}}`, the whole new text of each section):
    - **Context**: the decisions, one short line each, grouped by subject.
    - **How**: where the changes go, how the work is split, how data is read and stored.
    - **Knowledge to record**: terms, business rules or repository facts that came up and are not in the Vault, each with its origin (the journey step a rule serves, the documents that use a term). Do not write them into the knowledge base.
@@ -42,7 +42,7 @@ Read `references/interview.md` and the templates in `templates/issue/<language>/
 
 ## Re-planning
 
-When the planning is resumed after Tasks exist, follow the rules of `references/tasks.md` (done Tasks are never rewritten, new Tasks take the next number, changes to open Tasks are confirmed first). Set the Planning back to `doing` while the interview runs; `tasks.py create --finish` writes the new Tasks, the `**Replan**` log entry and sets it to `done`.
+When the planning is resumed after Tasks exist, follow the rules of `references/tasks.md` (done Tasks are never rewritten, new Tasks take the next number, changes to open Tasks are confirmed first). Reopen the Planning with `tasks.py planning` while the interview runs; `tasks.py create --finish` writes the new Tasks, the `**Replan**` log entry and sets it to `done`.
 
 ## Answer
 

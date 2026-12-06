@@ -3,7 +3,7 @@ type: Task
 title: Planejamento
 description: 
 issue: "[[index]]"
-status: doing
+status: in-development
 depends_on: []
 paths: []
 timestamp: 

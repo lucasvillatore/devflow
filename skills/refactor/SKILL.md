@@ -47,7 +47,7 @@ Workspace: `references/workspace.md` (an Issue key or a name). The evidence live
 
 7. **Record** `<vault>/issues/<id>/refactor-<slug>.md` (name in the configured language, e.g. `refatoracao-<slug>.md`; frontmatter `type: Refactor`, `title`, `target`, `timestamp`): target, the complexity table, the tests added (by behavior), coverage before and after, the equivalence result (number of cases, command, output), suspicious behaviors pinned but not fixed, and the commands to reproduce. It is ready for the Evidence section of `/devflow:open-pr`.
 
-8. **Close the Task** when the target came from one (a `refactor-plan` or `plan-issue` Task): run `python3 <plugin>/scripts/tasks.py close --workspace <workspace> --task <N-slug>` ("Closing a Task" in `references/tasks.md`: status `done`, its box ticked in the Planning). Offer the commit; never run it unasked.
+8. **Move and close the Task** when the target came from one (a `refactor-plan` or `plan-issue` Task), with `python3 <plugin>/scripts/tasks.py` ("Working on a Task" in `references/tasks.md`): `status --status in-development` when you start; `status --status code-review` once the commit exists (offer the commit; never run it unasked); after the user or a review agent approves in the chat, `review --verdict approve`; then `status --status testing`, one `check` per acceptance criterion with the evidence produced here (tests, `EQUIVALENT`, the CCN numbers), and `close`.
 
 The characterization tests stay in the repository as regression tests.
 

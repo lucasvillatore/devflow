@@ -40,7 +40,7 @@ This table is the single source of who writes and reads what (`scripts/overview.
 | type | What | Written by | Read by |
 | :-- | :-- | :-- | :-- |
 | `Issue` | `index.md`: the Issue or the work (created by pick-issue, or by whichever skill opens the workspace) | pick-issue | plan-issue, investigate-issue, diagnose, open-pr |
-| `Task` | one Task, one file in `tasks/`; the **Planning** is the Task whose file name starts with `1-` (rules in `references/tasks.md`; the files are written by `scripts/tasks.py`) | plan-issue, refactor-plan, refactor | plan-issue, refactor, open-pr |
+| `Task` | one Task, one file in `tasks/`; the **Planning** is the Task whose file name starts with `1-` (rules in `references/tasks.md`; the files are written by `scripts/tasks.py`) | plan-issue, refactor-plan, refactor | plan-issue, refactor, open-pr, kanban |
 | `Analysis` | map and findings of a target | analyze | investigate-issue, diagnose, draw, plan-issue, refactor, refactor-plan |
 | `Investigation` | facts, signal, premise, corrections | investigate-issue | diagnose, draw, plan-issue, open-pr, retro |
 | `Diagnosis` | verdict on the problem | diagnose | draw, plan-issue, open-pr |
