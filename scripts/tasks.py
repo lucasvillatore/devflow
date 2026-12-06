@@ -15,8 +15,8 @@ Usage:
   python3 tasks.py migrate  --workspace <ws> [--dry-run]
 
 Statuses, in order: ready-for-development, in-development, code-review, ready-for-test, testing, done.
-Moves go one step forward; going back is allowed only from code-review (review asks for changes) and from
-testing (a test failed, with a reason) to in-development. code-review is left only through review, testing only
+Moves go one step forward; going back is allowed only from code-review or ready-for-test (a review asks for
+changes) and from testing (a test failed, with a reason) to in-development. code-review is left only through review, testing only
 through close or back to in-development. done is final. Blocked is a field (`blocked: "<reason>"`), not a status.
 
 Text never comes from arguments, only from a JSON input file:
@@ -34,7 +34,8 @@ planning creates tasks/1-<planning>.md from the template (status in-development)
 create numbers after the highest Task, writes each file, adds `- [ ] [[N-slug]]` to the Planning's checklist and a
 **Plan** or **Replan** entry on top of log.md; --finish sets the Planning to done. check ticks one acceptance
 criterion and writes its evidence under it (only in testing). close needs every criterion ticked, sets done and
-ticks the Task's box in the Planning. review writes a dated entry in the Review section and moves the Task.
+ticks the Task's box in the Planning. review writes a dated entry in the Review section and moves the Task; a second review in ready-for-test that approves
+only adds the entry.
 decide appends to the Decisions section. edit replaces sections (never Decisions, Review or History, never a ticked
 criterion) and prints the diff with --dry-run. Every status change appends a line to the History section.
 migrate converts the old statuses (todo, doing, blocked). A refused command writes nothing.
@@ -543,8 +544,8 @@ def set_status(args):
 def review(args):
     ws = Workspace(args.workspace)
     name, lines, body, current = open_task(ws, args.task)
-    if current != "code-review":
-        fail(f"{name} is {current}: review needs code-review (move it with `tasks.py status --status code-review`)")
+    if current not in ("code-review", "ready-for-test"):
+        fail(f"{name} is {current}: review needs code-review or ready-for-test (move it with `tasks.py status --status code-review`)")
     data = load_object(args.input, ["reviewer"])
     findings = data.get("findings", [])
     if not isinstance(findings, list) or not all(isinstance(f, str) and f.strip() for f in findings):
@@ -555,6 +556,9 @@ def review(args):
     entry = f"## {now()}: {label} ({data['reviewer'].strip()})" + ("\n\n" + "\n".join(f"- {f.strip()}" for f in findings) if findings else "")
     body = append_section(body, ws.review, entry)
     target = "ready-for-test" if args.verdict == "approve" else "in-development"
+    if target == current:
+        save(ws.file(name), lines, body, f"{label}, stays {current}")
+        return
     lines, body = move(ws, lines, body, current, target, label)
     save(ws.file(name), lines, body, f"{current} → {target}")
 

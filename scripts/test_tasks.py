@@ -130,7 +130,15 @@ with tempfile.TemporaryDirectory() as home:
     assert step("status", "--task", "primeira", "--status", "code-review").returncode == 0
     assert step("review", "--task", "primeira", "--verdict", "approve", "--input", inp({"reviewer": "Lucas"})).returncode == 0
     assert frontmatter(second_file)["status"] == "ready-for-test"
+    r = step("review", "--task", "primeira", "--verdict", "approve", "--input", inp({"reviewer": "segundo"}))
+    assert r.returncode == 0 and "stays ready-for-test" in r.stdout and frontmatter(second_file)["status"] == "ready-for-test", r.stdout
+    r = step("review", "--task", "primeira", "--verdict", "changes", "--input", inp({"reviewer": "Lucas", "findings": ["país vazio"]}))
+    assert r.returncode == 0 and "ready-for-test → in-development" in r.stdout, r.stdout
+    assert step("status", "--task", "primeira", "--status", "code-review").returncode == 0
+    assert step("review", "--task", "primeira", "--verdict", "approve", "--input", inp({"reviewer": "Lucas"})).returncode == 0
     assert step("status", "--task", "primeira", "--status", "testing").returncode == 0
+    r = step("review", "--task", "primeira", "--verdict", "changes", "--input", inp({"reviewer": "Lucas", "findings": ["x"]}))
+    assert r.returncode != 0 and "code-review or ready-for-test" in r.stderr, r.stderr
     r = step("close", "--task", "primeira")
     assert r.returncode != 0 and "[1, 2]" in r.stderr, r.stderr
     assert step("check", "--task", "primeira", "--input", inp({"criterion": 1, "evidence": "835 testes verdes"})).returncode == 0
@@ -150,10 +158,12 @@ with tempfile.TemporaryDirectory() as home:
     text = open(second_file, encoding="utf-8").read()
     assert "- [x] testes verdes\n  - Evidência (" + TODAY + "): 835 testes verdes\n- [x] query sem linha" in text, text
     assert ": pede mudança (agente)\n\n- falta trava" in text and ": aprovada (Lucas)" in text, text
+    assert ": aprovada (segundo)" in text and ": pede mudança (Lucas)\n\n- país vazio" in text, text
     history = text.split("# Histórico\n")[1]
     assert [line.split(" ", 3)[3] for line in history.strip().split("\n")] == [
         "→ ready-for-development", "ready-for-development → in-development", "in-development → code-review",
         "code-review → in-development: pede mudança", "in-development → code-review", "code-review → ready-for-test: aprovada",
+        "ready-for-test → in-development: pede mudança", "in-development → code-review", "code-review → ready-for-test: aprovada",
         "ready-for-test → testing", "testing → done"], history
     assert "- [x] [[2-primeira]]\n- [ ] [[3-segunda]]" in open(planning, encoding="utf-8").read()
     log_before = open(log, "rb").read()

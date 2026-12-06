@@ -15,13 +15,13 @@ A Task's `status` (frontmatter) is one of these, in this order, always in Englis
 | `status` | Means | Enters with |
 | :-- | :-- | :-- |
 | `ready-for-development` | planned, with acceptance criteria | `create` |
-| `in-development` | the code is being written | `status --status in-development` (start), a review asking for changes, or a test that failed |
+| `in-development` | the code is being written | `status --status in-development` (start), a review asking for changes (in `code-review` or `ready-for-test`), or a test that failed |
 | `code-review` | the code builds, the local suite passes and the Task's commit exists | `status --status code-review` |
 | `ready-for-test` | the review approved | `review --verdict approve` |
 | `testing` | each acceptance criterion is being verified locally (tests, local data, manual pass) | `status --status testing` |
 | `done` | every acceptance criterion is ticked with its evidence | `close` |
 
-Moves go one step forward. The only ways back lead to `in-development`: from `code-review` when the review asks for changes, and from `testing` when a test fails (`status --status in-development --input reason.json`, `{"reason": "..."}`). `done` is final. Staging and deploy belong to the Issue and its pull request, not to the Task.
+Moves go one step forward. The only ways back lead to `in-development`: from `code-review` or `ready-for-test` when a review asks for changes, and from `testing` when a test fails (`status --status in-development --input reason.json`, `{"reason": "..."}`). `done` is final. Staging and deploy belong to the Issue and its pull request, not to the Task.
 
 **Blocked** is a field, not a status: `block --input reason.json` (`{"reason": "..."}`) writes `blocked: "<reason>"` and the Task stays in its column; `unblock` removes it.
 
@@ -72,7 +72,7 @@ What stays with you, the content:
 | Context, What, How, Why, criteria, title or description must change | `edit --dry-run`, then `edit` | `{"title": "...", "description": "...", "sections": {"How": "..."}}` |
 
 - The commit comes before the review, so the reviewer reads exactly what goes into the pull request; changes asked become a new commit. Commit and push still need the user's request.
-- `review` writes a dated entry in the Review section (verdict, reviewer, findings) and moves the Task to `ready-for-test` or back to `in-development`.
+- `review` writes a dated entry in the Review section (verdict, reviewer, findings) and moves the Task to `ready-for-test` or back to `in-development`. A second review (the user after an agent, for example) runs in `ready-for-test`: `changes` sends the Task back, `approve` only adds the entry.
 - `check` works only in `testing`; it ticks the criterion and writes the evidence under it (`  - Evidence (date): ...`).
 - `close` works only in `testing`, refuses while any criterion is open (or when there is none), sets `done`, removes `blocked` and ticks the Task's box in the Planning.
 - `edit` refuses a `done` Task, a change to Decisions, Review or History, and any change that removes or alters a ticked criterion. Except for the Planning, show the `--dry-run` diff and wait for the user's ok before running it without `--dry-run`.
