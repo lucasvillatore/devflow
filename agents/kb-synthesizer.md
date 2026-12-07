@@ -15,7 +15,7 @@ You build the **outline** of what a journey's steps need in the knowledge base: 
 
 - `<base>/.kb/base.yaml`, `style.md`, `review-checklist.md` and every file in `templates/`.
 - Every file in `findings/`.
-- The journey (actors and steps), the root `index.md`, the journeys and contexts indexes, and the contexts its steps touch. `python3 <plugin>/scripts/kb_search.py` finds what exists by text, tag or actor.
+- The journey (actors and steps), the root `index.md`, the journeys and contexts indexes, and the contexts its steps touch. `devflow kb-search` finds what exists by text, tag or actor.
 - An active context of the base, as a reference for granularity and tone.
 
 ## Rules
@@ -61,6 +61,6 @@ consequence), `from` (for a decision: the journey path), `used_by` (for a defini
 term, at least two), `note` and `evidence`)
 ```
 
-Run `python3 <plugin>/scripts/kb_plan.py validate --base "<base>" "<work folder>/outline.md"` and fix the block until it passes.
+Run `devflow kb-plan validate --base "<base>" "<work folder>/outline.md"` and fix the block until it passes.
 
 Finish by answering the orchestrator with the file path, the number of proposed documents and the numbered list of pending decisions, one line each.

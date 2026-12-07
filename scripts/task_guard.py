@@ -7,7 +7,7 @@ Reads the hook payload on stdin. It blocks (exit 2) and names the tasks.py comma
   - a Bash or PowerShell command writes such a file through a heredoc, >, >>, tee, sed -i or
     Set-Content/Add-Content/Out-File. The target is resolved against the payload's cwd and the last cd of the
     command (~, $HOME and Git Bash /c/ drives expanded); a target under another variable is blocked when it ends in
-    tasks/<file>.md. A command segment that runs tasks.py passes, and so do reads.
+    tasks/<file>.md. A command segment that runs tasks.py or `devflow tasks` passes, and so do reads.
 Anything else passes, and so does any call when devflow is not set up.
 
 Limits: it does not see writes made inside a script or an interpreter (python -c, a heredoc fed to python); the rule
@@ -28,6 +28,7 @@ WRITES = [re.compile(r"(?<![0-9&>])>>?\s*(\S+)"), re.compile(r"\btee\s+(?:-a\s+)
           re.compile(r"\bsed\s+-i\S*\s.*?(\S+)\s*$"),
           re.compile(r"\b(?:Set-Content|Add-Content|Out-File)\b.*?(\S+\.md)\b", re.I)]
 UNRESOLVED_TASK = re.compile(r"(^|/)tasks/[^/]+\.md$")
+DEVFLOW_TASKS = re.compile(r"(^|[\s/])devflow\s+tasks(\s|$)")
 
 
 def vault():
@@ -52,7 +53,7 @@ def shell_writes(command):
         if len(tokens) > 1 and tokens[0] in CD:
             folder = tokens[-1].strip("\"'")
             continue
-        if "tasks.py" in segment:
+        if "tasks.py" in segment or DEVFLOW_TASKS.search(segment):
             continue
         for regex in WRITES:
             for match in regex.finditer(segment):
@@ -122,10 +123,10 @@ def main():
     workspace, name = found
     plugin = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     sys.stderr.write(
-        f"Blocked: '{workspace}/tasks/{name}' is a Task file, written only by scripts/tasks.py "
-        "(references/tasks.md), never by an edit tool or a shell write. Write the text into a JSON input file "
+        f"Blocked: '{workspace}/tasks/{name}' is a Task file, written only by `devflow tasks` (scripts/tasks.py, "
+        f"{plugin}/references/tasks.md), never by an edit tool or a shell write. Write the text into a JSON input file "
         "and run one of:\n"
-        f"  python3 {plugin}/scripts/tasks.py planning|create|status|review|check|close|block|unblock|decide|edit "
+        f"  devflow tasks planning|create|status|review|check|close|block|unblock|decide|edit "
         f"--workspace {workspace} ...\n"
         "edit --dry-run shows the diff of a content change; show it to the user before writing it.\n")
     sys.exit(2)

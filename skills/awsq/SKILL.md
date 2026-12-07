@@ -5,9 +5,9 @@ description: Query AWS accounts read-only through `awsq`, which picks the SSO pr
 
 # AWS through awsq
 
-`awsq <env> <role> <aws args>` runs the `aws` CLI with the SSO profile mapped in `<vault>/local/aws.json` (this person's file, outside git). `awsq profiles` lists the mapped profiles and what each is for. The command is on the PATH while devflow is enabled.
+`awsq <env> <role> <aws args>` runs the `aws` CLI with the SSO profile mapped in `<vault>/local/aws.json` (this person's file, outside git). `awsq profiles` lists the mapped profiles and what each is for. `/devflow:setup` installs the command in `~/.local/bin`; without it on the PATH, ask the user to run `/devflow:setup` and stop.
 
-Before the first command, run `awsq profiles` and read the repository profile (`references/projects.md` at the root of this plugin; `python3 <plugin>/scripts/projects.py profile` gives its path): its Environments and Resources sections say which account, pipelines, log groups and services the repository uses. `<plugin>` is two levels above this skill's directory.
+Before the first command, run `awsq profiles` and read the repository profile (`profile.path` of `devflow ctx`; how profiles work: `<plugin>/references/projects.md`): its Environments and Resources sections say which account, pipelines, log groups and services the repository uses.
 
 When `aws.json` is missing or has no profiles, ask the user for the SSO session and the profiles in their `~/.aws/config` and write it in this format (the first profile is the one used to check the session):
 

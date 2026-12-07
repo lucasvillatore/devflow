@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""Test of bin/awsq and bin/dbq with fake `aws`, `pass` and clients on the PATH and a fake HOME.
-
-Usage: python3 test_bin.py
-"""
 import json
 import os
 import shutil
@@ -10,7 +6,7 @@ import stat
 import subprocess
 import tempfile
 
-BIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bin")
+SCRIPTS = os.path.dirname(os.path.abspath(__file__))
 
 
 def git_bash():
@@ -55,7 +51,7 @@ with tempfile.TemporaryDirectory() as home:
     script(fakes, "redis-cli", 'echo "redis-cli $*"\n')
     base = {**os.environ, "HOME": home, "USERPROFILE": home, "PATH": fakes + os.pathsep + os.environ["PATH"], "AWSQ_LOGIN_WAIT": "2",
             "XDG_CACHE_HOME": os.path.join(home, ".cache")}
-    run = lambda tool, *args, **env: subprocess.run([*SHELL, os.path.join(BIN, tool), *args], capture_output=True, text=True,
+    run = lambda tool, *args, **env: subprocess.run([*SHELL, os.path.join(SCRIPTS, tool + ".sh"), *args], capture_output=True, text=True,
                                                     env={**base, **env}, timeout=30)
 
     r = run("awsq", "stg", "dev", "s3", "ls")

@@ -47,7 +47,7 @@ def available(tool):
 
 def how_to_install(name, tool):
     if tool["kind"] == "devflow":
-        return f"python3 {os.path.join(ROOT, 'scripts', 'tools.py')} install {name}"
+        return f"devflow tools install {name}"
     return tool["install"]
 
 

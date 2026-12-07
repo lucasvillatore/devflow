@@ -7,19 +7,17 @@ argument-hint: "[ISSUE-KEY or workspace name: whose notes to read and where retr
 
 # Retro
 
-`<plugin>` below is the root of this plugin (two levels above this skill's directory).
-
 Look back at this session and turn what went wrong into lasting fixes to the environment: checks, pointers, access, conventions. The session is the evidence: quote it. Speak the user's language.
 
 ## Before starting
 
-- Read `~/.config/devflow/config.json` (`vault`). Without it, skip the Vault parts and say so.
+- Run `devflow ctx`: its JSON gives `vault`, `language`, `plugin` (this plugin's root, `<plugin>` below), `workspace` and `profile`. Without the `devflow` command, ask the user to run `/devflow:setup`; without a config (it fails asking for the setup), skip the Vault parts and say so.
 - The evidence is this conversation. If it was compacted and the summary is not enough, read the session transcript: the newest `.jsonl` in the folder of `~/.claude/projects/` that matches the working directory (Claude Code replaces every character that is not a letter or digit with `-`, so `/home/a_b/x` becomes `-home-a-b-x`; list the folder to find it). Read only what you need.
 - The workspace (an Issue key or a name, `references/workspace.md`) comes from the argument or the conversation, when there is one.
 
 ## 0. The user's notes
 
-With a workspace, read its `type: Notes` file (written by `/devflow:notes`; find it by `type`, see `references/workspace.md` at the root of this plugin). Each note is a `##` heading (date, time and title) with its context, its points and the original text. A note is **open** when its heading is not listed under "Notes covered" (heading in the configured language, e.g. "Notas tratadas") in a `type: Retro` file of the same workspace. Every open note goes into the list of step 2, whatever step 1 finds: the notes are what the user saw, and the session analysis may miss it. Covered notes are not shown again. No notes file or no open note: say so in one line and go on.
+With a workspace, read its `type: Notes` file (written by `/devflow:notes`; find it by `type`, see `<plugin>/references/workspace.md`). Each note is a `##` heading (date, time and title) with its context, its points and the original text. A note is **open** when its heading is not listed under "Notes covered" (heading in the configured language, e.g. "Notas tratadas") in a `type: Retro` file of the same workspace. Every open note goes into the list of step 2, whatever step 1 finds: the notes are what the user saw, and the session analysis may miss it. Covered notes are not shown again. No notes file or no open note: say so in one line and go on.
 
 ## 1. Find the candidates
 
@@ -33,7 +31,7 @@ Go through the session looking for:
 - **Instructions that did not steer**: lines in `~/.claude/CLAUDE.md`, `~/.claude/rules/`, the repository's `CLAUDE.md` or the Vault conventions that were ignored, clash with each other, or change nothing. A steering file grown large is a finding on its own.
 - **Visual explanation**: understanding cost a lot of reading where a diagram would have done it: a long block read to understand it (a function of hundreds of lines, several files in a row), the same structure explained more than once or the user asking to explain again, a flow between systems followed in the conversation (service → queue → job → database).
 - **devflow gaps**: a skill missing a step, asking the wrong thing, or a step the user had to do by hand every time.
-- **Corrections recorded in the workspace**: the Corrections section of the `type: Investigation` file (heading in the configured language, e.g. "Correções") (and facts struck out in other files; find workspace files by `type`, see `references/workspace.md` at the root of this plugin (two levels above this skill's directory)). Each one is a lesson: find why the first reading failed (a misleading field, a log in another place, the Issue's wording taken as fact) and where the fix goes so it does not happen again.
+- **Corrections recorded in the workspace**: the Corrections section of the `type: Investigation` file (heading in the configured language, e.g. "Correções") (and facts struck out in other files; find workspace files by `type`, see `<plugin>/references/workspace.md`). Each one is a lesson: find why the first reading failed (a misleading field, a log in another place, the Issue's wording taken as fact) and where the fix goes so it does not happen again.
 - **Missing knowledge**: facts the session had to discover that are not in the Vault. Look in particular for:
   - **diverging terms**: a term used differently from the glossary, or two names for the same thing (a candidate for a glossary entry or a flagged ambiguity);
   - **walked paths**: a flow followed end to end while investigating (e.g. cart → coupon → price calculation) that is not a journey, or is a step missing from an existing journey;
@@ -62,10 +60,10 @@ Where the fix goes:
 - a **mechanical** rule (a fixed pattern, a banned call, a file location) → a deterministic check: **guardrail** hook, `/devflow:add-guardrail "<the rule>"`, or, when it is the team's, a lint rule or CI job in the repository (suggest it; the repository is the team's);
 - a **judgement** rule about Claude's behavior → **guardrail** as a rule file (`/devflow:add-guardrail` picks it);
 - a team rule that needs judgement and holds in every session and repository → **Vault convention** (`<vault>/devflow/conventions.md`; it is read in every conversation, so keep it short); a rule for one repository goes to its profile instead;
-- a repository fact (command, branch, resource, environment) → **repository profile** (`references/projects.md` at the root of this plugin), in the section the template gives it;
+- a repository fact (command, branch, resource, environment) → **repository profile** (`<plugin>/references/projects.md`), in the section the template gives it;
 - an instruction that is a no-op or contradicts another → **remove or merge it**, in the file where it lives;
 - a structure or flow that was hard to understand → **diagram**: `/devflow:draw <function, file or flow>`, saved where it will be read again (journey or context in the knowledge base for a business flow, repository profile for a technical flow, the Issue workspace for something only this Issue needs);
-- a devflow skill that should behave differently → **devflow issue** (draft in English, same format as `/devflow:ask`, on the repository shown by `python3 <plugin>/scripts/catalog.py`).
+- a devflow skill that should behave differently → **devflow issue** (draft in English, same format as `/devflow:ask`, on the repository shown by `devflow catalog`).
 
 Prefer a check to an instruction: an instruction costs context in every session and can be ignored; a check costs nothing until it fires.
 
@@ -77,7 +75,7 @@ Then ask which items to act on (notes and findings).
 
 - **Guardrail**: give the exact `/devflow:add-guardrail "..."` command for each; the user runs it (one guardrail per run).
 - **Vault convention, repository profile**: show the lines and the file, write after confirmation.
-- **Knowledge base** (term, rule, journey): never write base documents here, even when the user asks; the kb skills have the research, the outline and the gate that decide what is a rule. Record the candidates in `retro.md` as a `kb-plan` block (format in `<plugin>/scripts/kb_plan.py`, `approved: null`: a retro never approves) with their kind, target, origin (`from`: the journey a rule serves; `used_by`: the documents that use a term) and evidence, and give the kb skill command (`/devflow:kb-edit` for one or a few documents, `/devflow:kb-context` for a subject that needs research, `/devflow:kb-journey` for a journey).
+- **Knowledge base** (term, rule, journey): never write base documents here, even when the user asks; the kb skills have the research, the outline and the gate that decide what is a rule. Record the candidates in `retro.md` as a `kb-plan` block (format in `devflow kb-plan --help`, `approved: null`: a retro never approves) with their kind, target, origin (`from`: the journey a rule serves; `used_by`: the documents that use a term) and evidence, and give the kb skill command (`/devflow:kb-edit` for one or a few documents, `/devflow:kb-context` for a subject that needs research, `/devflow:kb-journey` for a journey).
 - **devflow issue**: show the draft; run `gh issue create` only if the user asks.
 
 ## 4. Record

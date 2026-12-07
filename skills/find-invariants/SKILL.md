@@ -8,7 +8,7 @@ argument-hint: "<epic or Issue> [<repository/module>] [--name <workspace>]"
 
 An invariant is a statement about the **state of the data** that holds at any moment. It becomes a query that looks for violations and must come back empty. "The operator must review" is not an invariant: it is about process, not state.
 
-First read `references/workspace.md` at the root of this plugin (two levels above this skill's directory). Every command below is `python3 <plugin>/scripts/invariants.py ...` (run `python` where `python3` does not exist).
+Run `devflow ctx` first: its JSON gives `vault`, `language`, `plugin` (this plugin's root, `<plugin>` below), `workspace` and `profile`. Without the `devflow` command, ask the user to run `/devflow:setup` and stop. Then read `<plugin>/references/workspace.md`. Every command below is `devflow invariants ...`.
 
 ## Names, not numbers
 
@@ -107,17 +107,17 @@ Writing rules:
 - `protection` is what prevents the violation today. Ask "if this is false for a few seconds, does the business lose something?": yes needs database, aggregate or lock; less than that is a hole.
 - A doubt (a business question the epic and the code do not answer) goes in the invariant's `doubt`: `question`, `finding`, `options`, `recommended`, `recommendation`, `user_decides: true` when only the user can choose.
 
-Run `invariants.py check <registry> --base <knowledge base>` until it says ok.
+Run `devflow invariants check <registry> --base <knowledge base>` until it says ok.
 
 ### 5. Adversarial review
 
 Launch the `invariant-challenger` agent with the registry path, the epic, the repository/module and the **decision sources**: the registry's `questions.decided`, the `Decisions` of the workspace's `index.md` and the Planning, when they exist. Decision sources are the user's records, not your reasoning; do not pass your reasoning.
 
-It writes `invariant-review.json` (named in the configured language) next to the registry: one verdict per invariant with an origin - `decided` (a recorded decision answers it, cited), `fact` (the code or schema proves it), `new-question`. Apply it with `invariants.py apply <registry> <verdicts.json>`: rewrites and discards with origin decided or fact go in without asking; new questions become doubts. Tell the user one line with how many were applied, then only the new questions.
+It writes `invariant-review.json` (named in the configured language) next to the registry: one verdict per invariant with an origin - `decided` (a recorded decision answers it, cited), `fact` (the code or schema proves it), `new-question`. Apply it with `devflow invariants apply <registry> <verdicts.json>`: rewrites and discards with origin decided or fact go in without asking; new questions become doubts. Tell the user one line with how many were applied, then only the new questions.
 
 ### 6. Review page
 
-`invariants.py page <registry>` writes the page next to the registry (a theme at `<vault>/devflow/invariants-theme.css` is used when present). The user marks reviewed, decides each hole, picks options and notes, then clicks "Copy review" and pastes it. Save the JSON block as it came and run `invariants.py apply <registry> <review.json>`; regenerate the page. Never patch the page or the registry by hand for a review.
+`devflow invariants page <registry>` writes the page next to the registry (a theme at `<vault>/devflow/invariants-theme.css` is used when present). The user marks reviewed, decides each hole, picks options and notes, then clicks "Copy review" and pastes it. Save the JSON block as it came and run `devflow invariants apply <registry> <review.json>`; regenerate the page. Never patch the page or the registry by hand for a review.
 
 ### 7. Validate (only with the user's yes)
 
@@ -126,10 +126,10 @@ Running the queries is optional and needs the user's yes in the chat. Read only,
 ### 8. Into the base, and the scenario pack
 
 When the user approves the invariants:
-1. `invariants.py check <registry> --ready --base <base>` must say ok: nothing to be confirmed, no doubt without a chosen option, no hole without a decision.
-2. `invariants.py base <registry> --base <base>` shows the diff: the invariants section of each lifecycle and the rule text of each invariant rule. Lines of a section that are not in the registry stay and are listed. A missing lifecycle is written with kb-context; a new rule gets its example diagram there too.
-3. The written documents need an approved kb plan (`kb_plan.py add ... --approve` after the user approves the diff in the chat). Then `invariants.py base <registry> --base <base> --write`, and `kb_index.py` and `kb_verify.py` on the base.
-4. `invariants.py scenarios <registry> --base <base>` writes the scenario pack: each invariant's base document and statement with its query and test. It fails while a statement is not in the base.
+1. `devflow invariants check <registry> --ready --base <base>` must say ok: nothing to be confirmed, no doubt without a chosen option, no hole without a decision.
+2. `devflow invariants base <registry> --base <base>` shows the diff: the invariants section of each lifecycle and the rule text of each invariant rule. Lines of a section that are not in the registry stay and are listed. A missing lifecycle is written with kb-context; a new rule gets its example diagram there too.
+3. The written documents need an approved kb plan (`devflow kb-plan add ... --approve` after the user approves the diff in the chat). Then `devflow invariants base <registry> --base <base> --write`, and `devflow kb-index` and `devflow kb-verify` on the base.
+4. `devflow invariants scenarios <registry> --base <base>` writes the scenario pack: each invariant's base document and statement with its query and test. It fails while a statement is not in the base.
 
 ## Answer in the terminal
 

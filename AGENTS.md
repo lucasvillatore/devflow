@@ -33,10 +33,11 @@ Then classify the request: it **exists** (point to it), it **extends** something
 | What | Where |
 | :-- | :-- |
 | A skill | `skills/<name>/SKILL.md` (frontmatter `name`, `description` with when to use it, optional `argument-hint`, `disable-model-invocation: true` for user-only skills); register it in `components.json` under its Area |
-| Plugin files from a skill | referred to as "at the root of this plugin (two levels above this skill's directory)" |
+| Plugin files from a skill | `<plugin>/references/X.md`, one path per line, where `<plugin>` is the `plugin` field of `devflow ctx`; the skill starts with `devflow ctx` and, without the command, asks for `/devflow:setup` and stops |
+| A script a skill runs | `devflow <script> ...` (runs `scripts/<script>.py`; hyphen and underscore are the same), never `python3 <path>/scripts/...`; only the `setup` skill runs the scripts directly, because it is what installs `devflow` |
 | A shared procedure or catalog | `references/` |
 | A script | `scripts/<name>.py`, covered by a test in `scripts/test_*.py` (its own, or a shared one like `test_scripts.py`) |
-| A command on the user's PATH | `bin/` |
+| A command on the user's PATH | a script in `scripts/` plus a launcher the setup writes in `~/.local/bin` (`LAUNCHERS` in `scripts/setup.py`, from `templates/launcher.sh`); a new Python command is usually just a `devflow <script>`. Never a `bin/` folder in the plugin |
 | An external tool | an entry in `tools.json` (`devflow`, `user` or `project` kind); never install a project tool |
 | Vault files | `templates/vault/pt-BR/` **and** `templates/vault/en/`; `setup.py check` flags machines missing them, `setup.py apply` adds them |
 | Workspace file templates | `templates/issue/<lang>/` |
@@ -49,7 +50,7 @@ Then classify the request: it **exists** (point to it), it **extends** something
 Run every test:
 
 ```bash
-python3 scripts/test_setup.py && python3 scripts/test_kb_verify.py && python3 scripts/test_kb_tools.py && python3 scripts/test_guardrail.py && python3 scripts/test_refactor_tools.py && python3 scripts/test_bin.py && python3 scripts/test_scripts.py && python3 scripts/test_invariants.py && python3 scripts/test_tasks.py && python3 scripts/test_review_check.py && python3 scripts/test_audit.py
+python3 scripts/test_setup.py && python3 scripts/test_kb_verify.py && python3 scripts/test_kb_tools.py && python3 scripts/test_guardrail.py && python3 scripts/test_refactor_tools.py && python3 scripts/test_awsq_dbq.py && python3 scripts/test_scripts.py && python3 scripts/test_invariants.py && python3 scripts/test_tasks.py && python3 scripts/test_review_check.py && python3 scripts/test_audit.py && python3 scripts/test_devflow.py
 ```
 
-Check that `python3 scripts/catalog.py` lists the change in the right Area. When a change affects the user's machine (the CLAUDE.md block from `references/flow.md`, settings, new Vault files), say so: the user runs `/devflow:setup` or the setup script applies it. Commit and push only when the user asks.
+Check that `python3 scripts/catalog.py` lists the change in the right Area. When a change affects the user's machine (the CLAUDE.md block from `references/flow.md`, settings, new Vault files, the launchers in `~/.local/bin`), say so: the user runs `/devflow:setup` or the setup script applies it. Commit and push only when the user asks.

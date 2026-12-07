@@ -7,7 +7,7 @@ argument-hint: "<the idea, as rough as it comes>"
 
 # Notes
 
-Read `~/.config/devflow/config.json` (`vault`, `language`) and write in the configured language.
+Run `devflow ctx` first: its JSON gives `vault`, `language`, `plugin` (this plugin's root, `<plugin>` below), `workspace` and `profile`. Without the `devflow` command, ask the user to run `/devflow:setup` and stop. Write in the configured language.
 
 **Experimental**: the user is still testing it.
 
@@ -15,7 +15,7 @@ The user writes fast and rough; months later, at the retro, they must understand
 
 ## Steps
 
-1. **Workspace.** The Issue or workspace already used in this session (`references/workspace.md` at the root of this plugin, two levels above this skill's directory). None: ask once which one. A folder that does not exist yet is created as that reference says.
+1. **Workspace.** The Issue or workspace already used in this session (`<plugin>/references/workspace.md`). None: ask once which one. A folder that does not exist yet is created as that reference says.
 
 2. **Understand.** Read the argument against the session: what was happening right before (the skill, file, page, command or answer the remark is about) and what the user said about it. Fill in what the rough text implies: which file, which section, which behavior. When something a reader would need is still unclear, ask at most two short questions in one message; otherwise do not ask.
 
@@ -34,7 +34,7 @@ The user writes fast and rough; months later, at the retro, they must understand
 
    Headings and labels in the configured language (pt-BR: `**Contexto:**`, `**A nota:**`, `> Original:`). A one-idea note can have a single point. Show it and wait: the user corrects or says ok.
 
-4. **Append.** The file is the one with `type: Notes` in the workspace; when there is none, create `notes.md` (named in the configured language: `notas.md` in pt-BR) from `templates/issue/<language>/notes.md` at the root of this plugin. Append the note at the end. Never edit or remove a note already in the file. Do not add a `log.md` entry.
+4. **Append.** The file is the one with `type: Notes` in the workspace; when there is none, create `notes.md` (named in the configured language: `notas.md` in pt-BR) from `<plugin>/templates/issue/<language>/notes.md`. Append the note at the end. Never edit or remove a note already in the file. Do not add a `log.md` entry.
 
 ## Answer
 

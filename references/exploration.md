@@ -1,14 +1,14 @@
 # Exploration
 
-The files of one journey exploration, in `<workspace>/exploration/<journey slug>/` (the folder name in the configured language, e.g. `exploracao/`; the files inside keep these names in every language). Written by `kb-explore` and `scripts/journey_graph.py`, read by `kb-journey`. The user sees them only through the page (`journey_graph.py render`), published as an Artifact or opened locally.
+The files of one journey exploration, in `<workspace>/exploration/<journey slug>/` (the folder name in the configured language, e.g. `exploracao/`; the files inside keep these names in every language). Written by `kb-explore` and `scripts/journey_graph.py`, read by `kb-journey`. The user sees them only through the page (`devflow journey-graph render`), published as an Artifact or opened locally.
 
 | File | Written by | What |
 | :-- | :-- | :-- |
-| `graph.json` | `journey_graph.py` | the search: nodes (entry points), edges, events (for the animation), cuts, repositories read (branch, commit) |
+| `graph.json` | `devflow journey-graph` | the search: nodes (entry points), edges, events (for the animation), cuts, repositories read (branch, commit) |
 | `results/<node id>.json` | `journey-tracer` | what one node does (format in `agents/journey-tracer.md`) |
 | `journey.json` | `kb-explore` | the journey for review, product first (below); `"type": "Exploration"` |
 | `review.json` | `kb-explore`, from the page | the user's review (below) |
-| `page.html` | `journey_graph.py render` | the page, when it is opened locally instead of published |
+| `page.html` | `devflow journey-graph render` | the page, when it is opened locally instead of published |
 
 ## journey.json
 

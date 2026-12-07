@@ -6,7 +6,7 @@ argument-hint: "<function, file, flow, ISSUE-KEY or workspace name> | before/aft
 
 # Draw
 
-Read `~/.config/devflow/config.json` (`vault`, `language`) and write in the configured language.
+Run `devflow ctx` first: its JSON gives `vault`, `language`, `plugin` (this plugin's root, `<plugin>` below), `workspace` and `profile`. Without the `devflow` command, ask the user to run `/devflow:setup` and stop. Write in the configured language.
 
 **Experimental**: the user is still testing whether diagrams help them read. Keep each diagram small and end by asking what helped and what did not.
 
@@ -18,10 +18,10 @@ Three stops, in order: **analysis**, **suggestion**, **drawing**. The user picks
 
 1. **Analysis.** Always analyse before drawing.
    - **An Issue key or workspace name as the argument** (`references/workspace.md`) draws the whole problem: read everything in `<vault>/issues/<id>/` that exists: the analyses (`type: Analysis`, their map), the investigation (`type: Investigation`, the signal, the reproduction and the facts) and the diagnosis (`type: Diagnosis`, the verdict and the classification). Say which ones you found. The map comes from the analysis; when there is none, build it following `references/analysis-map.md`.
-   - **A function, file or flow as the argument**: if an analysis of the same target exists, use its map and say so; otherwise build the map following `references/analysis-map.md` at the root of this plugin (two levels above this skill's directory).
+   - **A function, file or flow as the argument**: if an analysis of the same target exists, use its map and say so; otherwise build the map following `<plugin>/references/analysis-map.md`.
    - Show the map, plus what each block carries from the other files: findings, facts, and its diagnosis class.
 
-2. **Suggestion.** Read `references/draw-formats.md` at the root of this plugin. From what the analysis found, recommend one **available** format and say:
+2. **Suggestion.** Read `<plugin>/references/draw-formats.md`. From what the analysis found, recommend one **available** format and say:
    - why it is the best fit for this flow, pointing at what the analysis found (e.g. "three services call each other in order, so a sequence shows it best");
    - for each other format, available or planned, why it fits less, in one line.
    When the flow is too big for one picture, say how you would split it (an overview plus one diagram per group).
@@ -33,13 +33,13 @@ Three stops, in order: **analysis**, **suggestion**, **drawing**. The user picks
 
 4. **Show it with zoom.** Every drawing becomes a zoomable page (a frame per diagram with zoom in/out, fit and drag, like draw.io), always saved in the workspace (`references/workspace.md`; ask for a name if the session has none):
    - write the data (title, subtitle, the diagrams with their legend, and the explanation for a before/after, before and after sharing a `pair` id so they render side by side) to `<vault>/issues/<id>/diagrams/<slug>.json` (folder name in the configured language, e.g. `diagramas/`);
-   - run `python3 <plugin>/scripts/draw_view.py <that json> <same folder>/<slug>.html --open`, which writes the page next to the data and opens it in the browser;
+   - run `devflow draw-view <that json> <same folder>/<slug>.html --open`, which writes the page next to the data and opens it in the browser;
    - redrawing the same thing overwrites the same `<slug>` files.
    Publish it as an Artifact only if the user asks. Also show the Mermaid source in the conversation, short.
 
 5. **Also keep it in the knowledge?** When the drawing explains something that outlives this work, offer to copy the Mermaid source to where it will be read again, and write only if the user agrees:
    - a business flow → the knowledge base (suggest `/devflow:kb-journey` or `/devflow:kb-context` to fold it into a journey or context);
-   - a technical flow of a repository → its profile (`references/projects.md` at the root of this plugin), under its Diagrams section: the Mermaid source only, no link to the page (the workspace is git-ignored, so the link would break on other machines).
+   - a technical flow of a repository → its profile (`<plugin>/references/projects.md`), under its Diagrams section: the Mermaid source only, no link to the page (the workspace is git-ignored, so the link would break on other machines).
 
 6. **Feedback.** Ask what helped and what did not (format, size, grouping, missing detail). When the answer changes how diagrams should be drawn or which format fits which case, offer to record it in `<vault>/knowledge/.kb/diagrams.md` or propose a change to `references/draw-formats.md`.
 

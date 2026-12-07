@@ -71,10 +71,9 @@ def main():
     found = [line for path in files for line in problems(base, path, skipped)]
     if not found:
         return
-    plugin = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     reason = ("kb_verify found problems in knowledge base documents just written. Fix them before saying the work "
               "is done, then check again with:\n"
-              f"  python3 {plugin}/scripts/kb_verify.py --base \"{base}\" --path <file>\n\n" + "\n".join(found))
+              f"  devflow kb-verify --base \"{base}\" --path <file>\n\n" + "\n".join(found))
     print(json.dumps({"decision": "block", "reason": reason}))
 
 

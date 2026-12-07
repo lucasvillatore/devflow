@@ -10,11 +10,11 @@ argument-hint: "<ISSUE-KEY, workspace name or problem>"
 
 Gather **facts**, not conclusions. Every fact has its evidence: a command and its output, a query and its result, a log line, a `file:line`. The verdict is `/devflow:diagnose`'s job.
 
-Read `~/.config/devflow/config.json` (`vault`, `language`) and write in the configured language. Find the workspace following `references/workspace.md` at the root of this plugin (two levels above this skill's directory); it may be an Issue key or a name. Create it when it does not exist.
+Run `devflow ctx` first: its JSON gives `vault`, `language`, `plugin` (this plugin's root, `<plugin>` below), `workspace` and `profile`. Without the `devflow` command, ask the user to run `/devflow:setup` and stop. Write in the configured language. Find the workspace following `<plugin>/references/workspace.md`; it may be an Issue key or a name. Create it when it does not exist.
 
 ## What runs without asking, and what does not
 
-- **Alone**: reading code, logs, `awsq` and `dbq` read-only commands, running the repository's existing tests with the commands of its profile (`references/projects.md` at the root of this plugin: read it before running anything, including its tests already failing).
+- **Alone**: reading code, logs, `awsq` and `dbq` read-only commands, running the repository's existing tests with the commands of its profile (`<plugin>/references/projects.md`: read it before running anything, including its tests already failing).
 - **Only after the user's ok**: creating a new reproduction test or a temporary script, starting a local server, anything that takes long or costs money.
 - **Never**: writes to databases, queues, buckets or any environment, even staging. If a fact can only be had by writing, say so and stop there.
 - Never print credentials, URIs or tokens; quote only the lines that carry the signal.

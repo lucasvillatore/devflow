@@ -1,8 +1,8 @@
 # Tasks
 
-How devflow skills write, move and close Tasks in a workspace (`references/workspace.md`). Read `~/.config/devflow/config.json` (`vault`, `language`) first: names and headings follow the configured language.
+How devflow skills write, move and close Tasks in a workspace (`references/workspace.md`). Run `devflow ctx` first (`vault`, `language`, `plugin`, `workspace`): names and headings follow the configured language.
 
-**Only `scripts/tasks.py` writes Task files.** Never edit a Task file by hand, with the Write or Edit tools, with a shell heredoc or with `sed`: a hook blocks Write, Edit and shell writes (heredoc, `>`, `tee`, `sed -i`) on them, and the rule covers writes from inside a script too. Every text (a reason, a decision, evidence, a review finding, a section) goes into a JSON input file written with the Write tool (e.g. `<workspace>/scripts/<name>.json`) and passed with `--input`; never as a command argument, where quotes and accents break. Run the script as `python3 <plugin>/scripts/tasks.py ...` (`python` where `python3` does not exist; `devflow-tasks ...` on the PATH does the same), and repeat its output to the user. A refused command writes nothing: fix the input and run it again.
+**Only `scripts/tasks.py` writes Task files.** Never edit a Task file by hand, with the Write or Edit tools, with a shell heredoc or with `sed`: a hook blocks Write, Edit and shell writes (heredoc, `>`, `tee`, `sed -i`) on them, and the rule covers writes from inside a script too. Every text (a reason, a decision, evidence, a review finding, a section) goes into a JSON input file written with the Write tool (e.g. `<workspace>/scripts/<name>.json`) and passed with `--input`; never as a command argument, where quotes and accents break. Run the script as `devflow tasks ...`, and repeat its output to the user. A refused command writes nothing: fix the input and run it again.
 
 ## Where they live
 
@@ -46,7 +46,7 @@ Tasks written before these statuses (`todo`, `doing`, `blocked`) are converted o
      "sections": {"Context": "...", "What": "...", "How": "...", "Why": "...", "Acceptance criteria": "- [ ] ..."}}]
    ```
    Section names are the first five headings of `templates/issue/<language>/task.md` (`Contexto`, `O que`, `Como`, `Por que`, `Criterios de aceite` in pt-BR); a section left out stays empty. Decisions, Review and History are written only by their commands. Acceptance criteria are `- [ ] ...` lines: `check` and `close` count them.
-2. Run `tasks.py create --workspace <ws> --input <file>`, with `--finish` to close the Planning.
+2. Run `devflow tasks create --workspace <ws> --input <file>`, with `--finish` to close the Planning.
 
 The script numbers after the highest existing Task (never 1), writes `status: ready-for-development`, `timestamp` today and `depends_on` as wikilinks to the real file names, adds the Planning's checklist items and a `log.md` entry on top (`**Plan**` for the first Tasks, `**Replan**` after). It refuses a slug that already exists, a dependency it cannot find or a file that would be overwritten, and warns about paths missing on this machine.
 

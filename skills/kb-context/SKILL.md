@@ -6,7 +6,7 @@ argument-hint: "<Journey> <owner/repo[@branch]> ... [--base <path>]"
 
 # Document a business context
 
-First read `references/kb-process.md` at the root of this plugin (two levels above this skill's directory). It defines the configuration, the work folder, the gates and where corrections go.
+Run `devflow ctx` first: its JSON gives `vault`, `language`, `plugin` (this plugin's root, `<plugin>` below), `workspace` and `profile`. Without the `devflow` command, ask the user to run `/devflow:setup` and stop. Then read `<plugin>/references/kb-process.md`. It defines the configuration, the work folder, the gates and where corrections go.
 
 Arguments: the journey (its name, quoted if it has spaces), one or more repositories `owner/repo[@branch]` and, optionally, `--base <path>`. Without repositories, ask which ones. Without a branch, use the repository's default branch.
 
@@ -34,21 +34,21 @@ Wait for all of them. Do not research in parallel yourself.
 ## Phase 3: outline
 
 1. Run the `kb-synthesizer` agent with the base path, the journey and the work folder.
-2. Run `python3 <plugin>/scripts/kb_plan.py validate --base "<base>" "<work folder>/outline.md"`. With errors, send the synthesizer back with them.
+2. Run `devflow kb-plan validate --base "<base>" "<work folder>/outline.md"`. With errors, send the synthesizer back with them.
 3. Read `outline.md` and show the user: the proposed tree with the **kind** of each candidate (decision, lifecycle, definition, consequence of, journey, operational, fix), the divergences and the pending decisions, each with its suggestion. Say which candidates will not become documents (consequence, operational, fix) and where they go.
 4. **Stop.** Write no base document until the user answers the decisions and approves the outline. "Go ahead" approves every suggestion.
 5. Write the answers to `decisions.md`, dated, one decision per item. If the user changes the tree or a kind, update `outline.md` (the text and the `kb-plan` block).
-6. Record the approval: `python3 <plugin>/scripts/kb_plan.py approve --base "<base>" "<work folder>/outline.md"`. Without it, the plugin's hook blocks writing the documents.
+6. Record the approval: `devflow kb-plan approve --base "<base>" "<work folder>/outline.md"`. Without it, the plugin's hook blocks writing the documents.
 
 ## Phase 4: writing
 
 1. Split the approved documents into groups of up to five, by dependency: lifecycles and rules first, then the terms they use.
 2. Run one `kb-writer` agent per group, in parallel, with the base path, the work folder and the list of documents.
-3. Run `python3 <plugin>/scripts/kb_index.py --base "<base>"`: it builds the lifecycles, rules and journeys sections of the context indexes. Write by hand only the rest: the context index's introduction and "where to start", and the glossary and contexts folder indexes, in the format of `index.item` in `base.yaml`.
+3. Run `devflow kb-index --base "<base>"`: it builds the lifecycles, rules and journeys sections of the context indexes. Write by hand only the rest: the context index's introduction and "where to start", and the glossary and contexts folder indexes, in the format of `index.item` in `base.yaml`.
 
 ## Phase 5: verification and review
 
-1. Run `python3 <plugin>/scripts/kb_verify.py --base "<base>" --path "<context folder>"` and fix every error.
+1. Run `devflow kb-verify --base "<base>" --path "<context folder>"` and fix every error.
 2. Run the `kb-reviewer` agent on the context and fix what it points out. "Outside the checklist" items: show them to the user, do not apply them.
 3. Run the verification again on the whole base.
 4. Show the user the list of documents written, what is still "to be confirmed" and the "outside the checklist" items. **Stop.** The user reviews the documents.

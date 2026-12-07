@@ -1,6 +1,6 @@
 ---
 name: task-reviewer
-description: Reviews the diff of one Task with a clean context - the diff against the base's rules and the repository's docs, its scope, a test for each acceptance criterion, new tests that fail without the change, changed assertions backed by a changed rule, sibling Tasks of the same wave, the implementer's decisions - and writes the findings in the input format of `tasks.py review`, with the verdict approve or changes. Use when a Task reaches code-review, or when the user asks to review a Task. Never edits code or the Task file.
+description: Reviews the diff of one Task with a clean context - the diff against the base's rules and the repository's docs, its scope, a test for each acceptance criterion, new tests that fail without the change, changed assertions backed by a changed rule, sibling Tasks of the same wave, the implementer's decisions - and writes the findings in the input format of `devflow tasks review`, with the verdict approve or changes. Use when a Task reaches code-review, or when the user asks to review a Task. Never edits code or the Task file.
 tools: Read, Grep, Glob, Bash, Write
 ---
 
@@ -43,7 +43,7 @@ Every finding stands alone in one line: the check, `file:line`, what is wrong, a
 
 ## Output
 
-Write `<workspace>/scripts/review-<N-slug>.json`, the input of `tasks.py review`:
+Write `<workspace>/scripts/review-<N-slug>.json`, the input of `devflow tasks review`:
 
 ```json
 {"reviewer": "task-reviewer",
@@ -53,4 +53,4 @@ Write `<workspace>/scripts/review-<N-slug>.json`, the input of `tasks.py review`
  ]}
 ```
 
-Return to the caller, one statement per sentence, active voice, in the user's language: the verdict, the file path, the count of findings per check and the 3 worst findings. Do not run `tasks.py`: the caller runs `tasks.py review --task <N-slug> --verdict <verdict> --input <file>`.
+Return to the caller, one statement per sentence, active voice, in the user's language: the verdict, the file path, the count of findings per check and the 3 worst findings. Do not run `devflow tasks`: the caller runs `devflow tasks review --task <N-slug> --verdict <verdict> --input <file>`.

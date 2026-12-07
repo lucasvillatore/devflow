@@ -10,11 +10,11 @@ argument-hint: "<ISSUE-KEY, workspace name or problem>"
 
 Judge, do not gather: this skill reads what other skills produced and draws the conclusion. It does not read new code or run anything beyond checking a citation. When a conclusion needs a fact nobody gathered, say which one and which skill gets it.
 
-Read `~/.config/devflow/config.json` (`vault`, `language`) and write in the configured language.
+Run `devflow ctx` first: its JSON gives `vault`, `language`, `plugin` (this plugin's root, `<plugin>` below), `workspace` and `profile`. Without the `devflow` command, ask the user to run `/devflow:setup` and stop. Write in the configured language.
 
 ## Inputs
 
-From the workspace (`references/workspace.md` at the root of this plugin (two levels above this skill's directory); an Issue key or a name). Find each input by its frontmatter `type`, never by file name:
+From the workspace (`<plugin>/references/workspace.md`; an Issue key or a name). Find each input by its frontmatter `type`, never by file name:
 
 - **the problem**: `index.md` (the symptom, how it shows up, the acceptance criteria); when it says little, the user's description;
 - **the analysis**: every `type: Analysis` file (`/devflow:analyze`): the map and the code findings, neutral about the problem;

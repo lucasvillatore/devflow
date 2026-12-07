@@ -55,13 +55,12 @@ def main():
     import kb_plan
     if kb_plan.covered(base, cfg, rel):
         return
-    plugin = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     sys.stderr.write(
         f"Blocked: '{rel}' is a knowledge base document and no approved kb plan covers it.\n"
         "Base documents are written only through the kb skills, after the user approves what each change is "
         "(decision, definition, journey). Use /devflow:kb-edit for one document, /devflow:kb-context or "
         "/devflow:kb-journey for more. After the user approves in the chat, record it with:\n"
-        f"  python3 {plugin}/scripts/kb_plan.py add --base \"{base}\" --work \"<short name>\" "
+        f"  devflow kb-plan add --base \"{base}\" --work \"<short name>\" "
         f"--kind <decision|definition|journey> --target \"{rel}\" --approve\n")
     sys.exit(2)
 

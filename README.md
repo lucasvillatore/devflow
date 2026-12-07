@@ -62,7 +62,7 @@ Status: early, used by a small team. Next on the list ([issues labelled `priorit
 | Plugin | skills, agents, scripts, templates | this repo |
 | Vault | `knowledge/` (the knowledge base: how the product behaves), `devflow/` (how the team works: conventions, PR format, tracker map, repository profiles), `local/` (this person and machine: AWS profiles, where each repository is cloned; git-ignored), `issues/` (workspaces; git-ignored) | configured in the setup |
 | Config | active Components, template language, Vault path | `~/.config/devflow/config.json` |
-| Machine | `~/.claude` (CLAUDE.md block, settings) | written only by the setup; `bin/` reaches the PATH through the plugin |
+| Machine | `~/.claude` (CLAUDE.md block, settings), the `devflow`, `awsq` and `dbq` launchers in `~/.local/bin` | written only by the setup; each launcher finds the installed plugin in `~/.claude/plugins/installed_plugins.json` when it runs |
 
 Work happens in a workspace, `<vault>/issues/<ISSUE-KEY or name>/` (git-ignored), so it can be browsed in Obsidian.
 
@@ -75,6 +75,7 @@ A **Component** is any self-contained part of devflow (a skill, an agent, a scri
 - **Lifecycle as the product view of the aggregate; invariants carry a tolerance, never a mechanism.** The knowledge base has a Lifecycle type (states, transitions, invariants of one concept) and each invariant ends with what the business tolerates (refused at once, or corrected within a time). Product before engineering (principle 2): how an invariant is enforced (lock, index, transaction) is engineering and belongs next to the code (issue #5).
 - **Invariants are data, named by document and statement.** An invariant is written once, in the workspace's registry (`invariants.yaml`), and everything else is generated from it by `scripts/invariants.py`: the review page, the base's invariants sections and invariant rules, the scenario pack. It is named by its base document and its statement, never by a number, so the base needs no IDs and a changed statement shows as a broken link. Writing it into the base by hand (several agents rewriting the same fact) was rejected: the copies drifted. The query stays in the registry next to the statement until engineering knowledge has its own home (issue #5).
 - **Scripts are the only writer of Task files.** A Task moves through tracker-like statuses (ready for development to done) and every change, text included, goes through `scripts/tasks.py` with a JSON input; a hook blocks direct edits. Hand edits were rejected: statuses drifted from the real progress, and the kanban (`scripts/kanban.py`) can only show what the files say.
+- **Commands are launchers the setup writes, not the plugin's `bin/`.** `/devflow:setup` writes `devflow`, `awsq` and `dbq` in `~/.local/bin`; each finds the installed plugin version in `installed_plugins.json` at every run and holds no path of its own. The plugin's `bin/` was dropped: Claude complained about it on Linux, and a path to the plugin (with its version hash) breaks at every update. A file of the same name the setup did not write (no `devflow-launcher` line) is reported and left alone.
 - **The workspace lives in the Vault, git-ignored.** A folder inside the repository (`<repo>/.scratch/<KEY>/`) breaks for Issues that touch several repositories and is invisible to agents in worktrees; a separate folder is hard to find. Inside the Vault, Issues are browsed in Obsidian next to the knowledge they produce, agents read them by absolute path, and ignoring them in git keeps drafts out of the shared knowledge.
 
 ## Areas and Components
@@ -82,6 +83,8 @@ A **Component** is any self-contained part of devflow (a skill, an agent, a scri
 The source of truth is [components.json](components.json): Areas, their skills, and which are required. To see what exists right now, with each skill's purpose and what is planned, run `/devflow:ask` or `python3 scripts/catalog.py`. New Components start in the `experimental` Area. Vault skeletons per language are in `templates/vault/`.
 
 Working on devflow itself: see [AGENTS.md](AGENTS.md) (principles, where things go, the tests to run).
+
+Skills and the user reach the scripts through one command: `devflow ctx` prints what a skill needs before it starts (`vault`, `language`, `plugin`, the `workspace` of the argument or the branch, the repository `profile`), and `devflow <script> ...` runs `scripts/<script>.py` (`devflow tasks`, `devflow kb-verify`, `devflow --help` lists them).
 
 Requirements: `gh` authenticated and Python 3 with PyYAML (knowledge Area).
 

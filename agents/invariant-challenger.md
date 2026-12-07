@@ -57,4 +57,4 @@ Write `invariant-review.json` (`revisao-invariantes.json` in pt-BR) next to the 
 
 `document` and `statement` are copied exactly from the registry: they are how the script finds the invariant. `changes` uses the registry's field names; a rewrite of the statement keeps the business language.
 
-Return to the caller, one statement per sentence, active voice, in the user's language: the file path, the count per verdict and per origin, the 3 worst holes and the new questions. Do not edit the registry: the caller applies the file with `invariants.py apply`.
+Return to the caller, one statement per sentence, active voice, in the user's language: the file path, the count per verdict and per origin, the 3 worst holes and the new questions. Do not edit the registry: the caller applies the file with `devflow invariants apply`.

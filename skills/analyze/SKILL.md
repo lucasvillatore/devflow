@@ -10,13 +10,16 @@ argument-hint: "<function, file or flow>"
 
 Three stops, in order: **map**, **lens suggestion**, **findings**. Analysis only: never change code here.
 
-The references are at the root of this plugin (two levels above this skill's directory): `references/analysis-map.md` and `references/analysis-lenses.md`. Read `~/.config/devflow/config.json` (`vault`, `language`) and write in the configured language.
+Run `devflow ctx` first: its JSON gives `vault`, `language`, `plugin` (this plugin's root, `<plugin>` below), `workspace` and `profile`. Without the `devflow` command, ask the user to run `/devflow:setup` and stop. Write in the configured language. The references are:
+
+- `<plugin>/references/analysis-map.md`
+- `<plugin>/references/analysis-lenses.md`
 
 ## Steps
 
 1. **Map.** If an analysis of the same target already exists in the workspace, show its map, ask whether the code changed since, and reuse it when it did not. Otherwise build the map following `references/analysis-map.md` and show it.
 
-2. **Rejected before.** Read the section "Rejected improvements" of the repository profile (`references/projects.md` at the root of this plugin; heading in the configured language). Improvements listed there are not suggested again; when a finding matches one, mention it in one line ("skipped: rejected on <date> because <reason>") unless the code changed in a way that removes the reason.
+2. **Rejected before.** Read the section "Rejected improvements" of the repository profile (`<plugin>/references/projects.md`; heading in the configured language). Improvements listed there are not suggested again; when a finding matches one, mention it in one line ("skipped: rejected on <date> because <reason>") unless the code changed in a way that removes the reason.
 
 3. **Lens suggestion.** From what the map shows, recommend the **available** lenses in `references/analysis-lenses.md` that are worth it for this target, each with why (pointing at what the map found, e.g. "blocks 3 and 5 write to two APIs in sequence"), and in one line each why the others are not worth it here. Planned lenses can be mentioned as "would help, not available yet". Stop and wait for the user to pick.
 

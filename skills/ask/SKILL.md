@@ -6,7 +6,7 @@ argument-hint: "[question]"
 
 # Ask devflow
 
-1. Run `python3 <plugin>/scripts/catalog.py` (the plugin root is two levels above this skill's directory). Its output is the only source of truth about what devflow has; do not describe skills from memory.
+1. Run `devflow catalog` (without the `devflow` command, tell the user to run `/devflow:setup` and stop). Its output is the only source of truth about what devflow has; do not describe skills from memory.
 
 2. **No question:** give a short overview in the user's language: what devflow is, the Areas in order with their skills, which Areas are off, and whether setup is done.
 
@@ -32,7 +32,7 @@ argument-hint: "[question]"
 
    Opening it on GitHub automatically is not available yet: the user copies it, or explicitly asks you to run `gh issue create` on the repository.
 
-For a visual overview (Areas, the usual flows, the workspace files), run `python3 <plugin>/scripts/overview.py --open`: it writes `<vault>/issues/overview.html` (git-ignored) in the user's language and opens it.
+For a visual overview (Areas, the usual flows, the workspace files), run `devflow overview --open`: it writes `<vault>/issues/overview.html` (git-ignored) in the user's language and opens it.
 
 ## Rules
 

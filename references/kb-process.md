@@ -13,7 +13,7 @@ Folder names, type names, section names and status values are whatever `.kb/base
 ## Finding the base
 
 - If the user passed `--base <path>`, use it.
-- Otherwise read `vault` from `~/.config/devflow/config.json`. The base is `<vault>/knowledge/`, and it must contain `.kb/base.yaml`.
+- Otherwise the base is `<vault>/knowledge/` (`vault` of `devflow ctx`), and it must contain `.kb/base.yaml`.
 - If neither works, stop and tell the user to run `/devflow:setup`.
 
 ## Configuration files
@@ -51,7 +51,7 @@ Based on DDD. The journey is the root: every other document exists because a jou
 | Term | Ubiquitous Language | a word with its own sense in the business | two or more documents cite it and it does not explain itself |
 | Business context | Bounded Context | the boundary where each word has one sense and the rules apply: a folder with an index | it has at least one rule or lifecycle |
 
-New knowledge starts from a journey: map its steps and actors (`kb-journey`), then the lifecycles of the concepts the journey moves (states, transitions, invariants), then, per step, the decisions it depends on (rules), then the words that need a definition (terms), then the context each rule belongs to. A condition that holds only at the moment of an action stays in the lifecycle's transitions table, not in a rule; a transition links to the rule that applies in it, so the lifecycle is where an agent starts in a context. An invariant (in a lifecycle, or a rule whose nature is invariant) ends with its tolerance to a violation (the phrases in `base.yaml`), never with the mechanism that enforces it. Terms belong to the context's glossary; the root glossary holds only terms shared by several contexts. An actor that appears in two or more journeys is a term. With the `traceability` block of `base.yaml`, `kb_verify` reports every active document that breaks this chain, and `kb_plan.py` refuses an item without its origin.
+New knowledge starts from a journey: map its steps and actors (`kb-journey`), then the lifecycles of the concepts the journey moves (states, transitions, invariants), then, per step, the decisions it depends on (rules), then the words that need a definition (terms), then the context each rule belongs to. A condition that holds only at the moment of an action stays in the lifecycle's transitions table, not in a rule; a transition links to the rule that applies in it, so the lifecycle is where an agent starts in a context. An invariant (in a lifecycle, or a rule whose nature is invariant) ends with its tolerance to a violation (the phrases in `base.yaml`), never with the mechanism that enforces it. Terms belong to the context's glossary; the root glossary holds only terms shared by several contexts. An actor that appears in two or more journeys is a term. With the `traceability` block of `base.yaml`, `kb_verify` reports every active document that breaks this chain, and `devflow kb-plan` refuses an item without its origin.
 
 ## What becomes a document
 
@@ -69,17 +69,17 @@ Test for a decision: if someone from the business would say "of course, that is 
 
 ## Scripts
 
-Deterministic work goes through the plugin's scripts (`<plugin>/scripts/`), never by hand:
+Deterministic work goes through the plugin's scripts, run as `devflow <script>` (`kb_verify.py` is `devflow kb-verify`), never by hand:
 
 | Script | Does |
 | :-- | :-- |
-| `kb_verify.py` | mechanical checks: frontmatter, types, the folder of each type, sections, links, forbidden phrases, generated index sections up to date, and allowed field values (a rule's nature), invariants' tolerance, and traceability (orphan rules and lifecycles, terms cited too little, contexts without rules or lifecycles, journeys' actors and steps) |
-| `kb_index.py` | builds the generated sections of the context indexes (lifecycles and rules of the folder, journeys that cite them) |
-| `kb_plan.py` | validates a kb-plan block (with the origin of each rule and term), records the user's approval (`approve`), adds an item (`add`, with `--from` and `--used-by`), answers whether a path is covered (`allows`) |
-| `kb_close.py` | draft -> active after checking each document as active (sections and traceability), timestamp, the entry in the base's single `log.md`, archiving the work folder |
-| `kb_search.py` | searches the base by type, tag, actor, status or text and shows who cites whom (links and term names); reads the base on each call, `--dump` writes the result to a file |
+| `devflow kb-verify` | mechanical checks: frontmatter, types, the folder of each type, sections, links, forbidden phrases, generated index sections up to date, and allowed field values (a rule's nature), invariants' tolerance, and traceability (orphan rules and lifecycles, terms cited too little, contexts without rules or lifecycles, journeys' actors and steps) |
+| `devflow kb-index` | builds the generated sections of the context indexes (lifecycles and rules of the folder, journeys that cite them) |
+| `devflow kb-plan` | validates a kb-plan block (with the origin of each rule and term), records the user's approval (`approve`), adds an item (`add`, with `--from` and `--used-by`), answers whether a path is covered (`allows`) |
+| `devflow kb-close` | draft -> active after checking each document as active (sections and traceability), timestamp, the entry in the base's single `log.md`, archiving the work folder |
+| `devflow kb-search` | searches the base by type, tag, actor, status or text and shows who cites whom (links and term names); reads the base on each call, `--dump` writes the result to a file |
 | `kb_guard.py` | plugin hook: blocks writing a base document that no approved kb plan covers, and every base document while `.kb/base.yaml` is missing |
-| `kb_check.py` | plugin hook (after Write, Edit and Bash): runs `kb_verify.py` on the base documents just written and returns their problems to Claude; in `skip_folders` the folder error is ignored |
+| `kb_check.py` | plugin hook (after Write, Edit and Bash): runs `devflow kb-verify` on the base documents just written and returns their problems to Claude; in `skip_folders` the folder error is ignored |
 
 Downloaded code stays outside the base, in the session's temporary directory.
 
@@ -87,7 +87,7 @@ Downloaded code stays outside the base, in the session's temporary directory.
 
 The process has mandatory stops. A stop only ends with an explicit answer from the user in the chat.
 
-1. **Research** → **Outline** → **stop: the user decides and approves the outline**. The approval is recorded with `kb_plan.py approve <outline.md>`; only then can the documents be written (`kb_guard.py`).
+1. **Research** → **Outline** → **stop: the user decides and approves the outline**. The approval is recorded with `devflow kb-plan approve <outline.md>`; only then can the documents be written (`kb_guard.py`).
 2. **Draft writing** → **Verification** → **Review** → **stop: the user reviews the documents**.
 3. **Closing**: only documents the user approved move from the draft status to the active status.
 
@@ -111,4 +111,4 @@ When the user corrects format, naming, style, structure or a diagram:
 - Write the name of a system, service, queue, endpoint, table or class in the base.
 - Write a base document outside a kb skill, or before the user approved its kind in the chat. The hook blocks it; do not work around it with shell commands.
 - Turn an Issue's acceptance criteria or a fix's expected behavior into a rule (kind **fix**).
-- Edit the generated sections of an index by hand: run `kb_index.py`.
+- Edit the generated sections of an index by hand: run `devflow kb-index`.

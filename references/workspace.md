@@ -1,6 +1,6 @@
 # Workspace
 
-Where devflow skills exchange files: `<vault>/issues/<id>/` (Vault path in `~/.config/devflow/config.json`). The `<id>` is either:
+Where devflow skills exchange files: `<vault>/issues/<id>/` (`vault` of `devflow ctx`; `workspace` is this folder when the argument or the branch names one that exists). The `<id>` is either:
 
 - an **Issue key** from the tracker (`[A-Z][A-Z0-9]+-\d+`, e.g. `CAT-5924`): the workspace of that Issue;
 - a **name** for work without an Issue: lowercase words with hyphens (e.g. `vendor-service-update`, `slow-job`). A name never looks like a key.
