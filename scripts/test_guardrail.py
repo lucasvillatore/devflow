@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Test of guardrail.py against a fake HOME: the hook template, filled in, blocks only added matches; register is idempotent, keeps foreign settings and backs them up.
+Also tests task_guard.py: no shell command writes a Task file or a review folder's file outside the owner script's call.
 
 Usage: python3 test_guardrail.py
 """
@@ -54,3 +55,73 @@ with tempfile.TemporaryDirectory() as home:
     assert len(json.load(open(settings))["hooks"]["PreToolUse"][0]["hooks"]) == 1
 
 print("ok: template blocks added matches only, test detects failures, register is idempotent and keeps settings")
+
+GUARD = os.path.join(HERE, "task_guard.py")
+
+with tempfile.TemporaryDirectory() as home:
+    vault = os.path.join(home, "vault")
+    ws = os.path.join(vault, "issues", "ABC-1")
+    for folder in ("tasks", "scripts", "review-pr-7", "review-pr-8"):
+        os.makedirs(os.path.join(ws, folder))
+    open(os.path.join(ws, "tasks", "2-x.md"), "w").write("---\n")
+    open(os.path.join(ws, "review-pr-7", "review.json"), "w").write("{}")
+    os.makedirs(os.path.join(home, ".config", "devflow"))
+    json.dump({"vault": vault}, open(os.path.join(home, ".config", "devflow", "config.json"), "w"))
+    env = {**os.environ, "HOME": home, "USERPROFILE": home}
+
+    def guard(tool, cwd=ws, **tool_input):
+        payload = json.dumps({"tool_name": tool, "tool_input": tool_input, "cwd": cwd})
+        return subprocess.run([sys.executable, GUARD], input=payload, capture_output=True, text=True, env=env)
+
+    def bash(command, cwd=ws):
+        return guard("Bash", cwd=cwd, command=command).returncode
+
+    blocked = [
+        "devflow review-memory pending --workspace ABC-1 --pr 7; echo x > tasks/2-x.md",
+        "devflow review-memory pending --workspace ABC-1 --pr 7 > review-pr-7/review.json",
+        "devflow tasks status --workspace ABC-1 --task 2-x > tasks/2-x.md",
+        "python3 /p/scripts/review_memory.py pending --workspace ABC-1 --pr 7 && rm tasks/2-x.md",
+        "python3 /p/scripts/tasks.py status --task 2-x | tee tasks/2-x.md",
+        'echo x > "tasks/2-x.md"', "cat a 2> tasks/2-x.md", "cat a &> tasks/2-x.md", "echo x>tasks/2-x.md",
+        "cp /tmp/a.md tasks/2-x.md", "cp /tmp/a.md tasks/", "cp -t tasks /tmp/a.md", "X=1 env Y=2 cp /tmp/a tasks/2-x.md",
+        "mv tasks/2-x.md /tmp/", "mv /tmp/a.md tasks/9-new.md", "rm -f tasks/2-x.md", "rm -rf tasks", "rm -rf review-pr-7",
+        "sudo rm review-pr-7/review.json", "dd if=/dev/zero of=tasks/2-x.md count=0", "truncate -s 0 tasks/2-x.md",
+        "python3 -c \"import os; os.remove('tasks/2-x.md')\"", "python -c \"open('tasks/2-x.md', 'w').write('x')\"",
+        "python3 -c \"open('review-pr-7/review.json', 'w')\"", "echo x > review-pr-7/notes.md",
+        f"cd {ws}/tasks && truncate --size=0 2-x.md",
+        "bash -c 'echo x > tasks/2-x.md'", 'sh -c "cat a > review-pr-7/review.json"', 'bash -lc "echo x >> tasks/2-x.md"',
+        'eval "echo x > tasks/2-x.md"', "zsh -c 'cd tasks && rm 2-x.md'", "dash -c \"bash -c 'rm tasks/2-x.md'\"",
+        "python3 -c \"open('tasks/2-x.md','w')#/tasks.py\"",
+        "python3 -c \"import os; os.remove('tasks/2-x.md') #/review_memory.py\"",
+        "python3 -c \"import shutil; shutil.rmtree('tasks')\"", "python3 -c \"import os; os.rename('tasks', '/tmp/t')\"",
+        "python3 -c \"import shutil; shutil.rmtree('review-pr-7')\"", "echo x >| tasks/2-x.md",
+        "python3 -Sc \"open('tasks/2-x.md','w')\"", "cp -rt tasks /tmp/2-x.md", "sudo -u me rm tasks/2-x.md",
+        "nice -n 5 rm tasks/2-x.md", "timeout 5 rm tasks/2-x.md", "timeout -s KILL 5 rm tasks/2-x.md",
+    ]
+    passed = [command for command in blocked if bash(command) != 2]
+    assert not passed, "should be blocked: " + " | ".join(passed)
+    allowed = [
+        "devflow review-memory record --workspace ABC-1 --pr 7 --input - <<'EOF'\n"
+        '{"text": "a > b.md", "x": "echo > tasks/2-x.md; rm tasks/2-x.md"}\nEOF',
+        "devflow review-memory pending --workspace ABC-1 --pr 7 | head -20; echo done",
+        "python3 /p/scripts/devflow.py review-memory pending --workspace ABC-1 --pr 7",
+        "python3 /p/scripts/tasks.py status --workspace ABC-1 --task 2-x --status code-review",
+        "cat tasks/2-x.md 2>/dev/null; grep x tasks/2-x.md 2>&1 | head", "cp tasks/2-x.md /tmp/copy.md",
+        'echo "a; b > tasks/2-x.md"', "rm /tmp/scratch.json", "rm scripts/in.json",
+        "python3 -c \"print(open('tasks/2-x.md').read())\"",
+        "python3 -c \"import json; print(json.load(open('review-pr-7/review.json'))['round'])\"",
+        "echo x > review-pr-8/notes.md", "rm -rf review-pr-8", "truncate -s 0 scripts/in.json",
+        "python3 -c \"import sys; sys.stdout.write(open('tasks/2-x.md').read())\"", "bash -c 'cat tasks/2-x.md | head'",
+        "python3 -c \"import shutil; shutil.rmtree('review-pr-8')\"", "sudo -u me cat tasks/2-x.md",
+        "bash -c 'devflow tasks status --workspace ABC-1 --task 2-x --status code-review'", "echo a | cat > /tmp/x",
+    ]
+    stopped = [command for command in allowed if bash(command) != 0]
+    assert not stopped, "should pass: " + " | ".join(stopped)
+    r = guard("Bash", command="devflow review-memory pending --workspace ABC-1 --pr 7; echo x > tasks/2-x.md")
+    assert "devflow tasks" in r.stderr, r.stderr
+    assert guard("Write", file_path=os.path.join(ws, "review-pr-8", "review.json")).returncode == 0, "no review.json yet"
+    assert guard("Edit", file_path=os.path.join(ws, "review-pr-8", "review.html")).returncode == 0
+    assert guard("Write", file_path=os.path.join(ws, "review-pr-7", "review.json")).returncode == 2
+    assert guard("Write", file_path=os.path.join(ws, "review-pr-7", "review.html")).returncode == 2
+
+print("ok: task_guard lets through only the owner script's own call, and blocks cp, mv, rm, dd, truncate and python -c on Task and review files")

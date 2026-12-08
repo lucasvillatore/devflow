@@ -29,7 +29,7 @@ When the work later becomes an Issue, `/devflow:pick-issue <KEY> <name>` adopts 
 
 ## Names
 
-Files and folders that skills create in a workspace are named in the configured language (`investigacao.md`, `diagramas/`, `retro.md` stays `retro.md` when the word is the same), except `index.md`, `log.md`, `scripts/` and `tasks/`, which keep their names in every language. Names are for people; skills find files by `type`.
+Files and folders that skills create in a workspace are named in the configured language (`investigacao.md`, `diagramas/`, `retro.md` stays `retro.md` when the word is the same), except `index.md`, `log.md`, `scripts/`, `tasks/` and `review-pr-<number>/` (with its `review.json`), which keep their names in every language. Names are for people; skills find files by `type`.
 
 ## Finding files inside it
 
@@ -45,7 +45,7 @@ This table is the single source of who writes and reads what (`scripts/overview.
 | `Investigation` | facts, signal, premise, corrections | investigate-issue | diagnose, draw, plan-issue, open-pr, retro |
 | `Diagnosis` | verdict on the problem | diagnose | draw, plan-issue, open-pr |
 | `Refactor` | proof of one refactoring | refactor | open-pr |
-| `Review` | record of an impact review of a pull request: the commit reviewed, the round, the verdict and the open points; the page for people sits next to it as `.html` (`references/impact-review.md`) | review-pr | review-pr |
+| `Review` | record of an impact review of a pull request, in `review-pr-<number>/` (`review-pr-range-<sha>/` for a range): the commit reviewed, the round, the verdict and its points with their group; the page for people sits next to it as `.html`, `review.json` holds the whole memory of the review, `comments.locked.json` the other reviewers' comments until they are released, and `journal.jsonl` the investigation calls (written by the `review_watch.py` hook). The others are written by `scripts/review_memory.py` (`skills/review-pr/SKILL.md`, `references/impact-review.md`); a hook blocks direct edits | review-pr | review-pr |
 | `Notes` | notes written during the sessions for the retro, each with its context; only appended to | notes | retro |
 | `Retro` | retrospective of a session, with the notes it covered | retro | |
 | `Exploration` | `exploration/<journey slug>/journey.json` (a JSON file with `"type": "Exploration"`): the journey mapped from the code, for review on its page; the user's review in `review.json` next to it (`references/exploration.md`) | kb-explore | kb-journey |
@@ -54,4 +54,4 @@ This table is the single source of who writes and reads what (`scripts/overview.
 | `diagrams/` | zoomable pages and their data | draw | |
 | `exploration/` | one folder per explored journey: `graph.json`, `results/`, `journey.json`, `review.json` (`references/exploration.md`) | kb-explore | |
 
-`log.md` has no frontmatter. `tasks/` holds only Task files. Other folders (`diagrams/`, `scripts/`, `refactor/`, `refactor-plan/`, `exploration/`) hold supporting files, not typed documents; `refactor-plan/plan.md` is the refactor plan's own record.
+`log.md` has no frontmatter. `tasks/` holds only Task files. `review-pr-<number>/` holds one review (its record is the typed document). Other folders (`diagrams/`, `scripts/`, `refactor/`, `refactor-plan/`, `exploration/`) hold supporting files, not typed documents; `refactor-plan/plan.md` is the refactor plan's own record.

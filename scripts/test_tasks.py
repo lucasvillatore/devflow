@@ -247,7 +247,7 @@ with tempfile.TemporaryDirectory() as home:
     assert shell(f"cat {third_file} 2>/dev/null; grep -n x tasks/{third_name}", cwd=ws) == 0, "reads pass"
     assert shell(f"python3 scripts/tasks.py edit --workspace {ws} --task 3-x --input in.json > out.txt") == 0
     assert shell(f"devflow tasks edit --workspace {ws} --task 3-x --input in.json > tasks/{third_name}.log", cwd=ws) == 0
-    assert shell(f"cd {ws} && ~/.local/bin/devflow tasks status --task 3-x > tasks/{third_name}") == 0
+    assert shell(f"cd {ws} && ~/.local/bin/devflow tasks status --task 3-x > tasks/{third_name}") == 2, "redirected"
     assert shell(f"echo x > tasks/{third_name} && devflow-tasks status", cwd=ws) == 2
     blocked = subprocess.run([sys.executable, guard], capture_output=True, text=True, env=env,
                              input=json.dumps({"tool_name": "Bash", "tool_input": {"command": f"echo x > {third_file}"}, "cwd": home}))

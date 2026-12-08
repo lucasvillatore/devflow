@@ -55,7 +55,8 @@ def check_shell_rules():
     assert audit.task_write("echo x | tee tasks/5-c.md") == "tasks/5-c.md"
     assert audit.task_write("cat tasks/1-plan.md 2>/dev/null; head -40 tasks/2-x.md") is None, "reads do not count"
     assert audit.task_write("cat C:\\Temp\\tasks\\b1.output > /tmp/out.txt") is None
-    assert audit.task_write("python3 scripts/tasks.py status --task 3-a > tasks/log.md") is None
+    assert audit.task_write("python3 scripts/tasks.py status --task 3-a > tasks/log.md") == "tasks/log.md", "redirected"
+    assert audit.task_write("python3 scripts/tasks.py status --task 3-a > out.txt") is None
     assert audit.task_write("python - <<'EOF'\nopen('tasks/1-a.md','w') > 1\nEOF") is None, "heredoc body is data"
     assert audit.shape("cd ~/x && git status --short && sed -n '1,40p' a/b.md") == "git status --short && sed -n <arg>"
     assert audit.shape("python3 $P/scripts/tasks.py status --workspace W --task 3-a") == \

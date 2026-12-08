@@ -7,9 +7,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* Layout: one reading column (up to 760px), most important first:
-   verdict, fix before merging, test before merging, suggestions, author's decisions,
-   checked and fine, path of the change, already like this, outside this PR, not looked at. */
+/* scripts/review_memory.py keeps this head (with the language and the title filled in) and writes the body after the main tag,
+   one reading column, in this order: header, verdict, before the diff, fix before merging, test before merging,
+   the author's three answers, suggestions, author's decisions, statements that diverge and are not a point,
+   checked and fine, proof we ask the author for, the path of the change, already like this, outside this PR,
+   not looked at, dropped, facts no conclusion cites, footer. Every class below is one the script writes. */
 :root{
   --bg:#f5f6f8; --surface:#ffffff; --ink:#1b2230; --muted:#5b6577; --line:#dde1e8;
   --accent:#2d4f8f; --accent-soft:#e8eef9;
@@ -46,30 +48,18 @@ p{margin:0}
 code{font-family:var(--font-mono);font-size:.86em;background:var(--none-soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 a{color:var(--accent)}
 .eyebrow{font-size:.82rem;color:var(--muted);letter-spacing:.02em}
-.stack{display:flex;flex-direction:column;gap:12px}
-.stack-lg{display:flex;flex-direction:column;gap:20px}
-.lead{color:var(--muted);font-size:.95rem}
 
 header{display:flex;flex-direction:column;gap:10px}
 .verdict{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--none);border-radius:8px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
 .verdict-pill{align-self:flex-start;background:var(--none-soft);color:var(--none);font-weight:600;font-size:.9rem;padding:3px 12px;border-radius:999px}
 
-.todo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media (max-width:620px){.todo{grid-template-columns:1fr}}
-.todo-col{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
-.todo-col ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px}
-.ref{color:var(--muted);font-size:.85rem;white-space:nowrap}
 
 .chip{display:inline-block;font-size:.76rem;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
 .seen{background:var(--ok-soft);color:var(--ok)}
 .code{background:var(--info-soft);color:var(--info)}
 .deduced{background:var(--warn-soft);color:var(--warn)}
 .unchecked{background:var(--none-soft);color:var(--none)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.legend{display:flex;flex-direction:column;gap:6px;font-size:.88rem;color:var(--muted)}
-.legend div{display:flex;gap:8px;align-items:baseline}
 
-.group-title{font-size:.82rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding-top:4px}
 details.finding{background:var(--surface);border:1px solid var(--line);border-radius:8px}
 details.finding>summary{list-style:none;cursor:pointer;padding:16px 18px;display:flex;gap:14px;align-items:flex-start}
 details.finding>summary::-webkit-details-marker{display:none}
@@ -86,7 +76,6 @@ details.finding[open] .toggle .closed,details.finding:not([open]) .toggle .opene
 .part ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
 .suggest{background:var(--accent-soft);border-radius:6px;padding:10px 12px}
 
-ol.questions{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px}
 .checked{display:flex;flex-direction:column;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:8px}
 .checked>div{padding:14px 18px;display:flex;flex-direction:column;gap:5px;border-bottom:1px solid var(--line)}
 .checked>div:last-child{border-bottom:0}
@@ -105,8 +94,14 @@ ol.path li.changed::after{border-color:var(--accent);background:var(--accent)}
 .tag{font-size:.74rem;font-weight:600;padding:1px 8px;border-radius:4px;white-space:nowrap}
 .tag.pr{background:var(--accent-soft);color:var(--accent)}
 .tag.falha{background:var(--warn-soft);color:var(--warn)}
+.origin{display:flex;flex-wrap:wrap;gap:6px}
 .plain{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px}
 section{display:flex;flex-direction:column;gap:14px}
+.lead{color:var(--muted);font-size:.95rem}
+.answers{background:var(--accent-soft);border-radius:8px;padding:12px 16px;font-size:.94rem}
+.unused{color:var(--muted);font-size:.88rem}
+pre{margin:0;overflow-x:auto}
+pre code{display:block;padding:10px 12px}
 footer{color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:16px}
 .verdict.ok{border-left-color:var(--ok)} .verdict.ok .verdict-pill{background:var(--ok-soft);color:var(--ok)}
 .verdict.test{border-left-color:var(--warn)} .verdict.test .verdict-pill{background:var(--warn-soft);color:var(--warn)}
@@ -115,104 +110,6 @@ footer{color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padd
 </head>
 <body>
 <main>
-<!--
-  Template of the impact review page (/devflow:review-pr). Copy this file, keep the <style> block as it is,
-  and fill the body in the configured language. Section titles and labels below are in English only as
-  placeholders: write them in the configured language. Leave out a section that has nothing in it, except
-  "Checked and fine" and "Not looked at", which are always present. No tables.
-
-  Verdict class: "verdict ok" (can go up), "verdict test" (can go up after the tests), "verdict fix" (needs fixing).
-  Origin chips: <span class="chip seen">, <span class="chip code">, <span class="chip deduced">, <span class="chip unchecked">.
--->
-
-<header>
-  <div class="eyebrow">{{repository}} · {{issue key}} · {{date}}</div>
-  <h1>PR #{{number}}: {{title of the PR}}</h1>
-  <p class="lead">{{commit reviewed, base branch, what was cut out when the PR is large}}</p>
-</header>
-
-<div class="verdict test">
-  <span class="verdict-pill">{{verdict}}</span>
-  <p>{{two or three sentences: does the PR solve what it says, and what decides the verdict}}</p>
-</div>
-
-<section>
-  <h2>{{Fix before merging}}</h2>
-  <!-- one <details class="finding" open> per point; the five items in this order -->
-  <details class="finding" open>
-    <summary>
-      <span class="num">1</span>
-      <span class="sum">
-        <h3>{{what goes wrong, as a sentence}}</h3>
-        <span class="chips"><span class="chip code">{{it is in the code}}</span></span>
-        <p>{{why it matters, one sentence}}</p>
-      </span>
-      <span class="toggle"><span class="closed">{{open}}</span><span class="opened">{{close}}</span></span>
-    </summary>
-    <div class="body">
-      <div class="part"><h4>{{What happens}}</h4><p>{{a concrete case: who does what, and the bad result}}</p></div>
-      <div class="part"><h4>{{Where this comes from}}</h4><ul><li>{{we saw it happen: ... / it is in the code: file:line / it is a deduction: ...}}</li></ul></div>
-      <div class="part"><h4>{{Weak point}}</h4><p>{{what could still show we are wrong}}</p></div>
-      <div class="part"><h4>{{If nothing is done}}</h4><p>{{the consequence}}</p></div>
-      <div class="part suggest"><h4>{{What we ask}}</h4><p>{{the fix, or the test step by step, and what closes the point}}</p></div>
-    </div>
-  </details>
-</section>
-
-<section>
-  <h2>{{Test before merging}}</h2>
-  <!-- same structure; "What we ask" is the test, step by step -->
-</section>
-
-<section>
-  <h2>{{Suggestions, the author decides}}</h2>
-  <ul class="plain"><li>{{one line each, with file:line}}</li></ul>
-</section>
-
-<section>
-  <h2>{{Author's decisions}}</h2>
-  <ul class="plain"><li>{{what the author declared as left out or accepted, and the fact it rests on}}</li></ul>
-</section>
-
-<section>
-  <h2>{{Checked and fine}}</h2>
-  <div class="checked">
-    <div>
-      <span class="claim">{{what the PR states, or what the review looked at}}</span>
-      <span class="result">{{what was found}}</span>
-      <span class="chips"><span class="chip seen">{{we saw it happen}}</span></span>
-    </div>
-  </div>
-</section>
-
-<section>
-  <h2>{{The path of the change}}</h2>
-  <ol class="path">
-    <li class="changed"><span class="step-name">{{block}} <span class="tag pr">{{the PR changes it}}</span></span><span class="step-note">{{file:line. What it does, and how it is after the PR}}</span></li>
-    <li class="fail"><span class="step-name">{{block}} <span class="tag falha">{{where it fails}}</span></span><span class="step-note">{{...}}</span></li>
-    <li><span class="step-name">{{block the diff does not touch}}</span><span class="step-note">{{...}}</span></li>
-  </ol>
-  <h3>{{Who else reaches the changed code, and who consumes what it produces}}</h3>
-  <ul class="plain"><li>{{entry point or consumer: what changes for it, and whether the PR mentions it}}</li></ul>
-</section>
-
-<section>
-  <h2>{{Already like this before this PR}}</h2>
-  <ul class="plain"><li>{{...}}</li></ul>
-</section>
-
-<section>
-  <h2>{{Outside this PR}}</h2>
-  <ul class="plain"><li>{{seen in passing, unrelated to the change; nobody has to answer}}</li></ul>
-</section>
-
-<section>
-  <h2>{{Not looked at}}</h2>
-  <ul class="plain"><li>{{what, and why}}</li></ul>
-</section>
-
-<footer>{{sources: code, logs, data, CI; read-only; nothing was published to the PR}}</footer>
-
 </main>
 </body>
 </html>
