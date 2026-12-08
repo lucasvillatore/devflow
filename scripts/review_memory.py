@@ -110,6 +110,7 @@ POINT_FIELDS = ("point", "title", "category", "relation", "claim", "links", "two
                 "reopens", "new_fact") + FIVE
 REPRODUCE_ON = ("system", "imitation")
 BEFORE_FIELDS = ("problem", "mechanism", "how_to_tell", "declared", "issue_vs_pr")
+PLAIN_FIELDS = ("pr", "verdict")
 READ_ONLY = ("pending", "show")
 FACT_FIELDS = ("fact", "ref", "text", "origin", "evidence", "journal", "absence", "tried", "blocked_by", "stopped_at")
 UNVERIFIED_FIELDS = ("tried", "blocked_by", "stopped_at")
@@ -150,7 +151,7 @@ WORDS = {
         "decisions": "Author's decisions", "checked": "Checked and fine", "proof": "Proof we ask the author for",
         "path": "The path of the change", "consumers": "Who else reaches the changed code, and who consumes what it produces",
         "already": "Already like this before this PR", "outside": "Outside this PR", "notlooked": "Not looked at",
-        "nothing_left": "Nothing was left out.", "open": "open", "close": "close",
+        "nothing_left": "Nothing was left out.",
         "what": "What happens", "states": "What the PR states", "readings": "Two readings of the statement", "comes": "Where this comes from",
         "weak": "Weak point", "ifnot": "If nothing is done", "ask": "What we ask", "exit_code": "Fix the code", "exit_statement": "Or change the statement of the PR",
         "origins": {"seen": "We saw it happen", "code": "It is in the code", "deduced": "It is a deduction", "unverified": "We could not check"},
@@ -176,6 +177,8 @@ WORDS = {
                    "happen (run the test asked, or bring a fact that defeats the reasoning); accept the risk in writing on the pull "
                    "request. Silence closes nothing.",
         "unused": "Facts recorded that no conclusion cites: {facts}",
+        "short": "In a few words", "short_labels": {"pr": "What the PR does", "verdict": "The verdict"},
+        "see_proof": "See the proof",
     },
     "pt-BR": {
         "files": ("revisao.html", "revisao.md"), "page_title": "Revisão de impacto", "no_issue": "sem Issue",
@@ -188,7 +191,7 @@ WORDS = {
         "decisions": "Decisões do autor", "checked": "Conferido e certo", "proof": "Prova que pedimos ao autor",
         "path": "O caminho da mudança", "consumers": "Quem mais chega ao código alterado, e quem consome o que ele produz",
         "already": "Já era assim antes deste PR", "outside": "Fora deste PR", "notlooked": "Não olhamos",
-        "nothing_left": "Nada ficou de fora.", "open": "abrir", "close": "fechar",
+        "nothing_left": "Nada ficou de fora.",
         "what": "O que acontece", "states": "O que o PR afirma", "readings": "Duas leituras da afirmação", "comes": "De onde vem",
         "weak": "Ponto fraco", "ifnot": "Se nada for feito", "ask": "O que pedimos", "exit_code": "Corrigir o código", "exit_statement": "Ou ajustar a frase do PR",
         "origins": {"seen": "Vimos acontecer", "code": "Está no código", "deduced": "É uma dedução", "unverified": "Não conseguimos conferir"},
@@ -214,6 +217,8 @@ WORDS = {
                    "que não acontece (rodar o teste pedido, ou trazer um fato que derruba o raciocínio); aceitar o risco por escrito "
                    "no pull request. Silêncio não fecha nada.",
         "unused": "Fatos gravados que nenhuma conclusão cita: {facts}",
+        "short": "Em poucas palavras", "short_labels": {"pr": "O que o PR faz", "verdict": "O veredito"},
+        "see_proof": "Ver a prova",
     },
 }
 CHIP = {"seen": "seen", "code": "code", "deduced": "deduced", "unverified": "unchecked"}
@@ -909,6 +914,9 @@ def pending(state, language="en"):
         out += point_pending(state, point)
     if not state.get("before"):
         out.append("Before the diff: record what is known before reading it (before: {problem, mechanism, ...})")
+    if not state.get("plain"):
+        out.append("In a few words: what the PR does and the verdict, one plain sentence each, for someone who will not read the "
+                   "code (plain: {pr, verdict})")
     if not state.get("kinds_choice"):
         out.append("Kinds of change: choose them after reading the PR (kinds: {add: [...]} with the kinds that apply, "
                    "or {none: \"why none of the extra kinds applies\"})")
@@ -1641,10 +1649,16 @@ def record_before(batch, data):
     batch.lines.append("before the diff recorded")
 
 
+def record_plain(batch, data):
+    allowed(data, PLAIN_FIELDS, "'plain'")
+    batch.state["plain"] = {key: text_of(data, key) for key in PLAIN_FIELDS}
+    batch.lines.append("in a few words recorded")
+
+
 RECORD = {"kinds": (record_kinds, False), "facts": (record_fact, True), "searches": (record_search, True),
           "reproductions": (record_reproduction, True), "checks": (record_check, True), "compares": (record_compare, True),
           "answers": (record_answer, True), "points": (record_point, True), "before": (record_before, False),
-          "path": (record_path, False)}
+          "path": (record_path, False), "plain": (record_plain, False)}
 
 
 def cmd_record(args):
@@ -1761,29 +1775,28 @@ def point_html(state, point, number, words):
         fact = find(state["facts"], link["fact"], "fact")
         muted = f" ({esc(words['not_decisive'])})" if not link["depends"] else ""
         links.append(fact_html(fact, words, muted))
-    body = []
-    if claim:
-        body.append(part(words["states"], f"<p>{md(claim['text'])}</p>"))
-    body.append(part(words["what"], f"<p>{md(point['case'])}</p>"))
-    if point["two_readings"]:
-        body.append(part(words["readings"], "<ul>" + "".join(f"<li>{esc(r)}</li>" for r in point["readings"]) + "</ul>"))
-    body.append(part(words["comes"], "<ul>" + "".join(links) + "</ul>"))
-    weak = f"<p>{md(point['weak_point'])}</p>"
-    if isinstance(point["drop"], dict):
-        reason = words["drop_reasons"][point["drop"]["reason"]]
-        weak += f"<p>{esc(words['drop_attempt'].format(reason=reason))}</p>{drop_proof(state, point, words)}"
-    body.append(part(words["weak"], weak))
-    body.append(part(words["ifnot"], f"<p>{md(point['if_nothing'])}</p>"))
+    shown = [part(words["what"], f"<p>{md(point['case'])}</p>"), part(words["ifnot"], f"<p>{md(point['if_nothing'])}</p>")]
     exits = point["exits"]
     ask = f"<p>{md(point['ask'])}</p>"
     if exits:
         ask += f"<ul><li>{esc(words['exit_code'])}: {esc(exits.get('code', ''))}</li><li>{esc(words['exit_statement'])}: {esc(exits.get('statement', ''))}</li></ul>"
-    body.append(part(words["ask"], ask, " suggest"))
-    return ('<details class="finding" open><summary>'
+    shown.append(part(words["ask"], ask, " suggest"))
+    proof = []
+    if claim:
+        proof.append(part(words["states"], f"<p>{md(claim['text'])}</p>"))
+    if point["two_readings"]:
+        proof.append(part(words["readings"], "<ul>" + "".join(f"<li>{esc(r)}</li>" for r in point["readings"]) + "</ul>"))
+    proof.append(part(words["comes"], "<ul>" + "".join(links) + "</ul>"))
+    weak = f"<p>{md(point['weak_point'])}</p>"
+    if isinstance(point["drop"], dict):
+        reason = words["drop_reasons"][point["drop"]["reason"]]
+        weak += f"<p>{esc(words['drop_attempt'].format(reason=reason))}</p>{drop_proof(state, point, words)}"
+    proof.append(part(words["weak"], weak))
+    return ('<div class="finding"><div class="head">'
             f'<span class="num">{number}</span><span class="sum"><h3>{esc(point["title"])}</h3>'
-            f'<span class="origin">{chip(words, origin)}</span><p>{esc(point["if_nothing"])}</p></span>'
-            f'<span class="toggle"><span class="closed">{esc(words["open"])}</span><span class="opened">{esc(words["close"])}</span></span>'
-            f'</summary><div class="body">{"".join(body)}</div></details>')
+            f'<span class="origin">{chip(words, origin)}</span></span></div>'
+            f'<div class="body">{"".join(shown)}</div>'
+            f'<details class="proof"><summary>{esc(words["see_proof"])}</summary><div class="body">{"".join(proof)}</div></details></div>')
 
 
 def section(title, inner):
@@ -1820,6 +1833,10 @@ def build_page(state, result, words, language):
     out = [f'<header><div class="eyebrow">{esc(pr["repository"])} · {esc(issue)} · {esc(state["opened"])}</div><h1>{esc(title)}</h1>'
            f'<p class="lead">{esc(words["lead"].format(commit=(pr["commit"] or "")[:7], base=pr["base"] or ""))}</p></header>',
            f'<div class="verdict {words["verdict_class"][result]}"><span class="verdict-pill">{esc(words["verdicts"][result])}</span><p>{esc(summary)}</p></div>']
+    if state.get("plain"):
+        labels = words["short_labels"]
+        out.append(f'<section class="short"><h2>{esc(words["short"])}</h2>'
+                   + plain(f"<strong>{esc(labels[k])}</strong>: {md(state['plain'][k])}" for k in PLAIN_FIELDS) + "</section>")
     if state.get("before") and any(state["before"].values()):
         labels = words["before_labels"]
         out.append(section(words["before"], plain(f"<strong>{esc(labels[k])}</strong>: {md(v)}" for k, v in state["before"].items() if v)))
@@ -1898,6 +1915,8 @@ def build_record(state, result, words):
     lines = ["---", "type: Review", f"title: {json.dumps(pr['title'], ensure_ascii=False)}", f"pr: {pr['repository']}#{pr['number'] or state['key']}",
              f"commit: {pr['commit']}", f"round: {state['round']}", f"verdict: {result}", f"timestamp: {today()}", "---", "",
              f"# {words['record_points']}"]
+    if state.get("plain"):
+        lines[-1:-1] = [f"# {words['short']}"] + [f"- {words['short_labels'][k]}: {state['plain'][k]}" for k in PLAIN_FIELDS] + [""]
     for point in state["points"]:
         kind = group(state, point)
         if kind in ("fix", "test"):
@@ -2030,6 +2049,8 @@ def help_text(name):
             "               group at least as heavy (fix > test > the rest).",
             "               reopens (a decision of the author the point reopens) with new_fact (the fact that defeats the reason it rests on).",
             "before         {problem, mechanism, how_to_tell?, declared?, issue_vs_pr?} what is known before the diff.",
+            "plain          {pr, verdict} what the PR does and the verdict, one plain sentence each, for a reader who will not read",
+            "               the code; the page opens with them (In a few words).",
             "path           {steps: [{name, note, mark}], consumers: [{who, what, mentioned}]} mark: changed (the PR changes it), fail (where it",
             "               fails) or none.",
             f"kinds          {{add: [..]}} adds the questions of more kinds of change, chosen from: {listed(sets)};",

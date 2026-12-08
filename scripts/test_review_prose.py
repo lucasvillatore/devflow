@@ -79,6 +79,15 @@ def test_the_skill_exempts_subagents_only_from_the_call_limit():
     assert "do not count toward the call limit" in text and "apply to them too" in text
 
 
+def test_both_files_give_the_same_rule_for_plain_words():
+    rule = ("The page is read by the author and by whoever decides the merge, often without opening the code. Write for that "
+            "reader: the title, what happens, if nothing is done, what we ask and `plain`")
+    for path in (SKILL, REFERENCE):
+        text = " ".join(read(path).split())
+        assert rule in text, f"{path} lacks the rule for plain words"
+        assert "the business effect first" in text and "no file name in a title" in text, path
+
+
 def test_page_model_holds_only_what_the_script_uses():
     page = read(PAGE)
     assert page.count("<main>") == 1, "the script cuts the model at the first <main>: write it only once"

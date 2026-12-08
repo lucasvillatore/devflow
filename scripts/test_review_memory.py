@@ -138,6 +138,9 @@ class Box:
             data["before"] = {"problem": "The alert fires daily.", "mechanism": "A timeout fails the batch."}
         if complete and not state.get("kinds_choice"):
             data["kinds"] = {"none": "only the core questions apply"}
+        if complete and not state.get("plain"):
+            data["plain"] = {"pr": "The sync job stops failing the whole batch on one timeout.",
+                             "verdict": "It can go up once the retry is tested."}
         self.ok("record", data)
         if complete:
             self.ok("comments")
@@ -512,6 +515,7 @@ def test_checked_and_fine_cannot_be_empty(box):
         box.rec("answers",{"question": q, "status": "not-looked", "tried": "t", "blocked_by": "b"})
     box.rec("before", {"problem": "The alert fires daily.", "mechanism": "A timeout fails the batch."})
     box.rec("kinds", {"none": "only the core questions apply"})
+    box.rec("plain", {"pr": "Nothing could be looked at.", "verdict": "It cannot close yet."})
     box.ok("comments")
     assert "Checked and fine is empty" in box.pending()
     r = box.run("close")
@@ -1810,6 +1814,7 @@ def test_close_needs_before_kinds_and_released_comments(box):
     box.rec_refused("kinds", {"add": ["flow"], "none": "x"}, "none")
     box.rec("before", {"problem": "The alert fires daily.", "mechanism": "A timeout fails the batch."})
     box.rec("kinds", {"none": "a rename only, no flow, screen, refactor or rule"})
+    box.rec("plain", {"pr": "Renames a field.", "verdict": "It can go up."})
     pending = box.pending()
     assert "Before the diff" not in pending and "Kinds of change" not in pending and "Comments of other reviewers" in pending, pending
     assert box.run("close").returncode != 0
@@ -1937,6 +1942,37 @@ def test_an_absence_reproduced_on_an_imitation_stays_weak(box):
     assert box.state()["facts"][absent - 1]["origin"] == "deduced", box.state()["facts"][absent - 1]
     box.rec("points", {"point": p1, "drop": {"reason": "refuted", "facts": [absent]}})
     assert box.group_of(p1).startswith(f"point {p1} [fix]"), box.group_of(p1)
+
+
+@sandbox
+def test_the_page_opens_in_plain_words(box):
+    box.open()
+    box.settle(complete=False)
+    box.rec("before", {"problem": "The alert fires daily.", "mechanism": "A timeout fails the batch."})
+    box.rec("kinds", {"none": "a rename only"})
+    box.ok("comments")
+    assert "In a few words" in box.pending(), box.pending()
+    r = box.run("close")
+    assert r.returncode != 0 and "In a few words" in r.stderr, r.stderr
+    box.rec_refused("plain", {"pr": "x"}, "verdict")
+    box.rec_refused("plain", {"pr": "x", "verdict": "y", "other": "z"}, "other")
+    box.rec("plain", {"pr": "Orders <b>stop</b> failing on one timeout.", "verdict": "It can go up once the retry is tested."})
+    assert "In a few words" not in box.pending()
+    code = box.fact("the wrapper hands over the error", "code", "wrapper.py:94")
+    box.point(title="The token can leave through the log", category="leak", relation="causes",
+              links=[code], **five(ask="Open one log line and look for the header"))
+    box.ok("close")
+    page = open(os.path.join(box.folder, "review.html"), encoding="utf-8").read()
+    assert page.index('class="verdict') < page.index('class="short"') < page.index("<h2>Before the diff"), \
+        "the plain summary comes right after the verdict"
+    assert "In a few words" in page and "Orders &lt;b&gt;stop&lt;/b&gt; failing on one timeout." in page
+    assert "It can go up once the retry is tested." in page
+    card = page.split('<div class="finding">')[1]
+    shown, proof = card.split('<details class="proof">', 1)
+    assert "Open one log line and look for the header" in shown and "What we ask" in shown, shown
+    assert "wrapper.py:94" not in shown and "wrapper.py:94" in proof and "Weak point" in proof, proof
+    record = open(os.path.join(box.folder, "review.md"), encoding="utf-8").read()
+    assert "Orders <b>stop</b> failing on one timeout." in record, record
 
 
 def main():

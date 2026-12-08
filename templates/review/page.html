@@ -8,7 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* scripts/review_memory.py keeps this head (with the language and the title filled in) and writes the body after the main tag,
-   one reading column, in this order: header, verdict, before the diff, fix before merging, test before merging,
+   one reading column, in this order: header, verdict, in a few words, before the diff, fix before merging, test before merging
+   (each point shows what happens, if nothing is done and what we ask; its proof is folded under "see the proof"),
    the author's three answers, suggestions, author's decisions, statements that diverge and are not a point,
    checked and fine, proof we ask the author for, the path of the change, already like this, outside this PR,
    not looked at, dropped, facts no conclusion cites, footer. Every class below is one the script writes. */
@@ -60,15 +61,14 @@ header{display:flex;flex-direction:column;gap:10px}
 .deduced{background:var(--warn-soft);color:var(--warn)}
 .unchecked{background:var(--none-soft);color:var(--none)}
 
-details.finding{background:var(--surface);border:1px solid var(--line);border-radius:8px}
-details.finding>summary{list-style:none;cursor:pointer;padding:16px 18px;display:flex;gap:14px;align-items:flex-start}
-details.finding>summary::-webkit-details-marker{display:none}
-details.finding>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.short{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 20px;gap:10px}
+.finding{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.head{padding:16px 18px;display:flex;gap:14px;align-items:flex-start}
 .num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:.9rem;display:flex;align-items:center;justify-content:center}
 .sum{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
-.sum p{color:var(--muted);font-size:.94rem}
-.toggle{flex:none;color:var(--muted);font-size:.8rem;padding-top:5px}
-details.finding[open] .toggle .closed,details.finding:not([open]) .toggle .opened{display:none}
+details.proof{border-top:1px solid var(--line)}
+details.proof>summary{cursor:pointer;padding:10px 18px 10px 60px;color:var(--muted);font-size:.88rem}
+details.proof>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .body{border-top:1px solid var(--line);padding:16px 18px 18px 60px;display:flex;flex-direction:column;gap:14px}
 @media (max-width:520px){.body{padding-left:18px}}
 .part{display:flex;flex-direction:column;gap:6px}
