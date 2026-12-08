@@ -55,7 +55,8 @@
         "kb-explore",
         "notes",
         "find-invariants",
-        "kanban"
+        "kanban",
+        "review-pr"
       ]
     }
   }

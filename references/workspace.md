@@ -45,6 +45,7 @@ This table is the single source of who writes and reads what (`scripts/overview.
 | `Investigation` | facts, signal, premise, corrections | investigate-issue | diagnose, draw, plan-issue, open-pr, retro |
 | `Diagnosis` | verdict on the problem | diagnose | draw, plan-issue, open-pr |
 | `Refactor` | proof of one refactoring | refactor | open-pr |
+| `Review` | record of an impact review of a pull request: the commit reviewed, the round, the verdict and the open points; the page for people sits next to it as `.html` (`references/impact-review.md`) | review-pr | review-pr |
 | `Notes` | notes written during the sessions for the retro, each with its context; only appended to | notes | retro |
 | `Retro` | retrospective of a session, with the notes it covered | retro | |
 | `Exploration` | `exploration/<journey slug>/journey.json` (a JSON file with `"type": "Exploration"`): the journey mapped from the code, for review on its page; the user's review in `review.json` next to it (`references/exploration.md`) | kb-explore | kb-journey |
