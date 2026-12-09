@@ -396,7 +396,6 @@ class Engine {
     this.timer = null;
     this.timers = [];
     this.resolveRun = null;
-    this.active = false;
     this.speed = this.DUR.speeds[this.DUR.default_speed] || 1;
     this.prev = null;
     this.ringShown = false;
@@ -579,7 +578,7 @@ class Engine {
     if (el) Engine.setOpen(el, true);
     this.tryOpen = true;
     this.refresh();
-    if (this.active && D.narrow() && el) this.scrollInto(el);
+    if (D.narrow() && el) this.scrollInto(el);
   }
 
   toggleExpand(el) {
@@ -613,11 +612,19 @@ class Engine {
     });
   }
 
+  clearAnimations() {
+    this.stage.querySelectorAll(".demo-new, .demo-appear, .demo-stamp, .demo-fade, .demo-typing").forEach((el) => {
+      el.classList.remove("demo-new", "demo-appear", "demo-stamp", "demo-fade", "demo-typing");
+      el.style.width = "";
+    });
+  }
+
   render(info, ctx) {
     const c = info.c;
     const step = this.model.steps[c.step];
     const prev = this.prev;
     this.last = info;
+    this.clearAnimations();
     if (ctx.still) this.stage.classList.add("demo-still");
     this.stage.setAttribute("data-layout", c.layout);
     this.stage.setAttribute("data-scene", c.scene || "");
@@ -642,6 +649,7 @@ class Engine {
     this.renderModal(c, info.beat);
     this.renderBar(info);
     this.renderList(info);
+    if (c.choice.open && !(prev && prev.c.step === c.step && prev.c.choice.open)) this.focusFirstOption();
     if (ctx.still) void this.stage.offsetWidth;
     this.layoutOverlays(info, ctx);
     if (ctx.still) {
@@ -734,6 +742,7 @@ class Engine {
 
   renderAgent(c, ctx) {
     const t = c.agent;
+    this.agentEl.toggleAttribute("data-empty", !t);
     if (t === this.agentShown) return;
     this.agentShown = t;
     this.agentText.textContent = t;
@@ -813,7 +822,6 @@ class Engine {
   stepBtn(s, via) {
     const b = D.h("button", { type: "button", class: "demo-list-step", "data-step": s.id, text: s.title });
     b.addEventListener("click", () => {
-      this.active = true;
       if (via) this.choices[via.at] = via.opt;
       this.goTo(s.id, null);
       this.focusControl();
@@ -885,7 +893,7 @@ class Engine {
   }
 
   setRingRect(a, p) {
-    const gap = 2;
+    const gap = 3;
     this.ringEl.style.left = a.left - p.left - gap + "px";
     this.ringEl.style.top = a.top - p.top - gap + "px";
     this.ringEl.style.width = a.width + gap * 2 + "px";
@@ -912,35 +920,39 @@ class Engine {
       this.ringEl.style.transition = "";
     }
     this.ringEl.style.visibility = "visible";
-    this.ringEl.setAttribute("data-solid", a.width * a.height > p.width * p.height * 0.18 || r.target === "choice" ? "1" : "0");
     if (r.pulse) this.ringEl.setAttribute("data-pulse", "1");
     else this.ringEl.removeAttribute("data-pulse");
     this.ringShown = true;
-    if (this.active && D.narrow() && ctx.scroll !== false) this.scrollInto(el);
+    if (D.narrow() && ctx.scroll !== false) this.scrollInto(el);
   }
 
-  static linkPath(o, d, p) {
+  static linkPath(o, d, p, shift) {
     const y1 = o.top + o.height / 2 - p.top;
-    const y2 = d.top + d.height / 2 - p.top;
-    if (o.right < d.left - 10) {
-      const x1 = o.right - p.left;
-      const x2 = d.left - p.left;
-      return `M${x1},${y1} C${x1 + 40},${y1} ${x2 - 40},${y2} ${x2},${y2}`;
-    }
-    const xa = Math.min(o.left, d.left) - p.left;
-    return `M${o.left - p.left},${y1} C${xa - 26},${y1} ${xa - 26},${y2} ${d.left - p.left},${y2}`;
+    const y2 = d.top + d.height / 2 - p.top + shift;
+    const x1 = o.right - p.left;
+    const x2 = Math.max(d.left - p.left, x1 + 8);
+    const xm = x1 + (x2 - x1) / 2;
+    return `M${x1},${y1} C${xm},${y1} ${xm},${y2} ${x2},${y2}`;
   }
 
   drawLinks(c) {
     this.linksEl.replaceChildren();
     if (D.narrow()) return;
     const p = this.stage.getBoundingClientRect();
+    const seen = {};
+    const total = {};
+    c.links.forEach(([, to]) => {
+      total[to] = (total[to] || 0) + 1;
+    });
     c.links.forEach(([from, to]) => {
       const a = this.resolveEl(from);
       const b = this.resolveEl(to);
+      const i = seen[to] || 0;
+      seen[to] = i + 1;
       if (!D.visible(a) || !D.visible(b)) return;
       const el = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      el.setAttribute("d", Engine.linkPath(a.getBoundingClientRect(), b.getBoundingClientRect(), p));
+      const shift = (i - (total[to] - 1) / 2) * 6;
+      el.setAttribute("d", Engine.linkPath(a.getBoundingClientRect(), b.getBoundingClientRect(), p, shift));
       this.linksEl.append(el);
     });
   }
@@ -1009,7 +1021,7 @@ class Engine {
   }
 
   scrollToStage() {
-    if (!(this.active && D.narrow())) return;
+    if (!D.narrow()) return;
     window.scrollTo({ top: Math.max(0, this.stage.getBoundingClientRect().top + window.scrollY - this.barEl.offsetHeight - 8), behavior: "instant" });
   }
 
@@ -1058,7 +1070,7 @@ class Engine {
     this.bodyEl.setAttribute("data-ready", "0");
     const changed = this.cur.id !== stepId;
     this.cur = { id: stepId, K: K == null ? null : Number(K) };
-    const info = this.show(this.cur.K, false, { reset: changed, scroll: K == null });
+    const info = this.show(this.cur.K, false, { reset: changed });
     if (changed) this.scrollToStage();
     this.writeHash(info, this.cur.K != null);
     this.settled();
@@ -1118,6 +1130,12 @@ class Engine {
     return Boolean(this.last && this.last.c.choice.open);
   }
 
+  focusFirstOption() {
+    const ae = document.activeElement;
+    const first = this.choiceEl.querySelector(".demo-opt");
+    if (first && (ae === document.body || ae === document.documentElement || this.root.contains(ae))) first.focus({ preventScroll: true });
+  }
+
   focusControl() {
     const first = this.pendingChoice() ? this.choiceEl.querySelector(".demo-opt") : this.B.next;
     const t = !first || first.disabled ? this.B.back : first;
@@ -1133,7 +1151,6 @@ class Engine {
     const s = this.model.steps[this.cur.id];
     const n = this.model.nextId(s, this.model.pickOf(s, this.choices, false));
     if (!n) return;
-    this.active = true;
     this.run(n, 0, true);
     this.focusControl();
   }
@@ -1142,20 +1159,17 @@ class Engine {
     const path = this.model.pathFor(this.choices);
     const i = path.indexOf(this.cur.id);
     if (i <= 0) return;
-    this.active = true;
     this.goTo(path[i - 1], null);
     this.focusControl();
   }
 
   repeat() {
-    this.active = true;
     this.tryOpen = false;
     this.run(this.cur.id, 0, true);
     this.focusControl();
   }
 
   restart() {
-    this.active = true;
     this.choices = {};
     this.run(this.S.steps[0].id, 0, true);
     this.focusControl();
@@ -1165,7 +1179,6 @@ class Engine {
     const step = this.model.steps[this.cur.id];
     if (!step.choice || !this.model.optOf(step, optId)) return;
     this.cancel();
-    this.active = true;
     this.choices[step.id] = optId;
     if (D.reduced()) this.goTo(step.id, null);
     else this.run(step.id, this.model.beatsOf(step, null).length, false);
