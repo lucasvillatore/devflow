@@ -1,0 +1,20 @@
+<style>
+.cd-page { font-family: system-ui, sans-serif; background: #ffffff; color: #1f2328; border: 1px solid #d0d7de; border-radius: 6px; font-size: 13px; }
+.cd-head { padding: 8px 12px; background: #f6f8fa; border-bottom: 1px solid #d0d7de; font-weight: 600; }
+.cd-line { font-family: ui-monospace, monospace; padding: 2px 12px; white-space: pre; }
+.cd-add { background: #dafbe1; }
+.cd-del { background: #ffebe9; }
+.cd-line[data-state~="failing"] { background: #ffd8d3; border-left: 4px solid #cf222e; }
+.cd-more { padding: 8px 12px; border-top: 1px solid #d0d7de; background: #f6f8fa; }
+.cd-verdict { padding: 6px 12px; font-weight: 600; }
+</style>
+<div class="cd-page">
+  <div class="cd-head" data-line>src/webhooks/retry.js</div>
+  <div class="cd-line cd-del" data-line data-target="line-1">- send(hook)</div>
+  <div class="cd-line cd-add" data-line data-target="line-2" data-copy="for (attempt = 0; attempt &lt; 3; attempt++)">+ for (attempt = 0; attempt &lt; 3; attempt++) {</div>
+  <div class="cd-line cd-add" data-line data-target="line-3">+   if (send(hook).ok) break</div>
+  <div class="cd-line cd-add" data-line data-target="line-4">+   sleep(1000)</div>
+  <div class="cd-line cd-add" data-line>+ }</div>
+  <div class="cd-verdict" data-line data-target="verdict">Not run yet</div>
+  <div class="cd-more" data-expand data-target="tests" tabindex="0">Test file: retry.test.js (2 tests)</div>
+</div>

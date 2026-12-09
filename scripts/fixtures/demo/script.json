@@ -1,0 +1,376 @@
+{
+  "version": 1,
+  "title": "How a pull request review works",
+  "lang": "en",
+  "limits": {
+    "steps_min": 6,
+    "steps_max": 10
+  },
+  "exceptions": [
+    {
+      "step": "sort-criteria",
+      "limit": "step_ms_max",
+      "value": 7000,
+      "reason": "two items, one modal each"
+    }
+  ],
+  "values": {
+    "pr": "#57",
+    "author": "Ana",
+    "repo": "shop-api",
+    "branch": "retry-webhooks"
+  },
+  "names": [
+    {
+      "name": "Memory",
+      "avoid": [
+        "context",
+        "scratchpad"
+      ]
+    }
+  ],
+  "technical_terms": [
+    "exponential backoff"
+  ],
+  "screens": [
+    {
+      "id": "pr",
+      "place": "On the PR",
+      "short": "PR",
+      "file": "screens/pr.html"
+    },
+    {
+      "id": "code",
+      "place": "In the code",
+      "short": "code",
+      "file": "screens/code.html"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "open",
+      "title": "Open"
+    },
+    {
+      "id": "investigate",
+      "title": "Investigate"
+    },
+    {
+      "id": "judge",
+      "title": "Judge"
+    },
+    {
+      "id": "result",
+      "title": "Result"
+    }
+  ],
+  "steps": [
+    {
+      "id": "request",
+      "chapter": "open",
+      "title": "The request",
+      "scene": "terminal",
+      "layout": "screen",
+      "narration": "The agent receives the request to review pull request {{pr}}.",
+      "note": "The terminal is where the agent gets the request and calls its tools.",
+      "moments": [
+        {
+          "type": "terminal",
+          "line": {
+            "id": "r1",
+            "kind": "request",
+            "text": "Review {{pr}} of {{repo}} and say if it can merge."
+          }
+        },
+        {
+          "type": "terminal",
+          "line": {
+            "id": "c1",
+            "kind": "call",
+            "text": "gh pr view 57",
+            "counter": 1
+          }
+        },
+        {
+          "type": "terminal",
+          "line": {
+            "id": "t1",
+            "kind": "result",
+            "text": "Open, 2 criteria, 1 file changed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "read-pr",
+      "chapter": "open",
+      "title": "Reading the PR",
+      "scene": "pr",
+      "layout": "screen",
+      "narration": "The agent opens the PR and numbers the sentences of its description.",
+      "note": "Numbering the sentences lets the agent point to each one later.",
+      "moments": [
+        {
+          "type": "focus",
+          "target": "pr.title"
+        },
+        {
+          "type": "hide",
+          "target": "pr.draft"
+        },
+        {
+          "type": "mark",
+          "target": "pr.sentence-1",
+          "state": "numbered"
+        },
+        {
+          "type": "mark",
+          "target": "pr.sentence-2",
+          "state": "numbered"
+        },
+        {
+          "type": "text",
+          "target": "pr.counter",
+          "text": "2 sentences"
+        },
+        {
+          "type": "wait"
+        }
+      ]
+    },
+    {
+      "id": "save-criteria",
+      "chapter": "investigate",
+      "title": "Saving the criteria",
+      "scene": "pr",
+      "layout": "split",
+      "narration": "The agent copies the two acceptance criteria into the Memory.",
+      "note": "The Memory is a JSON file the agent rereads before it decides.",
+      "moments": [
+        {
+          "type": "collect",
+          "from": "pr.criterion-1",
+          "line": {
+            "id": "m1",
+            "text": "Failed webhooks are retried up to 3 times"
+          }
+        },
+        {
+          "type": "collect",
+          "from": "pr.criterion-2",
+          "line": {
+            "id": "m2",
+            "text": "Retries wait longer each time",
+            "rewritten": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "sort-criteria",
+      "chapter": "investigate",
+      "title": "Sorting the criteria",
+      "scene": "pr",
+      "layout": "split",
+      "narration": "The agent sorts each criterion as behavior or quality.",
+      "note": "Behavior says what happens; quality says how well. Exponential backoff is a quality.",
+      "moments": [
+        {
+          "type": "classify",
+          "item": "memory.m1",
+          "title": "What kind of criterion is this?",
+          "options": [
+            {
+              "id": "behavior",
+              "label": "Behavior",
+              "explain": "Says what the system does"
+            },
+            {
+              "id": "quality",
+              "label": "Quality",
+              "explain": "Says how well it must do it"
+            }
+          ],
+          "chosen": "behavior",
+          "reason": "It says what happens after a failure"
+        },
+        {
+          "type": "classify",
+          "item": "memory.m2",
+          "title": "What kind of criterion is this?",
+          "options": [
+            {
+              "id": "behavior",
+              "label": "Behavior",
+              "explain": "Says what the system does"
+            },
+            {
+              "id": "quality",
+              "label": "Quality",
+              "explain": "Says how well it must do it"
+            }
+          ],
+          "chosen": "quality",
+          "reason": "It sets how the retries are spaced"
+        }
+      ]
+    },
+    {
+      "id": "read-code",
+      "chapter": "investigate",
+      "title": "Reading the change",
+      "scene": "code",
+      "layout": "split",
+      "narration": "The agent opens the code diff and copies what the retry loop does.",
+      "note": "The badge on the Memory line says where the fact came from.",
+      "moments": [
+        {
+          "type": "focus",
+          "target": "code.line-2"
+        },
+        {
+          "type": "collect",
+          "from": "code.line-2",
+          "line": {
+            "id": "m3",
+            "text": "Retry loop stops after 3 attempts",
+            "origin": "code:44",
+            "rewritten": true
+          },
+          "agent": "Copying what the retry loop does"
+        }
+      ],
+      "try": {
+        "text": "See the test file",
+        "target": "code.tests"
+      }
+    },
+    {
+      "id": "compare",
+      "chapter": "judge",
+      "title": "Does the code match?",
+      "scene": "code",
+      "layout": "split",
+      "narration": "The agent checks the code against the second criterion.",
+      "note": "A decision links its evidence to the Memory line and says why.",
+      "moments": [
+        {
+          "type": "focus",
+          "target": "memory.m3"
+        },
+        {
+          "type": "agent",
+          "text": "Comparing the code with the criteria"
+        },
+        {
+          "type": "decide",
+          "target": "memory.m2",
+          "evidence": [
+            "code.line-2",
+            "code.line-4"
+          ],
+          "label": {
+            "kind": "diverges",
+            "text": "Diverges"
+          },
+          "why": "The wait is a fixed 1 second, so it never grows"
+        }
+      ]
+    },
+    {
+      "id": "your-call",
+      "chapter": "judge",
+      "title": "Your call",
+      "scene": "code",
+      "layout": "screen",
+      "narration": "The agent asks what to do about the retry delay that diverges.",
+      "note": "A test would prove the divergence; dropping the sentence would hide it.",
+      "moments": [
+        {
+          "type": "focus",
+          "target": "code.line-4"
+        }
+      ],
+      "choice": {
+        "prompt": "Test the retry delay or drop the sentence?",
+        "options": [
+          {
+            "id": "test",
+            "key": "1",
+            "label": "Test it",
+            "default": true,
+            "moments": [
+              {
+                "type": "agent",
+                "text": "Running the retry test"
+              },
+              {
+                "type": "mark",
+                "target": "code.line-4",
+                "state": "failing"
+              },
+              {
+                "type": "text",
+                "target": "code.verdict",
+                "text": "1 test fails: the delay stays at 1 s"
+              }
+            ]
+          },
+          {
+            "id": "drop",
+            "key": "2",
+            "label": "Drop it",
+            "moments": [
+              {
+                "type": "agent",
+                "text": "Dropping the sentence"
+              }
+            ],
+            "goto": "drop-refused"
+          }
+        ]
+      },
+      "next": "verdict"
+    },
+    {
+      "id": "drop-refused",
+      "chapter": "judge",
+      "title": "Dropping is refused",
+      "scene": "terminal",
+      "layout": "screen",
+      "narration": "The agent refuses to drop a criterion that diverges without a test.",
+      "note": "A refusal is shown in red so the viewer sees the agent said no.",
+      "moments": [
+        {
+          "type": "terminal",
+          "line": {
+            "id": "x1",
+            "kind": "refusal",
+            "text": "Refused: the criterion diverges and has no test."
+          }
+        }
+      ],
+      "next": "verdict"
+    },
+    {
+      "id": "verdict",
+      "chapter": "result",
+      "title": "The verdict",
+      "scene": "terminal",
+      "layout": "screen",
+      "end": true,
+      "narration": "The agent answers the request with its verdict on {{pr}}.",
+      "note": "The result is what the person asked for in the first step.",
+      "moments": [
+        {
+          "type": "terminal",
+          "line": {
+            "id": "d1",
+            "kind": "done",
+            "text": "Needs changes: the retry delay is fixed at 1 s."
+          }
+        }
+      ]
+    }
+  ]
+}

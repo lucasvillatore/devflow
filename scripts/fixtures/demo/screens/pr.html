@@ -1,0 +1,29 @@
+<style>
+.pr-page { font-family: system-ui, sans-serif; background: #ffffff; color: #1f2328; border: 1px solid #d0d7de; border-radius: 6px; padding: 14px; font-size: 14px; }
+.pr-row { padding: 6px 0; border-bottom: 1px solid #eaeef2; }
+.pr-title { font-size: 18px; font-weight: 600; }
+.pr-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; background: #1a7f37; color: #ffffff; font-size: 12px; }
+.pr-draft { display: inline-block; padding: 1px 8px; border-radius: 10px; background: #57606a; color: #ffffff; font-size: 12px; }
+.pr-label { display: inline-block; padding: 1px 8px; border-radius: 10px; background: #8250df; color: #ffffff; font-size: 12px; }
+.pr-sentence[data-state~="numbered"]::before { content: "#"; font-weight: 700; margin-right: 4px; color: #0a3069; }
+.pr-criteria { margin: 8px 0 0 0; padding: 0; list-style: none; }
+.pr-criteria li { padding: 4px 0; }
+</style>
+<div class="pr-page">
+  <div class="pr-row" data-line data-target="title">
+    <span class="pr-title">Retry failed webhooks</span> <span class="pr-badge">Open</span>
+    <span class="pr-draft" data-target="draft">Draft</span>
+    <span class="pr-label" data-target="needs-work" data-initial="hidden">Needs work</span>
+  </div>
+  <div class="pr-row" data-line>{{author}} wants to merge {{branch}} into main in {{repo}} as {{pr}}</div>
+  <div class="pr-row" data-line>
+    <span class="pr-sentence" data-target="sentence-1">Failed webhooks are sent again.</span>
+    <span class="pr-sentence" data-target="sentence-2">Each retry waits longer.</span>
+    <span data-target="counter">0 sentences</span>
+  </div>
+  <div class="pr-row" data-line>Acceptance criteria</div>
+  <ul class="pr-criteria">
+    <li data-line data-target="criterion-1" data-copy="Failed webhooks are retried up to 3 times">- Failed webhooks are retried up to 3 times</li>
+    <li data-line data-target="criterion-2">Delay between retries grows (1 s, 2 s, 4 s)</li>
+  </ul>
+</div>

@@ -1,0 +1,6415 @@
+{
+  "step=compare": {
+    "agent": "Comparing the code with the criteria",
+    "beat": 8,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [
+      [
+        "code.line-2",
+        "memory.m2"
+      ],
+      [
+        "code.line-4",
+        "memory.m2"
+      ]
+    ],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m2"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "shown": [],
+    "step": "compare",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=compare&beat=0": {
+    "agent": "",
+    "beat": 0,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m3"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "shown": [],
+    "step": "compare",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=compare&beat=1": {
+    "agent": "",
+    "beat": 1,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m3"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "shown": [],
+    "step": "compare",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=compare&beat=2": {
+    "agent": "Comparing the code with the criteria",
+    "beat": 2,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m3"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "shown": [],
+    "step": "compare",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=compare&beat=3": {
+    "agent": "Comparing the code with the criteria",
+    "beat": 3,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "code.line-2"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "shown": [],
+    "step": "compare",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=compare&beat=4": {
+    "agent": "Comparing the code with the criteria",
+    "beat": 4,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [
+      [
+        "code.line-2",
+        "memory.m2"
+      ]
+    ],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "code.line-2"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "shown": [],
+    "step": "compare",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=compare&beat=5": {
+    "agent": "Comparing the code with the criteria",
+    "beat": 5,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [
+      [
+        "code.line-2",
+        "memory.m2"
+      ]
+    ],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "code.line-4"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "shown": [],
+    "step": "compare",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=compare&beat=6": {
+    "agent": "Comparing the code with the criteria",
+    "beat": 6,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [
+      [
+        "code.line-2",
+        "memory.m2"
+      ],
+      [
+        "code.line-4",
+        "memory.m2"
+      ]
+    ],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "code.line-4"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "shown": [],
+    "step": "compare",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=compare&beat=7": {
+    "agent": "Comparing the code with the criteria",
+    "beat": 7,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [
+      [
+        "code.line-2",
+        "memory.m2"
+      ],
+      [
+        "code.line-4",
+        "memory.m2"
+      ]
+    ],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m2"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "shown": [],
+    "step": "compare",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=compare&beat=8": {
+    "agent": "Comparing the code with the criteria",
+    "beat": 8,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [
+      [
+        "code.line-2",
+        "memory.m2"
+      ],
+      [
+        "code.line-4",
+        "memory.m2"
+      ]
+    ],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m2"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "shown": [],
+    "step": "compare",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=drop-refused&beat=0&choice=your-call:drop": {
+    "agent": "",
+    "beat": 0,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call",
+      "drop-refused"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "terminal",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call"
+    ],
+    "shown": [],
+    "step": "drop-refused",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=drop-refused&beat=1&choice=your-call:drop": {
+    "agent": "",
+    "beat": 1,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call",
+      "drop-refused"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "terminal",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call"
+    ],
+    "shown": [],
+    "step": "drop-refused",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      },
+      {
+        "id": "x1",
+        "kind": "refusal",
+        "text": "Refused: the criterion diverges and has no test."
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=drop-refused&choice=your-call:drop": {
+    "agent": "",
+    "beat": 1,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call",
+      "drop-refused"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "terminal",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call"
+    ],
+    "shown": [],
+    "step": "drop-refused",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      },
+      {
+        "id": "x1",
+        "kind": "refusal",
+        "text": "Refused: the criterion diverges and has no test."
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=read-code": {
+    "agent": "Copying what the retry loop does",
+    "beat": 7,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m3"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "shown": [],
+    "step": "read-code",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": true,
+      "open": false
+    }
+  },
+  "step=read-code&beat=0": {
+    "agent": "",
+    "beat": 0,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "shown": [],
+    "step": "read-code",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=read-code&beat=1": {
+    "agent": "",
+    "beat": 1,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "code.line-2"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "shown": [],
+    "step": "read-code",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=read-code&beat=2": {
+    "agent": "Copying what the retry loop does",
+    "beat": 2,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "code.line-2"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "shown": [],
+    "step": "read-code",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=read-code&beat=3": {
+    "agent": "Copying what the retry loop does",
+    "beat": 3,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "code.line-2"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "shown": [],
+    "step": "read-code",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=read-code&beat=4": {
+    "agent": "Copying what the retry loop does",
+    "beat": 4,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "code.line-2"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "shown": [],
+    "step": "read-code",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=read-code&beat=5": {
+    "agent": "Copying what the retry loop does",
+    "beat": 5,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": null,
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m3"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "shown": [],
+    "step": "read-code",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=read-code&beat=6": {
+    "agent": "Copying what the retry loop does",
+    "beat": 6,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m3"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "shown": [],
+    "step": "read-code",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=read-code&beat=7": {
+    "agent": "Copying what the retry loop does",
+    "beat": 7,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m3"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "shown": [],
+    "step": "read-code",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": true,
+      "open": false
+    }
+  },
+  "step=read-pr": {
+    "agent": "",
+    "beat": 6,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [],
+    "path": [
+      "request",
+      "read-pr"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "pr.title"
+    },
+    "scene": "pr",
+    "seen": [
+      "request"
+    ],
+    "shown": [],
+    "step": "read-pr",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=read-pr&beat=0": {
+    "agent": "",
+    "beat": 0,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [],
+    "layout": "screen",
+    "links": [],
+    "marks": {},
+    "memory": [],
+    "path": [
+      "request",
+      "read-pr"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "pr",
+    "seen": [
+      "request"
+    ],
+    "shown": [],
+    "step": "read-pr",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {},
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=read-pr&beat=1": {
+    "agent": "",
+    "beat": 1,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [],
+    "layout": "screen",
+    "links": [],
+    "marks": {},
+    "memory": [],
+    "path": [
+      "request",
+      "read-pr"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "pr.title"
+    },
+    "scene": "pr",
+    "seen": [
+      "request"
+    ],
+    "shown": [],
+    "step": "read-pr",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {},
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=read-pr&beat=2": {
+    "agent": "",
+    "beat": 2,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {},
+    "memory": [],
+    "path": [
+      "request",
+      "read-pr"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "pr.title"
+    },
+    "scene": "pr",
+    "seen": [
+      "request"
+    ],
+    "shown": [],
+    "step": "read-pr",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {},
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=read-pr&beat=3": {
+    "agent": "",
+    "beat": 3,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ]
+    },
+    "memory": [],
+    "path": [
+      "request",
+      "read-pr"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "pr.title"
+    },
+    "scene": "pr",
+    "seen": [
+      "request"
+    ],
+    "shown": [],
+    "step": "read-pr",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {},
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=read-pr&beat=4": {
+    "agent": "",
+    "beat": 4,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [],
+    "path": [
+      "request",
+      "read-pr"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "pr.title"
+    },
+    "scene": "pr",
+    "seen": [
+      "request"
+    ],
+    "shown": [],
+    "step": "read-pr",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {},
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=read-pr&beat=5": {
+    "agent": "",
+    "beat": 5,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [],
+    "path": [
+      "request",
+      "read-pr"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "pr.title"
+    },
+    "scene": "pr",
+    "seen": [
+      "request"
+    ],
+    "shown": [],
+    "step": "read-pr",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=read-pr&beat=6": {
+    "agent": "",
+    "beat": 6,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [],
+    "path": [
+      "request",
+      "read-pr"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "pr.title"
+    },
+    "scene": "pr",
+    "seen": [
+      "request"
+    ],
+    "shown": [],
+    "step": "read-pr",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=request": {
+    "agent": "",
+    "beat": 3,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [],
+    "layout": "screen",
+    "links": [],
+    "marks": {},
+    "memory": [],
+    "path": [
+      "request"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "terminal",
+    "seen": [],
+    "shown": [],
+    "step": "request",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {},
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=request&beat=0": {
+    "agent": "",
+    "beat": 0,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [],
+    "layout": "screen",
+    "links": [],
+    "marks": {},
+    "memory": [],
+    "path": [
+      "request"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "terminal",
+    "seen": [],
+    "shown": [],
+    "step": "request",
+    "terminal": [],
+    "texts": {},
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=request&beat=1": {
+    "agent": "",
+    "beat": 1,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [],
+    "layout": "screen",
+    "links": [],
+    "marks": {},
+    "memory": [],
+    "path": [
+      "request"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "terminal",
+    "seen": [],
+    "shown": [],
+    "step": "request",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      }
+    ],
+    "texts": {},
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=request&beat=2": {
+    "agent": "",
+    "beat": 2,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [],
+    "layout": "screen",
+    "links": [],
+    "marks": {},
+    "memory": [],
+    "path": [
+      "request"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "terminal",
+    "seen": [],
+    "shown": [],
+    "step": "request",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      }
+    ],
+    "texts": {},
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=request&beat=3": {
+    "agent": "",
+    "beat": 3,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [],
+    "layout": "screen",
+    "links": [],
+    "marks": {},
+    "memory": [],
+    "path": [
+      "request"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "terminal",
+    "seen": [],
+    "shown": [],
+    "step": "request",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {},
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=save-criteria": {
+    "agent": "",
+    "beat": 10,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m2"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr"
+    ],
+    "shown": [],
+    "step": "save-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=save-criteria&beat=0": {
+    "agent": "",
+    "beat": 0,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr"
+    ],
+    "shown": [],
+    "step": "save-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=save-criteria&beat=1": {
+    "agent": "",
+    "beat": 1,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "pr.criterion-1"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr"
+    ],
+    "shown": [],
+    "step": "save-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=save-criteria&beat=10": {
+    "agent": "",
+    "beat": 10,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m2"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr"
+    ],
+    "shown": [],
+    "step": "save-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=save-criteria&beat=2": {
+    "agent": "",
+    "beat": 2,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "pr.criterion-1"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr"
+    ],
+    "shown": [],
+    "step": "save-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=save-criteria&beat=3": {
+    "agent": "",
+    "beat": 3,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": null,
+        "origin": null,
+        "reason": null,
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m1"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr"
+    ],
+    "shown": [],
+    "step": "save-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=save-criteria&beat=4": {
+    "agent": "",
+    "beat": 4,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m1"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr"
+    ],
+    "shown": [],
+    "step": "save-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=save-criteria&beat=5": {
+    "agent": "",
+    "beat": 5,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m1"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr"
+    ],
+    "shown": [],
+    "step": "save-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=save-criteria&beat=6": {
+    "agent": "",
+    "beat": 6,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "pr.criterion-2"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr"
+    ],
+    "shown": [],
+    "step": "save-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=save-criteria&beat=7": {
+    "agent": "",
+    "beat": 7,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "pr.criterion-2"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr"
+    ],
+    "shown": [],
+    "step": "save-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=save-criteria&beat=8": {
+    "agent": "",
+    "beat": 8,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": null,
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m2"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr"
+    ],
+    "shown": [],
+    "step": "save-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=save-criteria&beat=9": {
+    "agent": "",
+    "beat": 9,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m2"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr"
+    ],
+    "shown": [],
+    "step": "save-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=sort-criteria": {
+    "agent": "",
+    "beat": 12,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m2"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "shown": [],
+    "step": "sort-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=sort-criteria&beat=0": {
+    "agent": "",
+    "beat": 0,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "shown": [],
+    "step": "sort-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=sort-criteria&beat=1": {
+    "agent": "",
+    "beat": 1,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m1"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "shown": [],
+    "step": "sort-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=sort-criteria&beat=10": {
+    "agent": "",
+    "beat": 10,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "modal.quality"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "shown": [],
+    "step": "sort-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=sort-criteria&beat=11": {
+    "agent": "",
+    "beat": 11,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m2"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "shown": [],
+    "step": "sort-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=sort-criteria&beat=12": {
+    "agent": "",
+    "beat": 12,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "class",
+          "text": "Quality"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m2"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "shown": [],
+    "step": "sort-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=sort-criteria&beat=2": {
+    "agent": "",
+    "beat": 2,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "modal.behavior"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "shown": [],
+    "step": "sort-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=sort-criteria&beat=3": {
+    "agent": "",
+    "beat": 3,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "modal.quality"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "shown": [],
+    "step": "sort-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=sort-criteria&beat=4": {
+    "agent": "",
+    "beat": 4,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "modal.behavior"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "shown": [],
+    "step": "sort-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=sort-criteria&beat=5": {
+    "agent": "",
+    "beat": 5,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m1"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "shown": [],
+    "step": "sort-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=sort-criteria&beat=6": {
+    "agent": "",
+    "beat": 6,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m1"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "shown": [],
+    "step": "sort-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=sort-criteria&beat=7": {
+    "agent": "",
+    "beat": 7,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "memory.m2"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "shown": [],
+    "step": "sort-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=sort-criteria&beat=8": {
+    "agent": "",
+    "beat": 8,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "modal.behavior"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "shown": [],
+    "step": "sort-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=sort-criteria&beat=9": {
+    "agent": "",
+    "beat": 9,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "split",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": null,
+        "origin": "PR",
+        "reason": null,
+        "text": "Retries wait longer each time",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "modal.quality"
+    },
+    "scene": "pr",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria"
+    ],
+    "shown": [],
+    "step": "sort-criteria",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=verdict&beat=0&choice=your-call:drop": {
+    "agent": "",
+    "beat": 0,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call",
+      "drop-refused",
+      "verdict"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "terminal",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call",
+      "drop-refused"
+    ],
+    "shown": [],
+    "step": "verdict",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      },
+      {
+        "id": "x1",
+        "kind": "refusal",
+        "text": "Refused: the criterion diverges and has no test."
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=verdict&beat=0&choice=your-call:test": {
+    "agent": "",
+    "beat": 0,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "code.line-4": [
+        "failing"
+      ],
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call",
+      "verdict"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "terminal",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call"
+    ],
+    "shown": [],
+    "step": "verdict",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "code.verdict": "1 test fails: the delay stays at 1 s",
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=verdict&beat=1&choice=your-call:drop": {
+    "agent": "",
+    "beat": 1,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call",
+      "drop-refused",
+      "verdict"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "terminal",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call",
+      "drop-refused"
+    ],
+    "shown": [],
+    "step": "verdict",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      },
+      {
+        "id": "x1",
+        "kind": "refusal",
+        "text": "Refused: the criterion diverges and has no test."
+      },
+      {
+        "id": "d1",
+        "kind": "done",
+        "text": "Needs changes: the retry delay is fixed at 1 s."
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=verdict&beat=1&choice=your-call:test": {
+    "agent": "",
+    "beat": 1,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "code.line-4": [
+        "failing"
+      ],
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call",
+      "verdict"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "terminal",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call"
+    ],
+    "shown": [],
+    "step": "verdict",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      },
+      {
+        "id": "d1",
+        "kind": "done",
+        "text": "Needs changes: the retry delay is fixed at 1 s."
+      }
+    ],
+    "texts": {
+      "code.verdict": "1 test fails: the delay stays at 1 s",
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=verdict&choice=your-call:drop": {
+    "agent": "",
+    "beat": 1,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call",
+      "drop-refused",
+      "verdict"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "terminal",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call",
+      "drop-refused"
+    ],
+    "shown": [],
+    "step": "verdict",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      },
+      {
+        "id": "x1",
+        "kind": "refusal",
+        "text": "Refused: the criterion diverges and has no test."
+      },
+      {
+        "id": "d1",
+        "kind": "done",
+        "text": "Needs changes: the retry delay is fixed at 1 s."
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=verdict&choice=your-call:test": {
+    "agent": "",
+    "beat": 1,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "code.line-4": [
+        "failing"
+      ],
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call",
+      "verdict"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "terminal",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call"
+    ],
+    "shown": [],
+    "step": "verdict",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      },
+      {
+        "id": "d1",
+        "kind": "done",
+        "text": "Needs changes: the retry delay is fixed at 1 s."
+      }
+    ],
+    "texts": {
+      "code.verdict": "1 test fails: the delay stays at 1 s",
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=your-call&beat=0": {
+    "agent": "",
+    "beat": 0,
+    "choice": {
+      "open": false,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": null
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "shown": [],
+    "step": "your-call",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=your-call&beat=1": {
+    "agent": "",
+    "beat": 1,
+    "choice": {
+      "open": true,
+      "picked": null
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call"
+    ],
+    "ring": {
+      "pulse": true,
+      "target": "choice"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "shown": [],
+    "step": "your-call",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=your-call&beat=2&choice=your-call:drop": {
+    "agent": "Dropping the sentence",
+    "beat": 2,
+    "choice": {
+      "open": false,
+      "picked": "drop"
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "choice"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "shown": [],
+    "step": "your-call",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=your-call&beat=2&choice=your-call:test": {
+    "agent": "Running the retry test",
+    "beat": 2,
+    "choice": {
+      "open": false,
+      "picked": "test"
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "choice"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "shown": [],
+    "step": "your-call",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=your-call&beat=3&choice=your-call:test": {
+    "agent": "Running the retry test",
+    "beat": 3,
+    "choice": {
+      "open": false,
+      "picked": "test"
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "code.line-4": [
+        "failing"
+      ],
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "choice"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "shown": [],
+    "step": "your-call",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=your-call&beat=4&choice=your-call:test": {
+    "agent": "Running the retry test",
+    "beat": 4,
+    "choice": {
+      "open": false,
+      "picked": "test"
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "code.line-4": [
+        "failing"
+      ],
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "choice"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "shown": [],
+    "step": "your-call",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "code.verdict": "1 test fails: the delay stays at 1 s",
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=your-call&choice=your-call:drop": {
+    "agent": "Dropping the sentence",
+    "beat": 2,
+    "choice": {
+      "open": false,
+      "picked": "drop"
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "choice"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "shown": [],
+    "step": "your-call",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  },
+  "step=your-call&choice=your-call:test": {
+    "agent": "Running the retry test",
+    "beat": 4,
+    "choice": {
+      "open": false,
+      "picked": "test"
+    },
+    "hidden": [
+      "pr.draft"
+    ],
+    "layout": "screen",
+    "links": [],
+    "marks": {
+      "code.line-4": [
+        "failing"
+      ],
+      "pr.sentence-1": [
+        "numbered"
+      ],
+      "pr.sentence-2": [
+        "numbered"
+      ]
+    },
+    "memory": [
+      {
+        "id": "m1",
+        "label": {
+          "kind": "class",
+          "text": "Behavior"
+        },
+        "origin": "PR",
+        "reason": "It says what happens after a failure",
+        "text": "Failed webhooks are retried up to 3 times",
+        "why": null
+      },
+      {
+        "id": "m2",
+        "label": {
+          "kind": "diverges",
+          "text": "Diverges"
+        },
+        "origin": "PR",
+        "reason": "It sets how the retries are spaced",
+        "text": "Retries wait longer each time",
+        "why": "The wait is a fixed 1 second, so it never grows"
+      },
+      {
+        "id": "m3",
+        "label": null,
+        "origin": "code:44",
+        "reason": null,
+        "text": "Retry loop stops after 3 attempts",
+        "why": null
+      }
+    ],
+    "path": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare",
+      "your-call"
+    ],
+    "ring": {
+      "pulse": false,
+      "target": "choice"
+    },
+    "scene": "code",
+    "seen": [
+      "request",
+      "read-pr",
+      "save-criteria",
+      "sort-criteria",
+      "read-code",
+      "compare"
+    ],
+    "shown": [],
+    "step": "your-call",
+    "terminal": [
+      {
+        "id": "r1",
+        "kind": "request",
+        "text": "Review #57 of shop-api and say if it can merge."
+      },
+      {
+        "counter": 1,
+        "id": "c1",
+        "kind": "call",
+        "text": "gh pr view 57"
+      },
+      {
+        "id": "t1",
+        "kind": "result",
+        "text": "Open, 2 criteria, 1 file changed"
+      }
+    ],
+    "texts": {
+      "code.verdict": "1 test fails: the delay stays at 1 s",
+      "pr.counter": "2 sentences"
+    },
+    "try": {
+      "available": false,
+      "open": false
+    }
+  }
+}
