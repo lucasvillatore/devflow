@@ -168,7 +168,10 @@ with tempfile.TemporaryDirectory() as home:
                            "class": "testable", "reason": "", "state": "current", "split_from": None},
                           {"id": "i2", "source": "task:2-a.md:criterion:1", "text": "Needs a human phone", "hash": "h2",
                            "class": "testable", "reason": "", "state": "current", "split_from": None}],
-                "scenarios": [scenario("CN-01", "A", "Save a row", review={"status": "approved", "at": "x", "note": ""},
+                "scenarios": [scenario("CN-01", "A", "Save a row",
+                                       purpose={"goal": "Ensure a saved row shows up",
+                                                "validates": [{"text": "the row is listed", "expected": ["e1"]}]},
+                                       review={"status": "approved", "at": "x", "note": ""},
                                        rounds=[passed_round], challenge=[{"scenario": "CN-01", "verdict": "keep", "origin": "fact", "basis": "ok"}]),
                               scenario("CN-02", "B", "Refuse empty", kind="error")],
                 "untestable": [{"items": ["i2"], "reason": "needs a real phone"}],
@@ -190,6 +193,9 @@ with tempfile.TemporaryDirectory() as home:
     assert cards["CN-01"]["roundList"][0]["evidence"][0]["href"] == "scenarios/evidence/CN-01/r1/01-screen.png"
     assert cards["CN-01"]["expected"][0]["result"] == "passed" and cards["CN-01"]["expected"][0]["reason"] == "the row is there"
     assert cards["CN-01"]["challenge"][0]["verdict"] == "keep" and cards["CN-01"]["precondition"] == "logged in"
+    assert cards["CN-01"]["purpose"] == {"goal": "Ensure a saved row shows up", "validates": [{"text": "the row is listed", "expected": ["e1"]}]}
+    assert cards["CN-02"]["purpose"] == {"goal": "", "validates": []} and cards["u1"]["purpose"]["goal"] == ""
+    assert only["labels"]["sGoal"] == "Objetivo" and only["labels"]["sValidates"] == "Valida"
     assert cards["u1"]["status"] == "untestable" and cards["u1"]["reason"] == "needs a real phone" and cards["u1"]["sources"] == ["task:2-a.md:criterion:1"]
     columns = only["scenarios"]["columns"]
     assert columns[0] == "draft" and columns[-1] == "untestable" and "waiting-user" not in columns and "recorded" not in columns, columns

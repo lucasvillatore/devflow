@@ -19,7 +19,7 @@ Run `devflow ctx` first: its JSON gives `vault`, `language`, `plugin` (`<plugin>
 3. **Open.** `open --issue-file <file>` collects the Issue, the planning, the Tasks (criteria and decisions), the reviews and the invariants pack into numbered items. Read what it prints.
 4. **Classify** every item (`classify --input -`): `testable`, `rule` (a statement the judge applies, such as "behavior equal to the legacy one is not a defect"), `context` or `out-of-scope`, each with a reason. An item with several results to check is split. The script refuses to go on while an item is unclassified. Doubt about a class is a question for the user, not a guess.
 5. **Tools.** Read the repository profile in the Vault (`profile`): database name, staging URL, log application, cloud profile. Record the tools with `record` (`db` with `dbq`, `cloud` with `awsq`, `log`, `screen`), each with a `probe` when a command can check it. An evidence kind with no tool that produces it is refused.
-6. **Write the scenarios** in batches, by group (a group is a theme: an entry point, a rule, a screen), with `record --input -`. Per scenario: the items it comes from, precondition, steps, `expected` results (each with the evidence kinds that prove it), queries, `kind` (`happy`, `error`, `regression`, `observe`), `effect` (it changes data), `depends_on`.
+6. **Write the scenarios** in batches, by group (a group is a theme: an entry point, a rule, a screen), with `record --input -`. Per scenario: the items it comes from, `purpose` (`goal`: one plain sentence on why the test exists; `validates`: short plain-language points, each citing the expected ids that prove it, and every expected id cited by some point), precondition, steps, `expected` results (each with the evidence kinds that prove it), queries, `kind` (`happy`, `error`, `regression`, `observe`), `effect` (it changes data), `depends_on`.
    - One concern per scenario. Expected results with different preconditions are separate scenarios.
    - Steps are things the executor can do in the browser. Anything outside the page (a native file dialog, a login) becomes something checkable: the field's attribute, the server's answer.
    - Real data: find it with light read-only queries (check `SHOW INDEX`, use `LIMIT`). In staging, without asking; in any other environment only with the user's ok.
@@ -32,7 +32,7 @@ Run `devflow ctx` first: its JSON gives `vault`, `language`, `plugin` (`<plugin>
 
 ## Running again
 
-`open` again: the script compares by hash. Treat only new and changed items and the scenarios marked `stale`; removed items are shown to the user. Do not rewrite scenarios whose items did not change. A scenario that already has a round is changed only with `"revise": true`: its earlier definition is kept and its review returns to pending.
+`open` again: the script compares by hash. Treat only new and changed items and the scenarios marked `stale`; removed items are shown to the user. Do not rewrite scenarios whose items did not change. A scenario that already has a round is changed only with `"revise": true`: its earlier definition is kept and its review returns to pending. A scenario that `pending` lists as `write the purpose of <ID>` gets one by `record` with the same definition plus `purpose`: that only fills it and keeps its review, challenge and rounds.
 
 ## End
 

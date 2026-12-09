@@ -106,8 +106,12 @@ def main():
         c1, c2 = children[0]["id"], children[1]["id"]
         crit1, crit2 = by_src["task:2-cart.md:criterion:1"], by_src["task:2-cart.md:criterion:2"]
 
+        def purpose_of(*ids, goal="Ensure the total is right"):
+            return {"goal": goal, "validates": [{"text": f"point of {i}", "expected": [i]} for i in ids]}
+
         def scenario(sid, item, group="A", **over):
             base_sc = {"id": sid, "group": group, "title": f"Scenario {sid}", "kind": "happy", "items": [item],
+                       "purpose": purpose_of("e1"),
                        "precondition": {"text": "logged in", "queries": ["q1"]}, "steps": ["open the cart"],
                        "expected": [{"id": "e1", "text": "total is shown", "evidence": ["screen", "db"]}],
                        "queries": [{"id": "q1", "tool": "db", "command": select, "wait": {"seconds": 0, "retries": 0}}]}
@@ -137,6 +141,15 @@ def main():
         bad_record("not read-only", queries=[{"id": "q1", "tool": "db", "command": f"{fake} {state} -e \"DELETE FROM t\""}])
         bad_record("needs a LIMIT", queries=[{"id": "q1", "tool": "db", "command": f"{fake} {state} -e \"SELECT 1\""}])
         bad_record("not read-only", queries=[{"id": "q1", "tool": "db", "command": "dbq p e mongo --eval 'db.x.deleteMany({})'"}])
+        two_expected = [{"id": "e1", "text": "x", "evidence": ["screen"]}, {"id": "e2", "text": "y", "evidence": ["screen"]}]
+        bad_record("purpose is required", purpose=None)
+        bad_record("the goal is required", purpose={"goal": "  ", "validates": [{"text": "t", "expected": ["e1"]}]})
+        bad_record("validates needs at least one point", purpose={"goal": "g", "validates": []})
+        bad_record("point 1 has no text", purpose={"goal": "g", "validates": [{"text": "", "expected": ["e1"]}]})
+        bad_record("point 1 cites no expected results", purpose={"goal": "g", "validates": [{"text": "t", "expected": []}]})
+        bad_record("cites unknown expected e9", purpose={"goal": "g", "validates": [{"text": "t", "expected": ["e1", "e9"]}]})
+        bad_record("expected e2 is not cited by any point", expected=two_expected, purpose=purpose_of("e1"))
+        bad_record("purpose must be", purpose="because")
         bad_record("unknown tool", queries=[{"id": "q1", "tool": "zzz", "command": select}])
         bad_record("evidence log: no tool", expected=[{"id": "e1", "text": "x", "evidence": ["log", "db"]}])
         r = run("record", "--input", "-", data={"scenarios": [scenario("CN-98", c1, depends_on=["CN-97"]), scenario("CN-97", c2, depends_on=["CN-98"])],
@@ -157,6 +170,10 @@ def main():
         rg = reg()
         assert [s["id"] for s in rg["scenarios"]] == ["CN-01", "CN-02", "CN-03", "CN-04", "CN-05"]
         assert all(status_of(s["id"]) == "draft" for s in rg["scenarios"])
+        assert sc_of(rg, "CN-01")["purpose"] == purpose_of("e1")
+        shown_page = open(os.path.join(folder, "scenarios.md")).read()
+        assert ("## CN-01 Scenario CN-01\n\n**Goal**: Ensure the total is right\n\n**Validates**\n\n- point of e1 (e1)\n\n- Status:"
+                in shown_page), shown_page
         run("review", "--input", "-", data={"approve": {"ids": ["CN-01"]}}, ok=False)
         assert "still draft" in run("review", "--input", "-", data={"approve": {"ids": ["CN-01"]}}, ok=False).stderr
 
@@ -170,6 +187,7 @@ def main():
         run("classify", "--input", "-", data=[{"item": new_item, "class": "out-of-scope", "reason": "not in this Issue"}])
         brief = run("brief", "--challenger", "--group", "A").stdout.strip().splitlines()[-1]
         assert "(unclassified)" not in open(brief[7:]).read() and "(testable)" in open(brief[7:]).read()
+        assert "Goal: Ensure the total is right\nValidates:\n- point of e1 (e1)" in open(brief[7:]).read()
         assert brief.startswith("brief: /") and os.path.isfile(brief[7:]) and os.path.dirname(brief[7:]) == os.path.join(folder, "briefs")
         run("brief", "--challenger", "--group", "A", "--judge", "CN-01", ok=False)
 
@@ -278,6 +296,7 @@ def main():
         text = open(path).read()
         assert "claims, not proof" in text and "the total reads 10,00" in text and "-count=1" in text and "Authorization" not in text
         assert "devflow scenarios verdict" in text
+        assert "Goal: Ensure the total is right" in text and "- point of e1 (e1)" in text
 
         run("verdict", "--scenario", "CN-01", "--input", "-", data={"items": []}, ok=False)
         run("verdict", "--scenario", "CN-01", "--input", "-", data={"items": [{"expected": "e1", "result": "inconclusive", "reason": "r"}]}, ok=False)
@@ -373,6 +392,54 @@ def main():
         c4 = sc_of(rg, "CN-04")
         assert len(c4["history"]) == 1 and len(c4["rounds"]) == 1 and c4["review"]["status"] == "pending" and S.status(rg, c4) == "draft"
 
+        run("record", "--input", "-", data={"scenarios": [scenario("CN-20", c2, group="L", title="Legacy")]})
+        raw = reg()
+        sc_of(raw, "CN-20").pop("purpose")
+        json.dump(raw, open(os.path.join(folder, "scenarios.json"), "w"))
+        assert "write the purpose of CN-20" in run("pending", ok=False).stdout
+        assert "write the purpose of CN-01" not in run("pending", ok=False).stdout
+        run("record", "--input", "-", data={"scenarios": [{k: v for k, v in scenario("CN-20", c2, group="L", title="Legacy").items() if k != "purpose"}]})
+        assert "purpose" not in sc_of(reg(), "CN-20") or sc_of(reg(), "CN-20")["purpose"] is None
+        run("challenge", "--input", "-", data={"verdicts": [{"scenario": "CN-20", "verdict": "keep"}]})
+        assert "Goal:" not in open(run("brief", "--challenger", "--group", "L").stdout.strip().splitlines()[-1][7:]).read()
+        run("review", "--input", "-", data={"approve": {"ids": ["CN-20"]}})
+        assert status_of("CN-20") == "ready"
+        assert "next: CN-20 round 1" in run("next", "--scenario", "CN-20").stdout
+        run("report")
+        before = sc_of(reg(), "CN-20")
+        passes_before = dict(reg()["passes"])
+        assert before["review"]["status"] == "approved" and len(before["rounds"]) == 1 and before["challenge"] and passes_before["L"] == 1
+        filled = run("record", "--input", "-", data={"scenarios": [scenario("CN-20", c2, group="L", title="Legacy")]})
+        assert "1 purposes filled" in filled.stdout, filled.stdout
+        after = sc_of(reg(), "CN-20")
+        assert after["purpose"] == purpose_of("e1")
+        assert after["review"] == before["review"] and after["challenge"] == before["challenge"], after
+        assert after["rounds"] == before["rounds"] and after["history"] == before["history"] == []
+        assert after.get("base", 0) == before.get("base", 0) and after.get("reset", 0) == before.get("reset", 0)
+        assert reg()["passes"] == passes_before and status_of("CN-20") == "running"
+        assert "write the purpose of CN-20" not in run("pending", ok=False).stdout
+        bad = run("record", "--input", "-", data={"scenarios": [scenario("CN-20", c2, group="L", title="Legacy", purpose=purpose_of("e1", goal="Another"))]}, ok=False)
+        assert "already has rounds" in bad.stderr
+        run("record", "--input", "-", data={"scenarios": [scenario("CN-20", c2, group="L", title="Legacy", purpose=purpose_of("e1", goal="Another"), revise=True)]})
+        changed = sc_of(reg(), "CN-20")
+        assert len(changed["history"]) == 1 and changed["history"][0]["purpose"] == purpose_of("e1")
+        assert changed["purpose"]["goal"] == "Another" and changed["review"]["status"] == "pending" and "L" not in reg()["passes"]
+        assert len(changed["rounds"]) == 1 and changed["base"] == 1
+
+        run("record", "--input", "-", data={"scenarios": [scenario("CN-21", c2, group="M", title="No rounds")]})
+        run("challenge", "--input", "-", data={"verdicts": [{"scenario": "CN-21", "verdict": "keep"}]})
+        run("review", "--input", "-", data={"approve": {"ids": ["CN-21"]}})
+        assert status_of("CN-21") == "ready" and reg()["passes"]["M"] == 1
+        run("record", "--input", "-", data={"scenarios": [scenario("CN-21", c2, group="M", title="No rounds", purpose=purpose_of("e1", goal="Other goal"))]})
+        c21 = sc_of(reg(), "CN-21")
+        assert c21["review"]["status"] == "pending" and status_of("CN-21") == "draft" and c21["challenge"] == [] and "M" not in reg()["passes"]
+        run("challenge", "--input", "-", data={"verdicts": [{"scenario": "CN-21", "verdict": "rewrite", "origin": "fact", "basis": "the goal was vague",
+                                                              "replace": {"purpose": purpose_of("e1", goal="Sharper goal")}}]})
+        assert sc_of(reg(), "CN-21")["purpose"]["goal"] == "Sharper goal" and status_of("CN-21") == "to-review"
+        refused = run("challenge", "--input", "-", data={"verdicts": [{"scenario": "CN-21", "verdict": "rewrite", "origin": "fact", "basis": "b",
+                                                                       "replace": {"purpose": {"goal": "g", "validates": [{"text": "t", "expected": ["e9"]}]}}}]}, ok=False)
+        assert "unknown expected e9" in refused.stderr and sc_of(reg(), "CN-21")["purpose"]["goal"] == "Sharper goal"
+
         data = json.load(open(issue))
         data["description"] = "The total is displayed.\n\n- Coupon lowers it\n- Coupon never goes below zero"
         json.dump(data, open(issue, "w"))
@@ -388,6 +455,7 @@ def main():
         page = open(r.stdout.strip()).read()
         assert page.startswith("---\ntype: ScenarioReport\n") and "total is 0" in page and "same as legacy" in page
         assert "a typo in the footer" in page
+        assert "CN-04 r1: Goal: Ensure the total is right; expected:" in page, page
         assert "slow page" in page and "internal" in page and "a native dialog" in page and "the page shows a banner" in page
         status_out = run("status").stdout
         assert "passed-with-remark: 1" in status_out and "recorded: 1" in status_out
@@ -403,6 +471,8 @@ def main():
         assert "Cenários por status" in translated and "- aprovado com ressalva: 1" in translated and "- registrado: 1" in translated
         assert "passed-with-remark" not in translated
         assert "Status: rascunho" in open(os.path.join(folder, "cenarios.md")).read()
+        assert "**Objetivo**: Ensure the total is right" in open(os.path.join(folder, "cenarios.md")).read()
+        assert "**Valida**" in open(os.path.join(folder, "cenarios.md")).read()
         assert "passed-with-remark: 1" in run("status").stdout
         assert S.find(ws) == os.path.join(folder, "scenarios.json")
         assert S.find(os.path.join(base, "nothing")) is None

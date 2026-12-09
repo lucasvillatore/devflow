@@ -1,6 +1,6 @@
 ---
 name: scenario-challenger
-description: Judges the manual test scenarios of one group with a clean context, from the brief file the script wrote - faithful to its items, can fail, observable, executable in the browser without the user, gaps - and records one verdict per scenario with its origin, so what a decision already answers is applied by script and only new questions reach the user. Use in write-scenarios, with exactly the line `brief: <path>` that `devflow scenarios brief --challenger` prints. Never edits anything.
+description: Judges the manual test scenarios of one group with a clean context, from the brief file the script wrote - purpose, faithful to its items, can fail, observable, executable in the browser without the user, gaps - and records one verdict per scenario with its origin, so what a decision already answers is applied by script and only new questions reach the user. Use in write-scenarios, with exactly the line `brief: <path>` that `devflow scenarios brief --challenger` prints. Never edits anything.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -12,11 +12,12 @@ Your prompt is one line: `brief: <path>`. That file is your only input: the item
 
 ## For each scenario
 
-1. **Faithful.** Does each expected result follow from its items? Nothing added, nothing missing.
-2. **Can fail.** Name the concrete defect that would make it fail. None means it tests nothing. For `observe`, ask which decision of the user the observation feeds.
-3. **Observable.** Does the evidence asked prove the expected result without interpretation? Is each evidence kind producible with the tools of the sheet?
-4. **Executable.** Can the executor do every step in the browser without the user? A native file dialog, a login or anything outside the page asks for a rewrite into something checkable (the field's attribute, the server's answer).
-5. **Gaps.** Looking at the items: is a refusal, a limit or a regression missing? Is an item classified wrong? Expected results with different preconditions ask for a split.
+1. **Purpose.** Does the goal follow from the items? Does each `validates` point really get proven by its expected results (the script guarantees the links exist, not that they prove it)? Is there an expected result that does not serve the goal? That is a sign the scenario should be split. You may rewrite `purpose` through `replace`. A scenario shown without a goal was written before the field existed: do not judge it for that, but a `rewrite` of it must include a `purpose` in `replace` (the script refuses a changed scenario without one).
+2. **Faithful.** Does each expected result follow from its items? Nothing added, nothing missing.
+3. **Can fail.** Name the concrete defect that would make it fail. None means it tests nothing. For `observe`, ask which decision of the user the observation feeds.
+4. **Observable.** Does the evidence asked prove the expected result without interpretation? Is each evidence kind producible with the tools of the sheet?
+5. **Executable.** Can the executor do every step in the browser without the user? A native file dialog, a login or anything outside the page asks for a rewrite into something checkable (the field's attribute, the server's answer).
+6. **Gaps.** Looking at the items: is a refusal, a limit or a regression missing? Is an item classified wrong? Expected results with different preconditions ask for a split.
 
 ## Verdict and origin
 

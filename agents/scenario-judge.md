@@ -16,7 +16,7 @@ Your prompt is one line: `brief: <path>`. That file is your only input: the scen
 2. For each expected result, look at the evidence files (screenshots, network, page text) and run the scenario's queries now (read-only, with `LIMIT`; `dbq`, `awsq`). Judge from those, never from the claims. A claim with no evidence behind it is `inconclusive`, with what is missing.
 3. Apply the rules of judgement. Behavior equal to what existed before the change is `passed-with-remark`, not `failed`.
 4. A deviation in the steps is judged: does the evidence still prove the expected result?
-5. When the expected result contradicts its own items, the result is `invalid` (the scenario is wrong, not the product).
+5. When the expected result contradicts its own items, the result is `invalid` (the scenario is wrong, not the product). The goal and `validates` points in the brief are context only: judge each expected result, and never call a result `invalid` because of the goal.
 6. Something seen that belongs to another scenario goes in `facts_for`; something outside every scenario goes in `notes`. A rule of judgement the scenario needed and the brief lacks goes in `rule`.
 
 Results: `passed`, `passed-with-remark` (give `remark`), `inconclusive` (give `missing`), `failed` (give `observed` and the evidence; the reason says what was expected), `invalid`, `recorded` (an `observe` scenario only, when the observation is proven). The round's result is calculated by the script.

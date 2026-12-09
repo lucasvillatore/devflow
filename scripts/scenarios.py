@@ -34,7 +34,7 @@ PRODUCERS = {"screen": ("screen",), "network": ("screen",), "page-text": ("scree
              "log": ("log", "cloud"), "file": None}
 VERDICTS = ("keep", "rewrite", "discard", "question")
 ORIGINS = ("decided", "fact", "new-question")
-FIELDS = ("group", "title", "kind", "items", "precondition", "steps", "expected", "queries", "effect", "depends_on", "leaves")
+FIELDS = ("group", "title", "purpose", "kind", "items", "precondition", "steps", "expected", "queries", "effect", "depends_on", "leaves")
 MAX_PASSES, MAX_INCONCLUSIVE, LOCK_WAIT, LOCK_STALE, TIMEOUT, OUTPUT_LIMIT = 3, 3, 10.0, 30.0, 120, 20000
 SQL_OK = ("select", "show", "explain", "describe", "desc")
 WRITE_VERB = re.compile(r"\b(insert\w*|update\w*|delete\w*|drop\w*|remove\w*|replace\w*|truncate|alter|create|rename|"
@@ -48,14 +48,14 @@ LABELS = {
            "remarks": "Passed with remark", "observed": "Observations to decide", "notes": "Notes",
            "untestable": "Untestable", "waited": "Waited for the user", "pending": "Still pending", "none": "none",
            "flags": "Flags", "evidence": "evidence", "observed_is": "observed", "expected_is": "expected",
-           "version": "version"},
+           "version": "version", "goal": "Goal", "validates": "Validates"},
     "pt-BR": {"title": "Cenários de teste", "report": "Relatório de testes", "status": "Status", "group": "Grupo",
               "kind": "Tipo", "items": "Itens", "pre": "Pré-condição", "steps": "Passos", "expected": "Esperado",
               "queries": "Consultas", "depends": "Depende de", "effect": "Altera dados", "counts": "Cenários por status",
               "failed": "Reprovados", "remarks": "Aprovados com ressalva", "observed": "Observações para decidir",
               "notes": "Notas", "untestable": "Não testáveis", "waited": "Esperou o usuário", "pending": "Ainda pendente",
               "none": "nenhum", "flags": "Marcas", "evidence": "evidência", "observed_is": "observado",
-              "expected_is": "esperado", "version": "versão"},
+              "expected_is": "esperado", "version": "versão", "goal": "Objetivo", "validates": "Valida"},
 }
 WORDS = {
     "en": {s: s for s in STATUSES + ["stale", "previous-version"]},
@@ -285,7 +285,43 @@ def readonly_errors(command):
     return errors
 
 
-def check_scenario(reg, sc, where, classes=True):
+def purpose_view(sc):
+    p = sc.get("purpose")
+    if not isinstance(p, dict) or not isinstance(p.get("goal"), str):
+        return None
+    points = [(v.get("text", ""), list(v.get("expected") or [])) for v in p.get("validates") or [] if isinstance(v, dict)]
+    return p["goal"], points
+
+
+def purpose_errors(purpose, expected):
+    if not isinstance(purpose, dict):
+        return ["purpose must be {goal, validates: [{text, expected}]}"]
+    errors = []
+    if not isinstance(purpose.get("goal"), str) or not purpose["goal"].strip():
+        errors.append("purpose: the goal is required (one sentence)")
+    known = {e.get("id") for e in expected if isinstance(e, dict)} if isinstance(expected, list) else set()
+    validates, cited = purpose.get("validates"), set()
+    if not isinstance(validates, list) or not validates:
+        errors.append("purpose: validates needs at least one point")
+        return errors
+    for n, v in enumerate(validates, 1):
+        if not isinstance(v, dict) or not isinstance(v.get("text"), str) or not v["text"].strip():
+            errors.append(f"purpose: point {n} has no text")
+            continue
+        ids = v.get("expected")
+        if not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i for i in ids):
+            errors.append(f"purpose: point {n} cites no expected results")
+            continue
+        for i in ids:
+            if i not in known:
+                errors.append(f"purpose: point {n} cites unknown expected {i}")
+        cited.update(ids)
+    for eid in sorted(i for i in known if i and i not in cited):
+        errors.append(f"purpose: expected {eid} is not cited by any point")
+    return errors
+
+
+def check_scenario(reg, sc, where, classes=True, need_purpose=False):
     errors = []
     items = {i["id"] for i in reg["items"]}
     untestable = {i["id"]: i["class"] for i in reg["items"] if i["class"] != "testable"}
@@ -340,6 +376,11 @@ def check_scenario(reg, sc, where, classes=True):
             need(any(tools.get(q.get("tool"), {}).get("kind") == "db" for q in queries), "evidence db: no db query")
     for dep in sc.get("depends_on") or []:
         need(dep in ids and dep != sc.get("id"), f"unknown dependency {dep}")
+    if sc.get("purpose") is not None:
+        for problem in purpose_errors(sc["purpose"], expected):
+            need(False, problem)
+    else:
+        need(not need_purpose, "purpose is required (goal and validates)")
     return errors
 
 
@@ -575,11 +616,17 @@ def cmd_record(args, ws):
                 errors.append(f"scenario {n}: id is required")
                 continue
             incoming[x["id"]] = x
+        touched, filled = set(), []
         for sid, sc in incoming.items():
             old = by_id(reg["scenarios"], sid)
             fresh = new_scenario(sc)
             if old:
                 same = definition(old) == definition(sc)
+                if not same and old.get("purpose") is None and sc.get("purpose") is not None \
+                        and {**definition(old), "purpose": definition(sc)["purpose"]} == definition(sc):
+                    old["purpose"] = definition(sc)["purpose"]
+                    filled.append(sid)
+                    continue
                 if old["rounds"] and not sc.get("revise") and not same:
                     errors.append(f"{sid}: already has rounds; send \"revise\": true to change it")
                     continue
@@ -592,14 +639,16 @@ def cmd_record(args, ws):
                 reg["scenarios"][reg["scenarios"].index(old)] = fresh
             else:
                 reg["scenarios"].append(fresh)
+            touched.add(sid)
             reg["passes"].pop(sc.get("group"), None)
         for sc in reg["scenarios"]:
             if sc["id"] in incoming:
-                errors += check_scenario(reg, sc, sc["id"])
+                errors += check_scenario(reg, sc, sc["id"], need_purpose=sc["id"] in touched)
         errors += cycles(reg["scenarios"])
         if errors:
             refuse(errors)
-        print(f"record: {len(incoming)} scenarios, {len(data.get('tools') or [])} tools, {len(data.get('rules') or [])} rules")
+        fills = f" ({len(filled)} purposes filled)" if filled else ""
+        print(f"record: {len(incoming)} scenarios{fills}, {len(data.get('tools') or [])} tools, {len(data.get('rules') or [])} rules")
 
 
 def tool_state(tool):
@@ -625,6 +674,9 @@ def tools_sheet(reg):
 
 def describe(reg, sc):
     lines = [f"## {sc['id']} {sc['title']} ({sc['kind']}, group {sc['group']})", ""]
+    view = purpose_view(sc)
+    if view:
+        lines += [f"Goal: {view[0]}", "Validates:"] + [f"- {text} ({', '.join(ids)})" for text, ids in view[1]] + [""]
     texts = {i["id"]: i["text"] for i in reg["items"]}
     lines += ["Items:"] + [f"- {i}: {texts.get(i, '')}" for i in sc["items"]]
     lines += ["", f"Precondition: {sc['precondition']['text']}", "", "Steps:"] + [f"{n}. {s}" for n, s in enumerate(sc["steps"], 1)]
@@ -712,7 +764,7 @@ def cmd_brief(args, ws):
                 refuse([f"classify item {i['id']} before the challenger: {i['text'][:80]}" for i in loose])
             lines = [f"# Challenger brief, group {args.group}", "",
                      "You are the scenario-challenger. Judge each scenario of the group by the rules of your agent file: "
-                     "faithful, can fail, observable, executable, gaps. Read nothing else of the workspace.", "", "## Items"]
+                     "purpose, faithful, can fail, observable, executable, gaps. Read nothing else of the workspace.", "", "## Items"]
             lines += [f"- {i['id']} [{i['source']}] ({i['class']}): {i['text']}"
                       for i in reg["items"] if i["state"] in ("current", "changed")]
             lines += ["", "## Scenarios", ""] + [x for s in group for x in describe(reg, s)]
@@ -1134,7 +1186,7 @@ def cmd_challenge(args, ws):
             reg["gaps"].append({"id": next_id(reg["gaps"], "g"), "items": gap["items"], "text": gap["text"], "at": now()})
         rewritten = {v["scenario"] for v in verdicts if v["verdict"] == "rewrite" and v.get("origin") != "new-question"}
         for sc in reg["scenarios"]:
-            errors += check_scenario(reg, sc, sc["id"], sc["id"] in rewritten)
+            errors += check_scenario(reg, sc, sc["id"], sc["id"] in rewritten, need_purpose=sc["id"] in rewritten)
         errors += cycles(reg["scenarios"])
         if errors:
             refuse(errors)
@@ -1194,6 +1246,7 @@ def pending_lines(reg):
     covered = {i for s in reg["scenarios"] for i in s["items"]} | {i for u in reg["untestable"] for i in u["items"]}
     out += [f"cover item {i['id']} with a scenario or untestable: {i['text'][:80]}" for i in live
             if i["class"] == "testable" and i["id"] not in covered]
+    out += [f"write the purpose of {s['id']}" for s in reg["scenarios"] if s.get("purpose") is None]
     for group in sorted({s["group"] for s in reg["scenarios"]}):
         if reg["passes"].get(group, 0) < MAX_PASSES and any(
                 s["group"] == group and s["review"]["status"] == "pending" and not challenged(reg, s)
@@ -1244,8 +1297,12 @@ def page(reg):
              f"{lab['counts']}: " + (", ".join(f"{words[k]} {v}" for k, v in counts(reg).items() if v) or lab["none"]), ""]
     for sc in reg["scenarios"]:
         extra = [words[f] for f in flags(reg, sc)]
-        lines += [f"## {sc['id']} {sc['title']}", "",
-                  f"- {lab['status']}: {words[status(reg, sc)]}" + (f" ({lab['flags']}: {', '.join(extra)})" if extra else ""),
+        lines += [f"## {sc['id']} {sc['title']}", ""]
+        view = purpose_view(sc)
+        if view:
+            lines += [f"**{lab['goal']}**: {view[0]}", "", f"**{lab['validates']}**", ""]
+            lines += [f"- {text} ({', '.join(ids)})" for text, ids in view[1]] + [""]
+        lines += [f"- {lab['status']}: {words[status(reg, sc)]}" + (f" ({lab['flags']}: {', '.join(extra)})" if extra else ""),
                   f"- {lab['group']}: {sc['group']} · {lab['kind']}: {sc['kind']}" + (f" · {lab['effect']}" if sc["effect"] else ""),
                   f"- {lab['items']}: {', '.join(sc['items'])}"]
         if sc["depends_on"]:
@@ -1271,7 +1328,11 @@ def report(reg):
     def section(title, rows):
         out.extend(["", f"## {title}", ""] + (rows or [f"- {lab['none']}"]))
 
-    failed = [f"- {f['scenario']} r{f['round']}: {lab['expected_is']}: {f['expected']}; {lab['observed_is']}: {f['observed']}; "
+    def goal_of(sid):
+        view = purpose_view(by_id(reg["scenarios"], sid) or {})
+        return f"{lab['goal']}: {view[0]}; " if view else ""
+
+    failed = [f"- {f['scenario']} r{f['round']}: {goal_of(f['scenario'])}{lab['expected_is']}: {f['expected']}; {lab['observed_is']}: {f['observed']}; "
               f"{lab['evidence']}: {', '.join(f['evidence'])}" for f in reg["findings"]]
     remarks, observed, waited = [], [], []
     for sc in reg["scenarios"]:
@@ -1310,7 +1371,7 @@ COMMANDS = {"open": cmd_open, "classify": cmd_classify, "record": cmd_record, "b
 HELP = {
     "open": "Collect the sources into items. --issue-file: {key, title, description, comments:[{author, body}], links:[{key, title, description}]}",
     "classify": '--input [{"item": "i1", "class": "testable|rule|context|out-of-scope", "reason": "", "split": ["a", "b"]}]',
-    "record": '--input {"scenarios": [...], "rules": [...], "tools": [...], "untestable": [{"items": [], "reason": ""}]}; a scenario with rounds needs "revise": true',
+    "record": '--input {"scenarios": [...], "rules": [...], "tools": [...], "untestable": [{"items": [], "reason": ""}]}; every new or changed scenario needs "purpose": {"goal": "...", "validates": [{"text": "...", "expected": ["e1"]}]}; a scenario with rounds needs "revise": true; an old scenario gets its purpose by the same definition plus purpose',
     "brief": "--challenger --group <G>, or --judge <ID>: write the brief; the last line printed is `brief: <absolute path>`",
     "challenge": '--input {"verdicts": [{"scenario", "verdict": "keep|rewrite|discard|question", "origin": "decided|fact|new-question", "basis", "replace", "question"}], "gaps": [{"items", "text"}]}',
     "review": '--input {"approve": {"groups": [], "ids": [], "except": []}, "return": [{"id", "note"}], "answers": [{"question", "answer"}], "rules": {"accept": [], "reject": []}}',

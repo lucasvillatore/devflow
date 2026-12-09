@@ -48,7 +48,7 @@ LABELS = {
            "sChallenge": "Challenger", "sRoundsTitle": "Rounds", "sQuestions": "Open questions", "sKind": "Kind",
            "sReason": "Why it cannot be tested", "sItems": "Items", "sNoRounds": "no round yet", "sAnswer": "answer",
            "sReadOnly": "Read-only page: review goes through `devflow scenarios review`.", "sTotal": "scenarios",
-           "sFlags": "Flags", "sNone": "none", "sWaiting": "Waiting"},
+           "sFlags": "Flags", "sNone": "none", "sWaiting": "Waiting", "sGoal": "Goal", "sValidates": "Validates"},
     "pt-BR": {"ready-for-development": "Pronta para desenvolver", "in-development": "Em desenvolvimento",
               "code-review": "Em revisão", "ready-for-test": "Pronta para testar", "testing": "Em teste",
               "done": "Concluída", "blockedBy": "Bloqueada", "verdict": "Revisão", "since": "nesta coluna há",
@@ -73,7 +73,7 @@ LABELS = {
               "sChallenge": "Desafiante", "sRoundsTitle": "Rodadas", "sQuestions": "Perguntas em aberto",
               "sKind": "Tipo", "sReason": "Por que não dá para testar", "sItems": "Itens", "sNoRounds": "sem rodada",
               "sAnswer": "resposta", "sReadOnly": "Página somente leitura: a revisão passa por `devflow scenarios review`.",
-              "sTotal": "cenários", "sFlags": "Marcas", "sNone": "nenhuma", "sWaiting": "Esperando"},
+              "sTotal": "cenários", "sFlags": "Marcas", "sNone": "nenhuma", "sWaiting": "Esperando", "sGoal": "Objetivo", "sValidates": "Valida"},
 }
 SCENARIO_COLUMNS = ["draft", "to-review", "ready", "running", "waiting-user", "passed", "passed-with-remark", "failed",
                     "recorded"]
@@ -201,6 +201,15 @@ def last_verdict_of(scenario):
     return {}
 
 
+def purpose_of(scenario):
+    p = scenario.get("purpose")
+    if not isinstance(p, dict):
+        return {"goal": "", "validates": []}
+    return {"goal": p.get("goal") if isinstance(p.get("goal"), str) else "",
+            "validates": [{"text": v.get("text") or "", "expected": [str(i) for i in v.get("expected") or []]}
+                          for v in p.get("validates") or [] if isinstance(v, dict)]}
+
+
 def scenario_card(registry, scenario, texts):
     verdict = last_verdict_of(scenario)
     judged = {item.get("expected"): item for item in verdict.get("items") or []}
@@ -218,7 +227,7 @@ def scenario_card(registry, scenario, texts):
                          for e in round_.get("evidence") or []]})
     return {
         "key": scenario["id"], "id": scenario["id"], "title": scenario.get("title") or "", "kind": scenario.get("kind") or "",
-        "group": scenario.get("group") or "", "status": sc.status(registry, scenario),
+        "group": scenario.get("group") or "", "purpose": purpose_of(scenario), "status": sc.status(registry, scenario),
         "flags": list(sc.flags(registry, scenario)),
         "sources": sorted({texts[i]["source"] for i in items if i in texts}),
         "evidenceKinds": sorted({k for e in expected for k in e.get("evidence") or []}),
@@ -241,7 +250,7 @@ def untestable_card(number, entry, texts):
     items = entry.get("items") or []
     first = texts.get(items[0], {}) if items else {}
     return {
-        "key": f"u{number}", "id": "", "title": first.get("text") or entry.get("reason") or "", "kind": "", "group": "",
+        "key": f"u{number}", "id": "", "purpose": {"goal": "", "validates": []}, "title": first.get("text") or entry.get("reason") or "", "kind": "", "group": "",
         "status": UNTESTABLE, "flags": [], "sources": sorted({texts[i]["source"] for i in items if i in texts}),
         "evidenceKinds": [], "rounds": 0, "last": "", "precondition": "", "steps": [], "expected": [], "challenge": [],
         "roundList": [], "items": [{"id": i, "text": texts.get(i, {}).get("text", "")} for i in items], "questions": [],

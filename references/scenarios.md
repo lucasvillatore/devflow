@@ -37,6 +37,8 @@ Values stored in the registry (statuses, kinds, verdicts) are in English; the ge
             "check": {"at": "...", "ok": true, "by": "script", "detail": ""}}],
  "scenarios": [{
    "id": "CN-01", "group": "A", "title": "...", "kind": "happy",
+   "purpose": {"goal": "Ensure the server refuses a file that is not an image",
+               "validates": [{"text": "the refusal, with the right message", "expected": ["e1"]}]},
    "items": ["i4"], "precondition": {"text": "...", "queries": ["q1"]},
    "steps": ["..."],
    "expected": [{"id": "e1", "text": "...", "evidence": ["screen", "db"]}],
@@ -51,6 +53,7 @@ Values stored in the registry (statuses, kinds, verdicts) are in English; the ge
 ```
 
 - `items[].source`: `jira:title`, `jira:description`, `jira:comment:<n>`, `jira:link:<KEY>`, `issue` (index.md), `planning`, `task:<file>:criterion:<n>`, `task:<file>:decision:<n>`, `review:<folder>:<point>`, `invariants:<statement>`. `class`: `testable`, `rule`, `context`, `out-of-scope`. `state`: `current`, `changed`, `removed` (set by a later `open`).
+- `scenarios[].purpose`: why the test exists, in plain language and in the configured language. `goal` is one non-empty sentence; `validates` is a non-empty list of points, each with a non-empty `text` and the `expected` ids that prove it. The script refuses a point without expected ids, a point citing an unknown id, and an expected id that no point cites; the challenger judges whether the expected results really prove the point. Only a new scenario or one whose definition changes needs a purpose: a scenario written before the field exists keeps working (`pending` asks `write the purpose of <ID>`), and when a purpose is present its links are always checked. `record` with the same definition plus a valid `purpose` on a scenario without one only fills it: review, challenges, rounds, history and the group's passes stay. Changing an existing purpose is a change of definition like any other.
 - `scenarios[].kind`: `happy`, `error`, `regression`, `observe` (no agreed result: the result feeds a decision of the user).
 - `expected[].evidence`: any of `screen` (a screenshot), `network` (request and response, no cookies or tokens), `db` (query output before and after), `log`, `file` (the test file used), `page-text` (text or DOM read from the page).
 - `tools[].kind`: `db`, `cloud`, `log`, `screen`. A tool with a `probe` is checked by the script; a connector (a log or browser MCP) is checked by the agent and recorded with `"by": "agent"`.
@@ -85,11 +88,11 @@ Every command is `devflow scenarios <command> --workspace <workspace>`. Text nev
 | :-- | :-- |
 | `open [--issue-file <file>]` | Collects the sources and splits them into items. The workspace is read by frontmatter `type` (`Issue`, `Task` with its criteria and decisions, `Review`, `InvariantsPack`); the tracker Issue comes in a file `{"key", "title", "description", "comments": [{"author", "body"}], "links": [{"key", "title", "description"}]}` that the skill fetches. Run again, it compares by hash: new and changed items become pending, removed ones are marked, and every scenario of a changed or removed item gets `stale`. Prints the items. |
 | `classify --input` | `[{"item": "i1", "class": "testable", "reason": "...", "split": ["...", "..."]}]`; `reason` is required for `context` and `out-of-scope`. `split` replaces an item with several. `rule` items become rules of judgement. |
-| `record --input` | `{"scenarios": [...], "rules": [...], "tools": [...], "untestable": [...]}`, upsert by id. Refuses: a scenario without items, steps, expected or evidence kinds; an unknown item, query or dependency; an evidence kind with no tool that can produce it; an item that is not `testable`; a `db` evidence kind without a query; a query that is not read-only or has no `LIMIT` (for SQL); a dependency cycle. A scenario that already has a round is changed only with `"revise": true`: the earlier definition goes to `history`, the review returns to `pending`, the rounds stay. |
+| `record --input` | `{"scenarios": [...], "rules": [...], "tools": [...], "untestable": [...]}`, upsert by id. Refuses: a new or changed scenario without a `purpose`, or with one whose links are wrong; a scenario without items, steps, expected or evidence kinds; an unknown item, query or dependency; an evidence kind with no tool that can produce it; an item that is not `testable`; a `db` evidence kind without a query; a query that is not read-only or has no `LIMIT` (for SQL); a dependency cycle. A scenario that already has a round is changed only with `"revise": true`: the earlier definition goes to `history`, the review returns to `pending`, the rounds stay. A scenario without a `purpose` that is sent again with the same definition plus a valid `purpose` is only filled (no `revise`, nothing else changes); the summary counts the purposes filled. |
 | `brief --challenger --group <G>` | Refuses while an item is unclassified. Writes the challenger's brief (the items, the scenarios of the group, the rules, the tools sheet) and prints one line, `brief: <absolute path>`: the exact prompt for the agent. |
 | `challenge --input` | Run by the challenger: `{"verdicts": [...], "gaps": [{"items": [...], "text": "..."}]}`. Per scenario: `{"scenario", "verdict": "keep\|rewrite\|discard\|question", "origin": "decided\|fact\|new-question", "basis": "...", "replace": {fields}, "question": "..."}`. `rewrite` and `discard` with origin `decided` or `fact` are applied; `new-question` becomes a question for the user; a gap is pending until a scenario or an `untestable` covers it. A scenario rewritten by the challenger counts as challenged; one written again by `record` needs a new pass. At most three passes per group; `record` on a scenario of the group starts the count again. `discard` removes the scenario and its items show up again as uncovered. |
 | `review --input` | The user's review: `{"approve": {"groups": [], "ids": [], "except": []}, "return": [{"id", "note"}], "answers": [{"question", "answer"}], "rules": {"accept": ["r2"], "reject": ["r3"]}}`. `rules` accepts or rejects a rule of judgement a judge proposed; until accepted it is left out of the briefs. Approving refuses a scenario still `draft` or with an open question. |
-| `pending` | What is missing, in order: unclassified items, testable items without a scenario or `untestable`, groups not challenged, gaps, questions, scenarios to review; then, for the run: tools not checked, scenarios without a final verdict, scenarios waiting for the user. One line per open thing and exit 1; with nothing pending, the line `nothing pending` and exit 0. |
+| `pending` | What is missing, in order: unclassified items, testable items without a scenario or `untestable`, scenarios without a purpose (`write the purpose of CN-01`), groups not challenged, gaps, questions, scenarios to review; then, for the run: tools not checked, scenarios without a final verdict, scenarios waiting for the user. One line per open thing and exit 1; with nothing pending, the line `nothing pending` and exit 0. |
 
 ### Running
 
@@ -124,11 +127,12 @@ What no hook enforces stays a rule of the agent: the judge has a shell (it needs
 ### Challenger
 
 For each scenario of the brief:
-1. **Faithful**: does each expected result follow from its items?
-2. **Can fail**: which concrete defect would make it fail? None means it tests nothing. For `observe`, ask instead which decision of the user the observation feeds.
-3. **Observable**: does the evidence asked prove the expected result without interpretation? Is every evidence kind producible with the tools of the sheet?
-4. **Executable**: can the executor do every step in the browser without the user? A native file dialog, a login or anything outside the page asks for a rewrite into something checkable (the field's attribute, the server's answer).
-5. **Gaps**: looking at the items, is a refusal, a limit or a regression missing, or an item classified wrong? Expected results with different preconditions ask for a split.
+1. **Purpose**: does the goal follow from the items? Does each `validates` point really get proven by its expected results (the script guarantees the links exist, not that they prove it)? Is there an expected result that does not serve the goal? That asks for a split. It may rewrite `purpose` through `replace`.
+2. **Faithful**: does each expected result follow from its items?
+3. **Can fail**: which concrete defect would make it fail? None means it tests nothing. For `observe`, ask instead which decision of the user the observation feeds.
+4. **Observable**: does the evidence asked prove the expected result without interpretation? Is every evidence kind producible with the tools of the sheet?
+5. **Executable**: can the executor do every step in the browser without the user? A native file dialog, a login or anything outside the page asks for a rewrite into something checkable (the field's attribute, the server's answer).
+6. **Gaps**: looking at the items, is a refusal, a limit or a regression missing, or an item classified wrong? Expected results with different preconditions ask for a split.
 
 Every verdict other than `keep` has an origin: `decided` (a recorded decision or item answers it, cited), `fact` (the code or the data proves it), `new-question`.
 
@@ -138,7 +142,7 @@ Every verdict other than `keep` has an origin: `decided` (a recorded decision or
 2. For each expected item, judge from the evidence and the queries run now, never from the executor's claims. A claim with no evidence behind it is `inconclusive`, with what is missing.
 3. Apply the rules of judgement. Behavior equal to what existed before the change is a remark, not a failure.
 4. A deviation in the steps is judged: does the evidence still prove the expected result?
-5. When the expected result itself contradicts its items, the result is `invalid`.
+5. When the expected result itself contradicts its items, the result is `invalid`. The purpose in the brief is context only: the verdict stays per expected result, and `invalid` never means the goal is wrong.
 6. Something seen that belongs to another scenario goes in `facts_for`; something outside every scenario goes in `notes`.
 
 ### Executor

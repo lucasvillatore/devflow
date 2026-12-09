@@ -239,6 +239,7 @@ function sCard(c) {
   const head = c.id ? `${esc(c.id)} · ${esc(c.kind)}${c.group ? ` · ${esc(L.sGroup)} ${esc(c.group)}` : ""}` : esc(L["sc:untestable"]);
   return `<button class="card s-${esc(c.status)}" data-s="${esc(c.key)}">
     <div class="key">${head}</div><div class="t">${esc(c.title)}</div>
+    ${c.purpose && c.purpose.goal ? `<div class="src goal">${esc(c.purpose.goal)}</div>` : ""}
     ${c.flags.length ? `<div class="chips">${flagMarks(c)}</div>` : ""}
     ${c.sources.length ? `<div class="src">${esc(L.sSource)}: ${c.sources.map(esc).join(", ")}</div>` : ""}
     ${c.evidenceKinds.length ? `<div class="chips">${c.evidenceKinds.map(k => `<span class="chip">${esc(k)}</span>`).join("")}</div>` : ""}
@@ -257,6 +258,8 @@ function sOpen(k) {
   const roundHtml = r => `<li><strong>r${r.n}</strong> ${esc(r.version)} ${esc(r.at)} ${resPill(r.result)}${r.waiting ? ` ${esc(L.sWaiting)}: ${esc(r.waiting)}` : ""}
     ${r.evidence.length ? `<ul>${r.evidence.map(e => `<li><a href="${esc(encodeURI(e.href))}" target="_blank" rel="noopener">${esc(e.name)}</a> <span class="chip">${esc(e.kind)}</span></li>`).join("")}</ul>` : ""}</li>`;
   $("detail").innerHTML = `<div class="key">${esc(c.id || L["sc:untestable"])}</div><h1>${esc(c.title)}</h1>
+    ${c.purpose && c.purpose.goal ? `<h2>${esc(L.sGoal)}</h2><p>${esc(c.purpose.goal)}</p>
+      ${c.purpose.validates.length ? `<h2>${esc(L.sValidates)}</h2>${list(c.purpose.validates.map(v => `${esc(v.text)} <span class="chips">${v.expected.map(k => `<span class="chip">${esc(k)}</span>`).join("")}</span>`))}` : ""}` : ""}
     <dl class="facts"><dt>${esc(L.status)}</dt><dd><span class="pill">${esc(L["sc:" + c.status])}</span> ${flagMarks(c)}</dd>
     ${c.id ? `<dt>${esc(L.sKind)}</dt><dd>${esc(c.kind)}</dd><dt>${esc(L.sGroup)}</dt><dd>${esc(c.group) || "-"}</dd>
     <dt>${esc(L.sEvidence)}</dt><dd>${c.evidenceKinds.map(esc).join(", ") || "-"}</dd><dt>${esc(L.sLast)}</dt><dd>${resPill(c.last) || esc(L.sNoRounds)}</dd>` : `<dt>${esc(L.sReason)}</dt><dd>${esc(c.reason)}</dd>`}
