@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="@@DEMO_LANG@@">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@@DEMO_TITLE@@</title>
+<style>
+@@DEMO_CSS@@
+</style>
+</head>
+<body data-ready="0">
+<div id="demo">
+  <header id="demo-bar"></header>
+  <nav id="demo-list"></nav>
+  <main id="demo-main">
+    <div id="demo-stage" data-layout="screen">
+      <div class="demo-area">
+        <div class="demo-scenes">
+@@DEMO_SCREENS@@
+          <section id="demo-terminal" class="demo-screen demo-term" hidden>
+            <div class="demo-term-bar"><i></i><i></i><i></i></div>
+            <div class="demo-term-body"></div>
+          </section>
+        </div>
+        <aside id="demo-memory">
+          <h2 class="demo-mem-title"></h2>
+          <div class="demo-mem-lines"></div>
+          <details class="demo-mem-json"><summary></summary><pre></pre></details>
+        </aside>
+      </div>
+      <div class="demo-choice-wrap" data-state="none">
+        <div class="demo-choice-label"></div>
+        <div id="demo-choice" role="group"></div>
+        <button type="button" class="demo-change"></button>
+      </div>
+      <div id="demo-agent"><span class="demo-agent-text"></span></div>
+      <svg id="demo-links" aria-hidden="true"></svg>
+      <div id="demo-ring" aria-hidden="true"></div>
+      <div id="demo-modal" hidden></div>
+    </div>
+  </main>
+</div>
+<script type="application/json" id="demo-script">@@DEMO_SCRIPT@@</script>
+<script type="application/json" id="demo-labels">@@DEMO_LABELS@@</script>
+<script type="application/json" id="demo-durations">@@DEMO_DURATIONS@@</script>
+<script>
+@@DEMO_JS@@
+</script>
+</body>
+</html>
