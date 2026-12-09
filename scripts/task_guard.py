@@ -3,6 +3,10 @@
 
 The files of a review folder are written only by scripts/review_memory.py (skills/review-pr/SKILL.md).
 
+Every file of <vault>/issues/<id>/scenarios/ except scenarios/evidence/ is written only by scripts/scenarios.py
+(references/scenarios.md), by the same rules as above (`devflow scenarios`; unresolved targets are matched by
+scenarios/<file>.md|json|html).
+
 Reads the hook payload on stdin. It blocks (exit 2) and names the owner script's command when:
   - Write, Edit, MultiEdit or NotebookEdit target a .md file directly inside a workspace's tasks/ folder
     (<vault>/issues/<id>/tasks/), or any file of a review folder (<vault>/issues/<id>/review-pr-*/) that holds a
@@ -50,14 +54,15 @@ PYTHON = re.compile(r"^python(\d+(\.\d+)?)?(\.exe)?$")
 SED_IN_PLACE = re.compile(r"--in-place(=.*)?|-[a-zA-Z]*i\S*")
 SED_SCRIPT = ("-e", "-f", "--expression", "--file")
 MOVE_VALUED = ("-t", "--target-directory", "-S", "--suffix")
-OWNERS = {"tasks", "review-memory", "review_memory"}
-OWNER_SCRIPTS = {"tasks.py", "review_memory.py"}
+OWNERS = {"tasks", "review-memory", "review_memory", "scenarios"}
+OWNER_SCRIPTS = {"tasks.py", "review_memory.py", "scenarios.py"}
 PYTHON_REMOVES = re.compile(r"rmtree|remove|unlink|rename|replace|move|rmdir")
 PYTHON_WRITES = re.compile(r"(?<!stdout\.)(?<!stderr\.)write|['\"][rbt]*[wax+][rbt+]*['\"]|os\.(?:remove|unlink|rename|replace|truncate|system)"
                            r"|\.unlink\(|\.rename\(|\.touch\(|shutil\.|subprocess|popen", re.I)
 QUOTED = re.compile(r"'([^']+)'|\"([^\"]+)\"")
 UNRESOLVED_TASK = re.compile(r"(^|/)tasks/[^/]+\.md$")
 UNRESOLVED_REVIEW = re.compile(r"(^|/)(review-pr-[^/]+)/[^/]+$")
+UNRESOLVED_SCENARIO = re.compile(r"(^|/)scenarios/(?!evidence/)[^\s]+\.(md|json|html)$")
 
 
 def vault():
@@ -331,6 +336,13 @@ def review_file(path, root):
     return parts[0], parts[1], parts[2]
 
 
+def scenario_file(path, root):
+    parts = issue_parts(path, root)
+    if not parts or len(parts) < 3 or parts[1] != "scenarios" or parts[2] == "evidence":
+        return None
+    return parts[0], "/".join(parts[2:])
+
+
 def holder(path, root):
     parts = issue_parts(path, root)
     if parts is None or len(parts) > 2:
@@ -342,6 +354,9 @@ def holder(path, root):
     for state in sorted(glob.glob(os.path.join(*below, "review.json"))):
         if review_file(state, root):
             return "review", review_file(state, root)
+    for registry in sorted(glob.glob(os.path.join(*below, "scenarios.json"))):
+        if scenario_file(registry, root):
+            return "scenarios", scenario_file(registry, root)
     return None
 
 
@@ -361,6 +376,7 @@ def shell_target(command, cwd, root, powershell=False):
         if path is not None:
             hit = (("task", task_file(path, root)) if task_file(path, root) else
                    ("review", review_file(path, root)) if review_file(path, root) else
+                   ("scenarios", scenario_file(path, root)) if scenario_file(path, root) else
                    holder(path, root) if removed else None)
             if hit:
                 return hit
@@ -371,6 +387,8 @@ def shell_target(command, cwd, root, powershell=False):
             return "task", ("<workspace>", os.path.basename(target))
         if unresolved_review(target, root):
             return "review", unresolved_review(target, root)
+        if UNRESOLVED_SCENARIO.search(target):
+            return "scenarios", ("<workspace>", target.split("scenarios/", 1)[1])
     return None
 
 
@@ -389,6 +407,8 @@ def main():
             hit = "task", task_file(path, root)
         elif path and review_file(path, root):
             hit = "review", review_file(path, root)
+        elif path and scenario_file(path, root):
+            hit = "scenarios", scenario_file(path, root)
     elif tool in SHELLS and tool_input.get("command"):
         hit = shell_target(tool_input["command"], payload.get("cwd") or os.getcwd(), root, tool == "PowerShell")
     else:
@@ -397,6 +417,15 @@ def main():
         return
     kind, found = hit
     plugin = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if kind == "scenarios":
+        workspace, name = found
+        sys.stderr.write(
+            f"Blocked: '{workspace}/scenarios/{name}' belongs to the scenarios of the workspace, written only by "
+            f"`devflow scenarios` (scripts/scenarios.py, {plugin}/references/scenarios.md), never by an edit tool or a "
+            "shell write. Pass the text as JSON (a file, or stdin with `--input -` and <<'EOF') to:\n"
+            f"  devflow scenarios open|classify|record|challenge|review|... --workspace {workspace} --input <file.json|->\n"
+            "  (only scenarios/evidence/ may be written directly)\n")
+        sys.exit(2)
     if kind == "review":
         workspace, folder, name = found
         sys.stderr.write(

@@ -145,6 +145,65 @@ with tempfile.TemporaryDirectory() as home:
     assert r.returncode != 0 and "cycle" in r.stderr, r.stderr
     os.makedirs(os.path.join(vault, "issues", "empty"))
     assert "no tasks/" in run("kanban.py", "--workspace", "empty", home=home).stderr
+    assert "scenarios" not in board, "no registry, no Scenarios tab"
+
+    def scenario(sid, group, title, kind="happy", **more):
+        base = {"id": sid, "group": group, "title": title, "kind": kind, "items": ["i1"],
+                "precondition": {"text": "logged in", "queries": []}, "steps": ["open the page", "save"],
+                "expected": [{"id": "e1", "text": "saved", "evidence": ["screen", "db"]}], "queries": [], "effect": False,
+                "depends_on": [], "leaves": "", "challenge": [], "review": {"status": "pending", "at": None, "note": ""},
+                "stale": False, "history": [], "rounds": []}
+        base.update(more)
+        return base
+
+    passed_round = {"n": 1, "version": "abc123", "opened_at": "2026-02-01 10:00", "executor": "claude",
+                    "evidence": [{"name": "01-screen.png", "kind": "screen", "sha256": "0", "size": 1, "at": "x",
+                                  "source": "script", "expected": ["e1"]}],
+                    "facts": {}, "claims": [], "deviations": [], "waiting": None, "received": [], "brief": None,
+                    "verdict": {"at": "x", "items": [{"expected": "e1", "result": "passed", "reason": "the row is there",
+                                                      "remark": "", "missing": [], "evidence": ["01-screen.png"]}],
+                                "result": "passed", "queries": []}}
+    registry = {"type": "Scenarios", "version": 1, "collections": [], "rules": [], "tools": [], "notes": [], "findings": [],
+                "items": [{"id": "i1", "source": "jira:description", "text": "Saving shows the row </script>", "hash": "h",
+                           "class": "testable", "reason": "", "state": "current", "split_from": None},
+                          {"id": "i2", "source": "task:2-a.md:criterion:1", "text": "Needs a human phone", "hash": "h2",
+                           "class": "testable", "reason": "", "state": "current", "split_from": None}],
+                "scenarios": [scenario("CN-01", "A", "Save a row", review={"status": "approved", "at": "x", "note": ""},
+                                       rounds=[passed_round], challenge=[{"scenario": "CN-01", "verdict": "keep", "origin": "fact", "basis": "ok"}]),
+                              scenario("CN-02", "B", "Refuse empty", kind="error")],
+                "untestable": [{"items": ["i2"], "reason": "needs a real phone"}],
+                "questions": [{"id": "k1", "scenario": "CN-02", "text": "What is the limit?", "answer": None}],
+                "authorization": None}
+    scenarios_dir = os.path.join(vault, "issues", "SCN-1", "scenarios")
+    os.makedirs(scenarios_dir)
+    json.dump(registry, open(os.path.join(scenarios_dir, "scenarios.json"), "w", encoding="utf-8"))
+    r = run("kanban.py", "--workspace", "SCN-1", home=home)
+    assert r.returncode == 0 and "0 Tasks, 3 scenarios" in r.stdout, r.stdout + r.stderr
+    page = open(os.path.join(vault, "issues", "SCN-1", "kanban.html"), encoding="utf-8").read()
+    assert page.count("</script>") == page.count("<script"), "an unescaped </script> broke the page"
+    only = data_block(page)
+    assert only["tasks"] == [] and only["title"] == "SCN-1" and only["labels"]["scenarios"] == "Cenários"
+    cards = {c["key"]: c for c in only["scenarios"]["cards"]}
+    assert cards["CN-01"]["status"] == "passed" and cards["CN-01"]["last"] == "passed" and cards["CN-01"]["rounds"] == 1, cards["CN-01"]
+    assert cards["CN-02"]["status"] == "draft" and cards["CN-02"]["questions"] == [{"text": "What is the limit?", "answer": None}]
+    assert cards["CN-01"]["sources"] == ["jira:description"] and cards["CN-01"]["evidenceKinds"] == ["db", "screen"], cards["CN-01"]
+    assert cards["CN-01"]["roundList"][0]["evidence"][0]["href"] == "scenarios/evidence/CN-01/r1/01-screen.png"
+    assert cards["CN-01"]["expected"][0]["result"] == "passed" and cards["CN-01"]["expected"][0]["reason"] == "the row is there"
+    assert cards["CN-01"]["challenge"][0]["verdict"] == "keep" and cards["CN-01"]["precondition"] == "logged in"
+    assert cards["u1"]["status"] == "untestable" and cards["u1"]["reason"] == "needs a real phone" and cards["u1"]["sources"] == ["task:2-a.md:criterion:1"]
+    columns = only["scenarios"]["columns"]
+    assert columns[0] == "draft" and columns[-1] == "untestable" and "waiting-user" not in columns and "recorded" not in columns, columns
+    assert {"to-review", "ready", "running", "passed", "failed"} <= set(columns), columns
+    assert only["labels"]["sc:to-review"] == "A revisar" and only["labels"]["sc:untestable"] == "Não testável"
+    assert only["scenarios"]["groups"] == ["A", "B"]
+    two = open(os.path.join(tasks_dir, "2-a.md"), encoding="utf-8").read()
+    open(os.path.join(tasks_dir, "2-a.md"), "w", encoding="utf-8").write(two.replace('depends_on: ["[[4-c]]"]', "depends_on: []"))
+    mixed = os.path.join(vault, "issues", "ABC-9", "scenarios")
+    os.makedirs(mixed)
+    json.dump(registry, open(os.path.join(mixed, "scenarios.json"), "w", encoding="utf-8"))
+    assert run("kanban.py", "--workspace", "ABC-9", home=home).returncode == 0
+    both = data_block(open(os.path.join(ws, "kanban.html"), encoding="utf-8").read())
+    assert len(both["tasks"]) == 4 and len(both["scenarios"]["cards"]) == 3, "Tasks and Scenarios on one page"
 
 print("ok: kanban builds the board from Task files and refuses bad statuses and cycles; draw_view fills and escapes; overview writes every diagram in both languages with Areas state and contracts; catalog lists Areas; tools never installs project tools")
 

@@ -61,8 +61,9 @@ GUARD = os.path.join(HERE, "task_guard.py")
 with tempfile.TemporaryDirectory() as home:
     vault = os.path.join(home, "vault")
     ws = os.path.join(vault, "issues", "ABC-1")
-    for folder in ("tasks", "scripts", "review-pr-7", "review-pr-8"):
+    for folder in ("tasks", "scripts", "review-pr-7", "review-pr-8", "scenarios/briefs", "scenarios/evidence/CN-01/r1"):
         os.makedirs(os.path.join(ws, folder))
+    open(os.path.join(ws, "scenarios", "scenarios.json"), "w").write("{}")
     open(os.path.join(ws, "tasks", "2-x.md"), "w").write("---\n")
     open(os.path.join(ws, "review-pr-7", "review.json"), "w").write("{}")
     os.makedirs(os.path.join(home, ".config", "devflow"))
@@ -124,4 +125,35 @@ with tempfile.TemporaryDirectory() as home:
     assert guard("Write", file_path=os.path.join(ws, "review-pr-7", "review.json")).returncode == 2
     assert guard("Write", file_path=os.path.join(ws, "review-pr-7", "review.html")).returncode == 2
 
-print("ok: task_guard lets through only the owner script's own call, and blocks cp, mv, rm, dd, truncate and python -c on Task and review files")
+    scenarios = os.path.join(ws, "scenarios")
+    for name in ("scenarios.json", "scenarios.md", "report.md", "briefs/judge-CN-01.md", "scenarios.html"):
+        for tool in ("Write", "Edit", "MultiEdit"):
+            assert guard(tool, file_path=os.path.join(scenarios, name)).returncode == 2, (tool, name)
+    r = guard("Write", file_path=os.path.join(scenarios, "scenarios.json"))
+    assert "devflow scenarios" in r.stderr and "ABC-1/scenarios/scenarios.json" in r.stderr, r.stderr
+    for name in ("evidence/CN-01/r1/01-screen.png", "evidence/CN-01/r1/notes.md"):
+        assert guard("Write", file_path=os.path.join(scenarios, name)).returncode == 0, name
+    assert guard("Read", file_path=os.path.join(scenarios, "scenarios.json")).returncode == 0
+    assert guard("Write", file_path=os.path.join(vault, "issues", "ABC-2", "scenarios", "scenarios.json")).returncode == 2
+    assert guard("Write", file_path=os.path.join(home, "other", "scenarios", "scenarios.json")).returncode == 0
+    blocked = [
+        "echo x > scenarios/scenarios.json", "cat a >> scenarios/briefs/judge-CN-01.md", "rm scenarios/report.md",
+        "rm -rf scenarios", "mv /tmp/a.json scenarios/scenarios.json", "cp /tmp/a.md scenarios/", "sed -i s/a/b/ scenarios/scenarios.md",
+        "echo x | tee scenarios/report.md", "echo x > $W/scenarios/scenarios.json",
+        "devflow scenarios report --workspace ABC-1 > scenarios/scenarios.json",
+        "python3 -c \"open('scenarios/scenarios.json', 'w').write('x')\"", f"cd {scenarios} && echo x > scenarios.html",
+    ]
+    passed = [command for command in blocked if bash(command) != 2]
+    assert not passed, "should be blocked: " + " | ".join(passed)
+    allowed = [
+        "echo x > scenarios/evidence/CN-01/r1/notes.txt", "cp /tmp/a.png scenarios/evidence/CN-01/r1/01-screen.png",
+        "rm scenarios/evidence/CN-01/r1/notes.txt", "mkdir -p scenarios/evidence/CN-02/r1",
+        "devflow scenarios record --workspace ABC-1 --input - <<'EOF'\n{\"x\": \"> scenarios/scenarios.json\"}\nEOF",
+        "python3 /p/scripts/scenarios.py next --workspace ABC-1", "python3 /p/scripts/devflow.py scenarios status --workspace ABC-1",
+        "cat scenarios/scenarios.json | head", "grep x scenarios/scenarios.md", "cp scenarios/scenarios.md /tmp/copy.md",
+        "echo x > src/scenarios.py", "echo x > scripts/scenarios/helper.py",
+    ]
+    stopped = [command for command in allowed if bash(command) != 0]
+    assert not stopped, "should pass: " + " | ".join(stopped)
+
+print("ok: task_guard lets through only the owner script's own call, and blocks cp, mv, rm, dd, truncate and python -c on Task, review and scenarios files (evidence stays writable)")

@@ -39,6 +39,26 @@
         ]
       },
       {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/scenario_guard.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/scenario_guard.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "^(Bash|Read|Grep|Glob|WebFetch|WebSearch|mcp__.*)$",
         "hooks": [
           {

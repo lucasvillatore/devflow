@@ -201,6 +201,7 @@ def check_scenarios(ws, ctx, reg, base):
     r = run("scenarios", reg, "--base", base, "--out", os.path.join(ws, "c.md"))
     assert r.returncode == 0, r.stdout + r.stderr
     pack = open(os.path.join(ws, "c.md"), encoding="utf-8").read()
+    assert pack.startswith("---\ntype: InvariantsPack\ntitle: ") and "\ntimestamp: 20" in pack.split("---")[1], pack[:200]
     assert "Pedido: Um pedido aprovado tem sempre um endereço de entrega." in pack and "```sql" in pack
     assert "- Base: `Contextos de negócio/Vendas/Pedido.md`" in pack
     write(os.path.join(ctx, "Pedido.md"), LIFECYCLE)

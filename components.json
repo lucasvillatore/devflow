@@ -56,7 +56,9 @@
         "notes",
         "find-invariants",
         "kanban",
-        "review-pr"
+        "review-pr",
+        "write-scenarios",
+        "run-scenarios"
       ]
     }
   }

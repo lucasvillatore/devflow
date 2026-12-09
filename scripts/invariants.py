@@ -51,7 +51,7 @@ VERDICTS = ["keep", "rewrite", "discard", "question"]
 ORIGINS = ["decided", "fact", "new-question"]
 OPEN_DECISIONS = {"", None}
 NAMES = {"page": {"en": "invariants.html", "pt-BR": "invariantes.html"},
-         "scenarios": {"en": "scenarios.md", "pt-BR": "cenarios.md"}}
+         "scenarios": {"en": "invariants-pack.md", "pt-BR": "pacote-de-invariantes.md"}}
 
 
 def key(inv):
@@ -423,7 +423,9 @@ def write_base(base, cfg, changes):
 def scenarios(data, base, cfg):
     """The scenario pack: each invariant's base document joined with its query and test, by statement."""
     docs = kb_base.documents(base, cfg)
-    out, missing = [f"# {data.get('title') or 'Invariants'}", ""], []
+    title = data.get("title") or "Invariants"
+    out, missing = ["---", "type: InvariantsPack", f"title: {json.dumps(title, ensure_ascii=False)}",
+                    f"timestamp: {datetime.date.today().isoformat()}", "---", "", f"# {title}", ""], []
     for inv in data["invariants"]:
         if inv["status"] == "discarded":
             continue

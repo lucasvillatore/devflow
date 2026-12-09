@@ -9,6 +9,8 @@ a Task without dependencies is wave 0, otherwise one more than its deepest depen
 are counted inside their sections, found by position in templates/issue/<language>/task.md; the last review verdict
 comes from the Review section and the time in the current column from the last line of the History section.
 The dependency graph uses the colors of <vault>/knowledge/.kb/diagrams.md, the same as /devflow:draw.
+When the workspace has a scenarios registry (scenarios.find), the page gets a second tab with one card per scenario and
+per untestable entry, read through the scenarios.py interface only (references/scenarios.md); with no Tasks it still builds.
 Writes <workspace>/kanban.html unless --out is given. Labels follow the configured language. Standard library only.
 """
 import argparse
@@ -20,6 +22,7 @@ import webbrowser
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tasks as t
+import scenarios as sc
 
 TEMPLATE = os.path.join(t.ROOT, "templates", "kanban", "board.html")
 LABELS = {
@@ -35,7 +38,17 @@ LABELS = {
            "legend": "Columns are waves, from depends_on. An arrow goes from a dependency to the Task that needs it.",
            "lDone": "Done", "lDoing": "In development, review or test", "lBlocked": "Blocked",
            "lWaiting": "Ready for development, waiting for a dependency", "lFree": "Ready for development, free to start", "lDashed": "Dashed arrow: the dependency is not done yet.",
-           "generated": "generated"},
+           "generated": "generated",
+           "scenarios": "Scenarios", "sc:draft": "Draft", "sc:to-review": "To review", "sc:ready": "Ready to test",
+           "sc:running": "Running", "sc:waiting-user": "Waiting for you", "sc:passed": "Passed",
+           "sc:passed-with-remark": "Passed with remark", "sc:failed": "Failed", "sc:recorded": "Recorded",
+           "sc:untestable": "Not testable", "sSearch": "Search scenario", "sGroup": "Group", "sSource": "From",
+           "sEvidence": "Evidence asked", "sRounds": "rounds", "sLast": "Last result", "sStale": "stale",
+           "sPrevious": "previous version", "sPrecondition": "Precondition", "sSteps": "Steps", "sExpected": "Expected",
+           "sChallenge": "Challenger", "sRoundsTitle": "Rounds", "sQuestions": "Open questions", "sKind": "Kind",
+           "sReason": "Why it cannot be tested", "sItems": "Items", "sNoRounds": "no round yet", "sAnswer": "answer",
+           "sReadOnly": "Read-only page: review goes through `devflow scenarios review`.", "sTotal": "scenarios",
+           "sFlags": "Flags", "sNone": "none", "sWaiting": "Waiting"},
     "pt-BR": {"ready-for-development": "Pronta para desenvolver", "in-development": "Em desenvolvimento",
               "code-review": "Em revisão", "ready-for-test": "Pronta para testar", "testing": "Em teste",
               "done": "Concluída", "blockedBy": "Bloqueada", "verdict": "Revisão", "since": "nesta coluna há",
@@ -50,8 +63,22 @@ LABELS = {
               "legend": "Colunas são ondas, calculadas pelo depends_on. A seta vai da dependência para a Task que precisa dela.",
               "lDone": "Concluída", "lDoing": "Em desenvolvimento, revisão ou teste", "lBlocked": "Bloqueada",
               "lWaiting": "Pronta para desenvolver, aguarda dependência", "lFree": "Pronta para desenvolver, livre para começar",
-              "lDashed": "Seta tracejada: a dependência ainda não está concluída.", "generated": "gerado em"},
+              "lDashed": "Seta tracejada: a dependência ainda não está concluída.", "generated": "gerado em",
+              "scenarios": "Cenários", "sc:draft": "Rascunho", "sc:to-review": "A revisar", "sc:ready": "Pronto para testar",
+              "sc:running": "Em execução", "sc:waiting-user": "Esperando você", "sc:passed": "Aprovado",
+              "sc:passed-with-remark": "Com ressalva", "sc:failed": "Reprovado", "sc:recorded": "Registrado",
+              "sc:untestable": "Não testável", "sSearch": "Buscar cenário", "sGroup": "Grupo", "sSource": "Origem",
+              "sEvidence": "Evidências pedidas", "sRounds": "rodadas", "sLast": "Último resultado", "sStale": "desatualizado",
+              "sPrevious": "versão anterior", "sPrecondition": "Pré-condição", "sSteps": "Passos", "sExpected": "Esperado",
+              "sChallenge": "Desafiante", "sRoundsTitle": "Rodadas", "sQuestions": "Perguntas em aberto",
+              "sKind": "Tipo", "sReason": "Por que não dá para testar", "sItems": "Itens", "sNoRounds": "sem rodada",
+              "sAnswer": "resposta", "sReadOnly": "Página somente leitura: a revisão passa por `devflow scenarios review`.",
+              "sTotal": "cenários", "sFlags": "Marcas", "sNone": "nenhuma", "sWaiting": "Esperando"},
 }
+SCENARIO_COLUMNS = ["draft", "to-review", "ready", "running", "waiting-user", "passed", "passed-with-remark", "failed",
+                    "recorded"]
+ALWAYS_SHOWN = {"to-review", "ready", "running", "passed", "failed"}
+UNTESTABLE = "untestable"
 CLASSDEF = {
     "ok": "fill:#d9f2e3,stroke:#1d7a46,color:#14301f",
     "bad": "fill:#fbe0dd,stroke:#b3261e,color:#3d1e1b",
@@ -161,25 +188,102 @@ def graph(tasks, wave_label):
     return "\n".join(lines)
 
 
+def result_name(value):
+    if isinstance(value, dict):
+        value = value.get("result")
+    return str(value) if value else ""
+
+
+def last_verdict_of(scenario):
+    for round_ in reversed(scenario.get("rounds") or []):
+        if round_.get("verdict"):
+            return round_["verdict"]
+    return {}
+
+
+def scenario_card(registry, scenario, texts):
+    verdict = last_verdict_of(scenario)
+    judged = {item.get("expected"): item for item in verdict.get("items") or []}
+    items = scenario.get("items") or []
+    expected = scenario.get("expected") or []
+    rounds = []
+    for round_ in scenario.get("rounds") or []:
+        number = round_.get("n")
+        rounds.append({
+            "n": number, "version": round_.get("version") or "", "at": round_.get("opened_at") or "",
+            "result": result_name(round_.get("verdict")),
+            "waiting": json.dumps(round_["waiting"], ensure_ascii=False) if round_.get("waiting") else "",
+            "evidence": [{"name": e.get("name", ""), "kind": e.get("kind", ""),
+                          "href": f"scenarios/evidence/{scenario['id']}/r{number}/{e.get('name', '')}"}
+                         for e in round_.get("evidence") or []]})
+    return {
+        "key": scenario["id"], "id": scenario["id"], "title": scenario.get("title") or "", "kind": scenario.get("kind") or "",
+        "group": scenario.get("group") or "", "status": sc.status(registry, scenario),
+        "flags": list(sc.flags(registry, scenario)),
+        "sources": sorted({texts[i]["source"] for i in items if i in texts}),
+        "evidenceKinds": sorted({k for e in expected for k in e.get("evidence") or []}),
+        "rounds": len(rounds), "last": result_name(sc.last_result(scenario)),
+        "precondition": (scenario.get("precondition") or {}).get("text") or "",
+        "steps": list(scenario.get("steps") or []),
+        "expected": [{"id": e.get("id"), "text": e.get("text") or "", "evidence": e.get("evidence") or [],
+                      "result": (judged.get(e.get("id")) or {}).get("result") or "",
+                      "reason": (judged.get(e.get("id")) or {}).get("reason") or ""} for e in expected],
+        "challenge": [{"verdict": c.get("verdict") or "", "origin": c.get("origin") or "", "basis": c.get("basis") or ""}
+                      for c in scenario.get("challenge") or [] if isinstance(c, dict)],
+        "roundList": rounds, "items": [{"id": i, "text": texts.get(i, {}).get("text", "")} for i in items],
+        "questions": [{"text": q.get("text") or "", "answer": q.get("answer")} for q in registry.get("questions") or []
+                      if q.get("scenario") == scenario["id"]],
+        "review": (scenario.get("review") or {}).get("status") or "",
+    }
+
+
+def untestable_card(number, entry, texts):
+    items = entry.get("items") or []
+    first = texts.get(items[0], {}) if items else {}
+    return {
+        "key": f"u{number}", "id": "", "title": first.get("text") or entry.get("reason") or "", "kind": "", "group": "",
+        "status": UNTESTABLE, "flags": [], "sources": sorted({texts[i]["source"] for i in items if i in texts}),
+        "evidenceKinds": [], "rounds": 0, "last": "", "precondition": "", "steps": [], "expected": [], "challenge": [],
+        "roundList": [], "items": [{"id": i, "text": texts.get(i, {}).get("text", "")} for i in items], "questions": [],
+        "reason": entry.get("reason") or "", "review": "",
+    }
+
+
+def read_scenarios(path):
+    registry = sc.load(path)
+    texts = {i["id"]: {"text": i.get("text") or "", "source": i.get("source") or ""} for i in registry.get("items") or []}
+    cards = [scenario_card(registry, s, texts) for s in registry.get("scenarios") or []]
+    cards += [untestable_card(n, e, texts) for n, e in enumerate(registry.get("untestable") or [], 1)]
+    known = [s for s in sc.STATUSES if s not in SCENARIO_COLUMNS]
+    order = SCENARIO_COLUMNS + known + [UNTESTABLE]
+    columns = [s for s in order if s in ALWAYS_SHOWN or any(c["status"] == s for c in cards)]
+    return {"columns": columns, "cards": cards, "groups": sorted({c["group"] for c in cards if c["group"]})}
+
+
 def build(workspace, language):
+    registry = sc.find(workspace)
     folder = os.path.join(workspace, t.TASKS_FOLDER)
-    if not os.path.isdir(folder):
+    if not os.path.isdir(folder) and not registry:
         fail(f"no {t.TASKS_FOLDER}/ folder in {workspace}")
     template = os.path.join(t.ROOT, "templates", "issue", language, "task.md")
     if not os.path.exists(template):
         template = os.path.join(t.ROOT, "templates", "issue", "en", "task.md")
     sections = t.headings(t.split(t.read(template))[1])
-    tasks = read_tasks(folder, t.criteria_heading(sections), sections[5], sections[6], sections[7])
-    if not tasks:
+    tasks = read_tasks(folder, t.criteria_heading(sections), sections[5], sections[6], sections[7]) \
+        if os.path.isdir(folder) else []
+    if not tasks and not registry:
         fail(f"no Task in {folder}")
     add_waves(tasks)
     labels = LABELS.get(language, LABELS["en"])
     name = os.path.basename(os.path.normpath(workspace))
     index = os.path.join(workspace, "index.md")
     lines = t.split(t.read(index))[0] if os.path.exists(index) else []
-    return {"workspace": name, "title": t.field(lines, "title") or name,
+    data = {"workspace": name, "title": t.field(lines, "title") or name,
             "description": t.field(lines, "description") or "", "generated": t.today(), "labels": labels,
             "statuses": t.STATUSES, "tasks": tasks, "graph": graph(tasks, labels["wave"])}
+    if registry:
+        data["scenarios"] = read_scenarios(registry)
+    return data
 
 
 def main():
@@ -199,7 +303,8 @@ def main():
     out = os.path.abspath(args.out or os.path.join(workspace, "kanban.html"))
     os.makedirs(os.path.dirname(out), exist_ok=True)
     t.write(out, page)
-    print(f"{out} ({len(data['tasks'])} Tasks)")
+    extra = f", {len(data['scenarios']['cards'])} scenarios" if "scenarios" in data else ""
+    print(f"{out} ({len(data['tasks'])} Tasks{extra})")
     if args.open:
         webbrowser.open("file:///" + out.replace("\\", "/").lstrip("/"))
 

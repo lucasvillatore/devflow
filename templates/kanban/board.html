@@ -69,6 +69,14 @@ aside h1{font-size:20px;padding-right:30px}
 .facts a{color:var(--ink-900)}
 .pill{font:11px var(--mono);padding:2px 8px;border-radius:10px;background:var(--ink-200)}
 .pill.active{background:var(--doing);color:#fff}.pill.done{background:var(--done);color:#fff}.pill.blocked{background:var(--blocked);color:#fff}
+.card.s-passed{border-left-color:var(--done)}.card.s-failed{border-left-color:var(--blocked)}.card.s-running,.card.s-ready{border-left-color:var(--doing)}
+.card.s-passed-with-remark,.card.s-waiting-user{border-left-color:#b4570e}.card.s-untestable{border-left-style:dashed}
+.flag{font:11px var(--mono);padding:1px 6px;border-radius:4px;background:#fbeedf;color:#b4570e;border:1px solid #b4570e}
+.res{font:11px var(--mono);padding:1px 6px;border-radius:4px;background:var(--ink-200);color:var(--ink-700)}
+.res.passed{background:var(--done);color:#fff}.res.failed{background:var(--blocked);color:#fff}.res.passed-with-remark,.res.inconclusive,.res.invalid{background:#b4570e;color:#fff}
+.src{font:11px var(--mono);color:var(--ink-500);margin-bottom:6px;word-break:break-all}
+.ro{font-size:12px;color:var(--ink-500);padding:0 28px 8px}
+.rounds{margin:6px 0 0;padding-left:18px}.rounds li{margin:4px 0}
 .md h1{font-size:15px;margin:20px 0 6px;border-bottom:1px solid var(--ink-200);padding-bottom:4px}
 .md h2{font-size:14px;margin:14px 0 4px}.md h3{font-size:13px}
 .md ul{padding-left:20px;margin:4px 0}.md li{margin:2px 0}
@@ -87,6 +95,7 @@ aside h1{font-size:20px;padding-right:30px}
 <nav class="tabs" role="tablist">
   <button role="tab" aria-selected="true" data-tab="boardView" id="tabBoard"></button>
   <button role="tab" aria-selected="false" data-tab="graphView" id="tabDeps"></button>
+  <button role="tab" aria-selected="false" data-tab="scenariosView" id="tabScenarios" hidden></button>
 </nav>
 <div id="boardView">
   <div class="toolbar">
@@ -103,6 +112,14 @@ aside h1{font-size:20px;padding-right:30px}
   </div>
   <div class="legend" id="legend"></div>
 </section>
+<div id="scenariosView" hidden>
+  <div class="toolbar">
+    <input id="sq" type="search">
+    <label><span id="lSGroup"></span> <select id="sgroup"></select></label>
+  </div>
+  <div class="ro" id="sReadOnly"></div>
+  <main id="sLanes"></main>
+</div>
 <aside id="drawer" aria-hidden="true"><button class="close">&times;</button><div id="detail"></div></aside>
 <script type="application/json" id="data">
 {"workspace":"example","title":"Example","description":"","generated":"","labels":{},"statuses":["todo","doing","blocked","done"],"tasks":[],"graph":"flowchart LR"}
@@ -213,6 +230,48 @@ function open(n) {
   $("drawer").classList.add("open"); $("drawer").setAttribute("aria-hidden", "false");
   history.replaceState(null, "", `#${t.n}`);
 }
+const SC = DATA.scenarios;
+const sBy = SC ? Object.fromEntries(SC.cards.map(c => [c.key, c])) : {};
+const resLabel = r => L["sc:" + r] || r;
+const resPill = r => r ? `<span class="res ${esc(r)}">${esc(resLabel(r))}</span>` : "";
+const flagMarks = c => c.flags.map(f => `<span class="flag">${esc(L[f === "stale" ? "sStale" : "sPrevious"] || f)}</span>`).join("");
+function sCard(c) {
+  const head = c.id ? `${esc(c.id)} · ${esc(c.kind)}${c.group ? ` · ${esc(L.sGroup)} ${esc(c.group)}` : ""}` : esc(L["sc:untestable"]);
+  return `<button class="card s-${esc(c.status)}" data-s="${esc(c.key)}">
+    <div class="key">${head}</div><div class="t">${esc(c.title)}</div>
+    ${c.flags.length ? `<div class="chips">${flagMarks(c)}</div>` : ""}
+    ${c.sources.length ? `<div class="src">${esc(L.sSource)}: ${c.sources.map(esc).join(", ")}</div>` : ""}
+    ${c.evidenceKinds.length ? `<div class="chips">${c.evidenceKinds.map(k => `<span class="chip">${esc(k)}</span>`).join("")}</div>` : ""}
+    ${c.id ? `<div class="meta"><span>${c.rounds} ${esc(L.sRounds)}</span>${c.last ? resPill(c.last) : ""}</div>` : ""}</button>`;
+}
+function sRender() {
+  const q = $("sq").value.toLowerCase(), g = $("sgroup").value;
+  const cs = SC.cards.filter(c => (!g || c.group === g) && (!q || `${c.id} ${c.title} ${c.kind} ${c.group} ${c.sources.join(" ")}`.toLowerCase().includes(q)));
+  $("sLanes").innerHTML = `<div class="lane"><div class="board" style="grid-template-columns:repeat(${SC.columns.length},minmax(190px,1fr))">${SC.columns.map(s => {
+    const c = cs.filter(x => x.status === s);
+    return `<section class="col"><h3>${esc(L["sc:" + s])}<span>${c.length}</span></h3>${c.map(sCard).join("") || `<div class="empty">${esc(L.empty)}</div>`}</section>`;
+  }).join("")}</div></div>`;
+}
+function sOpen(k) {
+  const c = sBy[k], list = x => x.length ? `<ul>${x.map(i => `<li>${i}</li>`).join("")}</ul>` : "-";
+  const roundHtml = r => `<li><strong>r${r.n}</strong> ${esc(r.version)} ${esc(r.at)} ${resPill(r.result)}${r.waiting ? ` ${esc(L.sWaiting)}: ${esc(r.waiting)}` : ""}
+    ${r.evidence.length ? `<ul>${r.evidence.map(e => `<li><a href="${esc(encodeURI(e.href))}" target="_blank" rel="noopener">${esc(e.name)}</a> <span class="chip">${esc(e.kind)}</span></li>`).join("")}</ul>` : ""}</li>`;
+  $("detail").innerHTML = `<div class="key">${esc(c.id || L["sc:untestable"])}</div><h1>${esc(c.title)}</h1>
+    <dl class="facts"><dt>${esc(L.status)}</dt><dd><span class="pill">${esc(L["sc:" + c.status])}</span> ${flagMarks(c)}</dd>
+    ${c.id ? `<dt>${esc(L.sKind)}</dt><dd>${esc(c.kind)}</dd><dt>${esc(L.sGroup)}</dt><dd>${esc(c.group) || "-"}</dd>
+    <dt>${esc(L.sEvidence)}</dt><dd>${c.evidenceKinds.map(esc).join(", ") || "-"}</dd><dt>${esc(L.sLast)}</dt><dd>${resPill(c.last) || esc(L.sNoRounds)}</dd>` : `<dt>${esc(L.sReason)}</dt><dd>${esc(c.reason)}</dd>`}
+    <dt>${esc(L.sSource)}</dt><dd>${c.sources.map(esc).join(", ") || "-"}</dd></dl>
+    ${c.precondition ? `<h2>${esc(L.sPrecondition)}</h2><p>${esc(c.precondition)}</p>` : ""}
+    ${c.steps.length ? `<h2>${esc(L.sSteps)}</h2><ol>${c.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
+    ${c.expected.length ? `<h2>${esc(L.sExpected)}</h2>${list(c.expected.map(e => `<strong>${esc(e.id)}</strong> ${esc(e.text)} ${resPill(e.result)}
+      ${e.reason ? `<div class="src">${esc(e.reason)}</div>` : ""}<div class="chips">${e.evidence.map(k => `<span class="chip">${esc(k)}</span>`).join("")}</div>`))}` : ""}
+    ${c.challenge.length ? `<h2>${esc(L.sChallenge)}</h2>${list(c.challenge.map(v => `<strong>${esc(v.verdict)}</strong> (${esc(v.origin)}) ${esc(v.basis)}`))}` : ""}
+    ${c.roundList.length ? `<h2>${esc(L.sRoundsTitle)}</h2><ul class="rounds">${c.roundList.map(roundHtml).join("")}</ul>` : ""}
+    ${c.questions.length ? `<h2>${esc(L.sQuestions)}</h2>${list(c.questions.map(x => `${esc(x.text)}${x.answer ? ` <div class="src">${esc(L.sAnswer)}: ${esc(x.answer)}</div>` : ""}`))}` : ""}
+    <h2>${esc(L.sItems)}</h2>${list(c.items.map(i => `<strong>${esc(i.id)}</strong> ${esc(i.text)}`))}`;
+  $("drawer").classList.add("open"); $("drawer").setAttribute("aria-hidden", "false");
+  history.replaceState(null, "", `#s=${c.key}`);
+}
 function close() { $("drawer").classList.remove("open"); $("drawer").setAttribute("aria-hidden", "true"); history.replaceState(null, "", " "); }
 let zoom = null;
 async function drawGraph() {
@@ -228,8 +287,9 @@ async function drawGraph() {
   zoom = svgPanZoom(el, { fit: true, center: true, minZoom: 0.2, maxZoom: 20, zoomScaleSensitivity: 0.3, dblClickZoomEnabled: false });
 }
 document.addEventListener("click", e => {
-  const c = e.target.closest("[data-n]");
-  if (c) { e.preventDefault(); open(+c.dataset.n); }
+  const c = e.target.closest("[data-n]"), s = e.target.closest("[data-s]");
+  if (s) { e.preventDefault(); sOpen(s.dataset.s); }
+  else if (c) { e.preventDefault(); open(+c.dataset.n); }
   else if (e.target.closest(".close")) close();
 });
 document.addEventListener("keydown", e => e.key === "Escape" && close());
@@ -243,7 +303,23 @@ document.querySelectorAll("[data-z]").forEach(b => b.addEventListener("click", (
   if (b.dataset.z === "in") zoom.zoomIn(); else if (b.dataset.z === "out") zoom.zoomOut(); else { zoom.resize(); zoom.fit(); zoom.center(); }
 }));
 render();
+if (SC) {
+  const tab = $("tabScenarios");
+  tab.hidden = false; tab.textContent = `${L.scenarios} (${SC.cards.length})`;
+  $("sq").placeholder = L.sSearch; $("sq").setAttribute("aria-label", L.sSearch);
+  $("lSGroup").textContent = L.sGroup; $("sReadOnly").textContent = L.sReadOnly.replace(/`/g, "");
+  $("sgroup").add(new Option(L.all, ""));
+  SC.groups.forEach(g => $("sgroup").add(new Option(g, g)));
+  ["sq", "sgroup"].forEach(id => $(id).addEventListener("input", sRender));
+  sRender();
+  if (!DATA.tasks.length) {
+    $("tabBoard").hidden = true; $("tabDeps").hidden = true;
+    $("progress").innerHTML = SC.columns.map(s => `<span>${SC.cards.filter(c => c.status === s).length} ${esc(L["sc:" + s])}</span>`).join("");
+    tab.click();
+  }
+}
 const start = location.hash.match(/^#(\d+)$/); if (start && byN[start[1]]) open(+start[1]);
+const sStart = location.hash.match(/^#s=(.+)$/); if (sStart && sBy[decodeURIComponent(sStart[1])]) sOpen(decodeURIComponent(sStart[1]));
 </script>
 </body>
 </html>
