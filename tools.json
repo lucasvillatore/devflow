@@ -30,5 +30,11 @@
     "kind": "project",
     "check": null,
     "install": "add the pitest-maven plugin (org.pitest:pitest-maven) or the Gradle plugin info.solidsoft.pitest to the build, then run mvn org.pitest:pitest-maven:mutationCoverage or gradle pitest"
+  },
+  "chrome": {
+    "purpose": "headless browser for /devflow:demo: measures every step and takes the shots the final review reads",
+    "kind": "user",
+    "check": ["google-chrome", "--version"],
+    "install": "install Google Chrome or Chromium; /devflow:demo looks for google-chrome, google-chrome-stable, chromium, chromium-browser, chrome or chrome-headless-shell on PATH, or the path in DEMO_CHROME. Without it, the demo still gets the static check and says nobody saw it."
   }
 }

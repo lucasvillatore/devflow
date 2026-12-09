@@ -58,7 +58,8 @@
         "kanban",
         "review-pr",
         "write-scenarios",
-        "run-scenarios"
+        "run-scenarios",
+        "demo"
       ]
     }
   }

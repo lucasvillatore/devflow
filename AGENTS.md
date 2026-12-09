@@ -21,7 +21,7 @@ Then classify the request: it **exists** (point to it), it **extends** something
 ## Principles
 
 - **Components never call each other.** They exchange files in the workspace `<vault>/issues/<id>/` (`references/workspace.md`). A Component must work on its own and degrade gracefully when the files it reads are missing.
-- **Deterministic work goes in scripts** (`scripts/`, standard library only, with a test), not in skill prose. Skills talk to the user and decide; scripts write config, measure, compare, render.
+- **Code by default.** Anything that does not need critical judgment goes in code (`scripts/`, standard library only, with a test): writing, measuring, comparing, rendering, checking. Skills keep only what needs judgment: talking to the user, weighing options, judging quality.
 - **Company data lives in the Vault**, never in the plugin: tracker site, AWS profiles, repository profiles, conventions, PR format. The plugin ships generic templates in `templates/vault/<lang>/`.
 - **Everything in the plugin is in English.** Artifacts written for the user follow the configured language (`~/.config/devflow/config.json`).
 - **Shared procedures go in `references/`**, read only when needed; skill descriptions cost context in every session, so prefer one skill with a reference over several near-identical skills.
@@ -50,7 +50,7 @@ Then classify the request: it **exists** (point to it), it **extends** something
 Run every test:
 
 ```bash
-python3 scripts/test_setup.py && python3 scripts/test_kb_verify.py && python3 scripts/test_kb_tools.py && python3 scripts/test_guardrail.py && python3 scripts/test_refactor_tools.py && python3 scripts/test_awsq_dbq.py && python3 scripts/test_scripts.py && python3 scripts/test_invariants.py && python3 scripts/test_tasks.py && python3 scripts/test_review_memory.py && python3 scripts/test_review_watch.py && python3 scripts/test_review_prose.py && python3 scripts/test_review_check.py && python3 scripts/test_scenarios.py && python3 scripts/test_scenario_guard.py && python3 scripts/test_audit.py && python3 scripts/test_devflow.py
+python3 scripts/test_setup.py && python3 scripts/test_kb_verify.py && python3 scripts/test_kb_tools.py && python3 scripts/test_guardrail.py && python3 scripts/test_refactor_tools.py && python3 scripts/test_awsq_dbq.py && python3 scripts/test_scripts.py && python3 scripts/test_invariants.py && python3 scripts/test_tasks.py && python3 scripts/test_review_memory.py && python3 scripts/test_review_watch.py && python3 scripts/test_review_prose.py && python3 scripts/test_review_check.py && python3 scripts/test_scenarios.py && python3 scripts/test_scenario_guard.py && python3 scripts/test_audit.py && python3 scripts/test_devflow.py && python3 scripts/test_demo.py && python3 scripts/test_demo_engine.py
 ```
 
 Check that `python3 scripts/catalog.py` lists the change in the right Area. When a change affects the user's machine (the CLAUDE.md block from `references/flow.md`, settings, new Vault files, the launchers in `~/.local/bin`), say so: the user runs `/devflow:setup` or the setup script applies it. Commit and push only when the user asks.
