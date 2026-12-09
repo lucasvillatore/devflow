@@ -35,7 +35,6 @@ STEPS = {
 BEATS_MS = {"a": [500, 500], "b": [450]}
 ENTER_MS = 300
 COMPUTED = {"a": 1300, "b": 750}
-PAGE_BREAKS = ("two_rings", "ring_off", "overflow", "faded", "low_contrast", "extra_scene", "pulse", "bar_height", "next_outside", "state_diff", "memory_missing", "dim")
 NARROW_BREAKS = ("narrow_ring", "narrow_agent", "links_narrow", "reduced_anim", "reduced_state", "play_wrong_end")
 
 
@@ -95,9 +94,22 @@ def restore_env(name, saved):
 class BrowserCheckTests(unittest.TestCase):
     cache = {}
 
+    SINGLE = ("two_rings", "ring_off", "overflow", "faded", "low_contrast", "dim", "overlay", "image_bg", "list_closed", "extra_scene", "pulse", "bar_height", "next_outside", "state_diff", "memory_missing")
+
     @classmethod
     def setUpClass(cls):
         cls.root = Path(tempfile.mkdtemp(prefix="demo-fake-"))
+        cls.cache = {}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(cls.SINGLE) + 1) as pool:
+            list(pool.map(cls.prepare, cls.SINGLE + (None,)))
+
+    @classmethod
+    def prepare(cls, name):
+        breaks = () if name is None else (name,)
+        shoot = name is None
+        key = (breaks, shoot, "{}")
+        folder = cls.root / ("run-" + (name or "good"))
+        cls.cache[key] = (folder, run_fake(folder, breaks, shoot=shoot))
 
     @classmethod
     def tearDownClass(cls):
@@ -106,7 +118,7 @@ class BrowserCheckTests(unittest.TestCase):
     def result(self, *breaks, shoot=False, **kwargs):
         key = (breaks, shoot, json.dumps(kwargs, sort_keys=True, default=str))
         if key not in self.cache:
-            folder = self.root / ("run-%d" % len(self.cache))
+            folder = self.root / ("run-x%d" % len(self.cache))
             self.cache[key] = (folder, run_fake(folder, breaks, shoot=shoot, **kwargs))
         return self.cache[key]
 
@@ -159,43 +171,82 @@ class BrowserCheckTests(unittest.TestCase):
         self.assertEqual(sorted((folder / "check" / "shots" / "1280").glob("*.png")), before)
         self.assertTrue(json.loads((folder / "check" / "index.json").read_text(encoding="utf-8")))
 
+    def test_only_steps_with_a_name_measures_that_step_and_its_neighbors_and_merges_the_index(self):
+        folder, full = self.result(shoot=True)
+        index_before = json.loads((folder / "check" / "index.json").read_text(encoding="utf-8"))
+        states = write_fake(folder)
+        again = demo_browser.run(folder, states, COMPUTED, {"step_ms_max": 6000}, [], 400, only_steps=["b"])
+        self.assertEqual(again["failures"], [])
+        self.assertGreater(again["points"], 0)
+        self.assertLess(again["points"], full["points"] + 1)
+        index_after = json.loads((folder / "check" / "index.json").read_text(encoding="utf-8"))
+        self.assertEqual({r["step"] for r in index_after}, {r["step"] for r in index_before})
+        unknown = demo_browser.run(folder, states, COMPUTED, {"step_ms_max": 6000}, [], 400, only_steps=["nope"])
+        self.assertEqual(unknown["points"], 0)
+
+    def test_every_point_of_states_json_is_measured(self):
+        folder, result = self.result()
+        states = json.loads((folder / "check" / "states.json").read_text(encoding="utf-8"))
+        check = demo_browser.Check(folder, states, COMPUTED, {}, [], 400, None)
+        paths = [[{"step": "a", "choices": {}}, {"step": "b", "choices": {}}]]
+        self.assertEqual({p["address"] for p in check.build_points(paths)}, set(states))
+
+    def only(self, brk, *needles):
+        _, result = self.result(brk)
+        self.assertEqual(result["exit_code"], 1, result["first_line"])
+        self.assertTrue(result["failures"], brk)
+        for failure in result["failures"]:
+            with self.subTest(failure=failure[:120]):
+                self.assertTrue(any(n in failure for n in needles), "%s also produced %r" % (brk, failure))
+
     def test_one_ring(self):
-        self.failing(PAGE_BREAKS, "ring: 2 nodes")
+        self.only("two_rings", "ring: 2 nodes")
 
     def test_ring_covers_its_target(self):
-        self.failing(PAGE_BREAKS, "does not cover")
+        self.only("ring_off", "does not cover")
 
     def test_overflow(self):
-        self.failing(PAGE_BREAKS, "overflow:")
+        self.only("overflow", "overflow:")
 
     def test_faded(self):
-        self.failing(PAGE_BREAKS, "faded:")
+        self.only("faded", "faded:")
 
     def test_low_contrast_fails_but_gray_text_that_passes_is_allowed(self):
-        self.failing(PAGE_BREAKS, "contrast:")
+        self.only("low_contrast", "contrast:")
         _, good = self.result(shoot=True)
         self.assertFalse(any("gray" in f for f in good["failures"]))
 
     def test_a_dimmed_panel_is_faded(self):
-        self.failing(PAGE_BREAKS, "dimmed by a filter")
+        self.only("dim", "dimmed by a filter")
+
+    def test_an_overlay_over_a_panel_is_faded(self):
+        self.only("overlay", "dimmed by an overlay")
+
+    def test_a_background_image_is_a_warning_with_the_selector_not_a_silent_skip(self):
+        _, result = self.result("image_bg")
+        self.assertEqual(result["exit_code"], 0, result["failures"])
+        self.assertTrue(any("contrast not measured" in w for w in result["warnings"]), result["warnings"])
+
+    def test_the_list_must_be_open_at_1280(self):
+        self.only("list_closed", "list:")
 
     def test_only_the_declared_scene(self):
-        self.failing(PAGE_BREAKS, "scene: visible screens")
+        self.only("extra_scene", "scene: visible screens")
 
     def test_pulse_only_in_a_choice(self):
-        self.failing(PAGE_BREAKS, "pulse:")
+        self.only("pulse", "pulse:")
 
     def test_bar_height_constant(self):
-        self.failing(PAGE_BREAKS, "the height of #demo-bar changes")
+        self.only("bar_height", "the height of #demo-bar changes")
 
     def test_next_inside_the_window(self):
-        self.failing(PAGE_BREAKS, "Next outside the window")
+        self.only("next_outside", "Next outside the window")
 
     def test_state_equal_to_states_json(self):
-        self.failing(PAGE_BREAKS, "state: demo.state() differs from states.json in agent")
+        self.only("state_diff", "state: demo.state() differs from states.json in agent", "agent: line is", "play: ")
 
     def test_memory_lines_in_the_page(self):
-        self.failing(PAGE_BREAKS, "memory: lines")
+        self.only("memory_missing", "memory: lines")
 
     def test_narrow_ring_agent_and_links(self):
         self.failing(NARROW_BREAKS, "narrow: ring outside the window", "narrow: agent line outside the window", "narrow: links drawn")
@@ -333,6 +384,7 @@ class EngineBehaviorTests(unittest.TestCase):
         other = next(o for o in choice["choice"]["options"] if not o.get("default"))
         pulse = ("pulse", {"choice_step": choice["id"], "plain_step": "verdict"})
         finals = ("finals", {"steps": cls.ids})
+        copies = ("playCopies", {"steps": ["read-pr", "save-criteria", "sort-criteria", "read-code", "compare"]})
         return {
             (1280, False): [
                 ("midClick", {"step": "save-criteria", "wait_ms": 400}),
@@ -346,11 +398,22 @@ class EngineBehaviorTests(unittest.TestCase):
                 ("ringSlide", {"step": "compare"}),
                 pulse,
                 finals,
+                copies,
+                ("focusChoice", {"previous": "compare", "key": other["key"], "option": other["id"]}),
+                ("staticAnimations", {"step": "compare"}),
+                ("secondary", {"split": "compare", "screen": "read-pr"}),
+                ("ringStyle", {"steps": cls.ids}),
+                ("links", {"step": "compare"}),
+                ("agentLine", {"steps": cls.ids}),
                 ("listToggle", {"step": "save-criteria"}),
             ],
-            (1280, True): [pulse, finals],
+            (1280, True): [pulse, finals, copies],
             (1100, False): [("listToggle", {"step": "save-criteria"})],
-            (390, False): [("narrowEntry", {"from": cls.ids[0]})],
+            (390, False): [
+                ("narrowEntry", {"from": cls.ids[0]}),
+                ("secondary", {"split": "compare", "screen": "read-pr"}),
+                ("narrowHash", {"first": cls.ids[0], "second": "save-criteria", "third": "read-code", "beat": 2}),
+            ],
         }
 
     @classmethod
@@ -450,6 +513,9 @@ class EngineBehaviorTests(unittest.TestCase):
         normal = self.scenario("finals")
         reduced = self.scenario("finals", reduced=True)
         self.assertEqual(reduced["copies"], 0)
+        playing = self.scenario("playCopies")
+        self.assertGreater(playing["most"], 0, "the test cannot fail: no copy flies in a normal play %s" % playing)
+        self.assertEqual(self.scenario("playCopies", reduced=True)["most"], 0)
         for step in self.ids:
             with self.subTest(step=step):
                 self.assertEqual(reduced["steps"][step]["state"], normal["steps"][step]["state"])
@@ -466,6 +532,66 @@ class EngineBehaviorTests(unittest.TestCase):
 
     def test_the_list_starts_collapsed_below_1200(self):
         self.assertFalse(self.scenario("listToggle", width=1100)["listVisible"])
+
+    def test_the_full_check_of_the_fixture_exits_zero(self):
+        target = self.root / "fullcheck"
+        shutil.copytree(FIXTURE, target, ignore=shutil.ignore_patterns("check", "demo.html"))
+        done = demo_browser.subprocess.run([sys.executable, str(HERE / "demo.py"), "check", "--dir", str(target)], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, (done.stdout + done.stderr)[-1500:])
+        self.assertIn("0 failures", done.stdout)
+
+    def test_focus_goes_to_the_first_option_then_to_next(self):
+        r = self.scenario("focusChoice")
+        self.assertTrue(r["open"])
+        self.assertIn("demo-opt", r["focusOpen"].split(), r)
+        self.assertTrue(r["picked"])
+        self.assertEqual(r["focusAfter"], "demo-next")
+
+    def test_static_renders_start_no_css_animation(self):
+        r = self.scenario("staticAnimations")
+        self.assertGreater(r["during"], 0)
+        for key in ("afterGo", "afterBack", "afterFinish", "afterList", "afterPlay"):
+            with self.subTest(key=key):
+                self.assertEqual(r[key], [], r)
+
+    def test_secondary_parts_are_hidden_in_split_and_on_narrow_screens(self):
+        wide = self.scenario("secondary")
+        self.assertEqual(wide["split"], "none")
+        self.assertNotEqual(wide["screen"], "none")
+        self.assertEqual(self.scenario("secondary", width=390)["screen"], "none")
+
+    def test_on_a_narrow_screen_a_hash_change_and_go_keep_the_scene_and_the_ring_in_the_window(self):
+        r = self.scenario("narrowHash", width=390)
+        self.assertEqual(r["hashStep"], "save-criteria")
+        for key in ("hash", "go"):
+            with self.subTest(key=key):
+                self.assertEqual(r[key], {"sceneInside": True, "ringInside": True})
+
+    def test_the_ring_has_no_background_and_no_solid_mode(self):
+        r = self.scenario("ringStyle")
+        self.assertEqual(r["solid"], 0)
+        self.assertTrue(r["backgrounds"])
+        self.assertTrue(all(b in ("rgba(0, 0, 0, 0)", "transparent") for b in r["backgrounds"]), r)
+
+    def test_links_are_one_monotone_cubic_per_link_between_the_two_edges(self):
+        r = self.scenario("links")
+        self.assertGreater(r["expected"], 0)
+        self.assertEqual(r["count"], r["expected"])
+        self.assertEqual(r["cubics"], [1] * r["expected"])
+        self.assertTrue(all(r["monotone"]), r)
+        self.assertTrue(all(r["matched"]), r)
+        self.assertAlmostEqual(r["gap"], 44, delta=2)
+
+    def test_the_agent_line_sits_under_the_scene_and_an_empty_one_keeps_its_height(self):
+        r = self.scenario("agentLine")
+        self.assertIn("full", r)
+        self.assertIn("empty", r)
+        self.assertTrue(0 <= r["full"]["below"] <= 12, r)
+        self.assertEqual(r["empty"]["below"], r["full"]["below"], r)
+        self.assertTrue(r["empty"]["emptyAttr"])
+        self.assertFalse(r["full"]["emptyAttr"])
+        self.assertIn(r["empty"]["background"], ("rgba(0, 0, 0, 0)", "transparent"))
+        self.assertEqual(r["empty"]["height"], r["full"]["height"])
 
     def test_on_a_narrow_screen_the_page_scrolls_to_the_scene_at_step_entry(self):
         r = self.scenario("narrowEntry", width=390)

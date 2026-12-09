@@ -12,6 +12,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -51,6 +52,9 @@ def chrome_jobs():
     if raw.isdigit() and int(raw) > 0:
         return int(raw)
     return max(1, min(3, os.cpu_count() or 1))
+
+
+SLOTS = threading.BoundedSemaphore(chrome_jobs())
 
 
 def find_chrome():
@@ -114,14 +118,15 @@ class Browser:
         return base
 
     def execute(self, command, timeout):
-        proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
-        try:
-            stdout, stderr = proc.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            os.killpg(proc.pid, signal.SIGKILL)
-            proc.communicate()
-            return None, "timeout: Chrome did not finish in %d s" % timeout
-        return stdout, stderr
+        with SLOTS:
+            proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+            try:
+                stdout, stderr = proc.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.communicate()
+                return None, "timeout: Chrome did not finish in %d s" % timeout
+            return stdout, stderr
 
     def profile(self):
         return Path(tempfile.mkdtemp(prefix="profile-", dir=self.workdir))
@@ -256,7 +261,20 @@ class Check:
                             self.add_beats(points, order, step, pending, index)
                 elif index not in points[final]["paths"]:
                     points[final]["paths"].append(index)
+        self.add_remaining(points, order, {e.get("step") for p in paths for e in p})
         return [points[k] for k in order]
+
+    def add_remaining(self, points, order, steps):
+        for key, state in self.states.items():
+            if key in points:
+                continue
+            fields = dict(part.split("=", 1) for part in key.split("&") if "=" in part)
+            step = fields.get("step")
+            if step not in steps:
+                continue
+            beat = int(fields["beat"]) if "beat" in fields else None
+            points[key] = {"address": key, "step": step, "beat": beat, "choices": parse_choices(fields.get("choice")), "expected": state, "path": 0, "paths": [0]}
+            order.append(key)
 
     def add_beats(self, points, order, step, choices, index):
         final = self.states.get(address(step, None, choices))
@@ -300,6 +318,8 @@ class Check:
             return
         for err in out.get("errors", []):
             self.fail("javascript error %s: %s" % (tag, err))
+        if out.get("vw") and (out.get("vw") != width or out.get("vh") != WIDE[1]):
+            self.fail("viewport %s: the page measured %sx%s, not the requested size" % (tag, out.get("vw"), out.get("vh")))
         by_address = {r.get("address"): r for r in out.get("results", [])}
         for point in chunk:
             result = by_address.get(point["address"])
@@ -309,6 +329,10 @@ class Check:
                 continue
             for text in result.get("fails", []):
                 self.fail("%s: %s" % (where, text))
+            for text in result.get("warns", []):
+                warning = "%s: %s" % (where, text)
+                if warning not in self.warnings:
+                    self.warnings.append(warning)
 
     def pool_map(self, fn, items):
         with concurrent.futures.ThreadPoolExecutor(max_workers=chrome_jobs()) as pool:

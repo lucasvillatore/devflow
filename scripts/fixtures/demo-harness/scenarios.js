@@ -137,13 +137,15 @@ class Scenarios {
     const d = window.demo;
     d.go(J.step, 0, J.choices);
     await H.ready();
+    document.activeElement.blur();
     d.play();
     const open = await H.waitFor(() => d.state().choice.open, 40000, 20);
     const nextButton = H.findButton("next");
-    const out = { open, nextDisabled: nextButton ? nextButton.disabled : null, pulse: H.$("#demo-ring").hasAttribute("data-pulse") };
+    const out = { open, nextDisabled: nextButton ? nextButton.disabled : null, pulse: H.$("#demo-ring").hasAttribute("data-pulse"), focusOpen: String(document.activeElement.className) };
     Scenarios.press(J.key, document.activeElement);
     out.picked = await H.waitFor(() => d.state().choice.picked === J.option, 40000, 20);
     await H.ready();
+    out.focusAfter = document.activeElement.id;
     return out;
   }
 
@@ -234,6 +236,25 @@ class Scenarios {
     return out;
   }
 
+  static async playCopies(H, J) {
+    const d = window.demo;
+    const out = { most: 0, byStep: {} };
+    for (const step of J.steps) {
+      d.go(step, 0);
+      await H.ready();
+      const flag = { done: false, polls: 0, most: 0 };
+      d.play().then(() => { flag.done = true; });
+      while (!flag.done && flag.polls < 3000) {
+        flag.polls += 1;
+        await H.sleep(20);
+        flag.most = Math.max(flag.most, document.querySelectorAll(".demo-copy").length);
+      }
+      out.byStep[step] = flag.most;
+      out.most = Math.max(out.most, flag.most);
+    }
+    return out;
+  }
+
   static async listToggle(H, J) {
     const d = window.demo;
     d.go(J.step);
@@ -253,6 +274,172 @@ class Scenarios {
     out.stageAfter = Math.round(stage.getBoundingClientRect().width);
     out.gapAfter = Scenarios.ringGap(H);
     return out;
+  }
+
+  static async focusChoice(H, J) {
+    const d = window.demo;
+    d.go(J.previous);
+    await H.ready();
+    H.findButton("next").focus();
+    H.findButton("next").click();
+    const open = await H.waitFor(() => d.state().choice.open, 40000, 20);
+    await H.sleep(30);
+    const out = { open, step: d.state().step, focusOpen: String(document.activeElement.className) };
+    Scenarios.press(J.key, document.activeElement);
+    out.picked = await H.waitFor(() => d.state().choice.picked === J.option, 40000, 20);
+    await H.ready();
+    await H.sleep(30);
+    out.focusAfter = document.activeElement.id;
+    return out;
+  }
+
+  static toggleButton(H, J) {
+    const bar = H.$("#demo-bar");
+    const labels = J.labels;
+    return bar.querySelector('[data-action="toggle-list"], #demo-toggle')
+      || H.$$("button", bar).find((b) => [labels.show_list, labels.hide_list].some((t) => t && b.textContent.trim().indexOf(t) === 0));
+  }
+
+  static liveAnimations() {
+    return document.getAnimations().filter((a) => a.animationName !== "demo-pulse").map((a) => a.animationName || a.transitionProperty || "other");
+  }
+
+  static async staticAnimations(H, J) {
+    const d = window.demo;
+    const out = {};
+    d.go(J.step);
+    await Scenarios.settle(H, 30);
+    out.afterGo = Scenarios.liveAnimations();
+    H.findButton("back").click();
+    await Scenarios.settle(H, 30);
+    out.afterBack = Scenarios.liveAnimations();
+    d.go(J.step, 0);
+    await H.ready();
+    const stop = { value: false, most: 0, polls: 0 };
+    d.play().then(() => { stop.value = true; });
+    while (!stop.value && stop.polls < 2000) {
+      stop.polls += 1;
+      await H.sleep(25);
+      stop.most = Math.max(stop.most, Scenarios.liveAnimations().length);
+    }
+    out.during = stop.most;
+    d.go(J.step, 0);
+    await H.ready();
+    d.play();
+    await H.sleep(100);
+    d.finish();
+    await Scenarios.settle(H, 30);
+    out.afterFinish = Scenarios.liveAnimations();
+    const toggle = Scenarios.toggleButton(H, J);
+    if (toggle) toggle.click();
+    await Scenarios.settle(H, 30);
+    out.afterList = Scenarios.liveAnimations();
+    if (toggle) toggle.click();
+    await Scenarios.settle(H, 30);
+    d.go(J.step, 0);
+    await H.ready();
+    await d.play();
+    await Scenarios.settle(H, 30);
+    out.afterPlay = Scenarios.liveAnimations();
+    return out;
+  }
+
+  static async secondary(H, J) {
+    const d = window.demo;
+    const out = {};
+    for (const key of ["split", "screen"]) {
+      d.go(J[key]);
+      await H.ready();
+      const screen = H.$$("#demo-stage [data-screen]").find((e) => H.isVisible(e));
+      const probe = document.createElement("div");
+      probe.setAttribute("data-secondary", "");
+      probe.textContent = "side";
+      screen.appendChild(probe);
+      out[key] = getComputedStyle(probe).display;
+      probe.remove();
+    }
+    return out;
+  }
+
+  static async ringStyle(H, J) {
+    const d = window.demo;
+    const ring = H.$("#demo-ring");
+    const out = { solid: 0, backgrounds: [] };
+    for (const step of J.steps) {
+      d.go(step);
+      await H.ready();
+      if (ring.hasAttribute("data-solid")) out.solid += 1;
+      if (H.isVisible(ring)) out.backgrounds.push(getComputedStyle(ring).backgroundColor);
+    }
+    return out;
+  }
+
+  static pathNumbers(path) {
+    return (path.getAttribute("d").match(/-?\d*\.?\d+/g) || []).map(Number);
+  }
+
+  static async links(H, J) {
+    const d = window.demo;
+    d.go(J.step);
+    await H.ready();
+    const links = d.state().links;
+    const paths = H.$$("#demo-links path");
+    const origin = H.$("#demo-links").getBoundingClientRect();
+    const screen = H.$$("#demo-stage [data-screen]").find((e) => H.isVisible(e));
+    const out = { expected: links.length, count: paths.length, cubics: [], monotone: [], matched: [], gap: Math.round(H.$("#demo-memory").getBoundingClientRect().left - screen.getBoundingClientRect().right) };
+    paths.forEach((p) => {
+      const n = Scenarios.pathNumbers(p);
+      out.cubics.push((p.getAttribute("d").match(/C/gi) || []).length);
+      out.monotone.push(n.length === 8 && n[0] <= n[2] && n[2] <= n[4] && n[4] <= n[6]);
+      out.matched.push(links.some((l) => {
+        const a = H.resolve(l[0]).getBoundingClientRect();
+        const b = H.resolve(l[1]).getBoundingClientRect();
+        return Math.abs(n[0] - (a.right - origin.left)) < 3 && Math.abs(n[6] - (b.left - origin.left)) < 3;
+      }));
+    });
+    return out;
+  }
+
+  static async agentLine(H, J) {
+    const d = window.demo;
+    const out = {};
+    for (const step of J.steps) {
+      d.go(step);
+      await H.ready();
+      const st = d.state();
+      const screen = H.$$("#demo-stage [data-screen]").find((e) => H.isVisible(e));
+      if (!screen || st.layout === "memory") continue;
+      const agent = H.$("#demo-agent").getBoundingClientRect();
+      const kind = st.agent ? "full" : "empty";
+      if (out[kind]) continue;
+      out[kind] = { step, below: Math.round(agent.top - screen.getBoundingClientRect().bottom), height: Math.round(agent.height), emptyAttr: H.$("#demo-agent").hasAttribute("data-empty"), background: getComputedStyle(H.$("#demo-agent")).backgroundColor };
+    }
+    return out;
+  }
+
+  static async narrowHash(H, J) {
+    const d = window.demo;
+    const out = {};
+    d.go(J.first);
+    await H.ready();
+    location.hash = "#step=" + J.second;
+    await H.sleep(400);
+    await H.ready();
+    out.hash = Scenarios.inWindow(H);
+    out.hashStep = d.state().step;
+    d.go(J.third, J.beat);
+    await H.sleep(400);
+    await H.ready();
+    out.go = Scenarios.inWindow(H);
+    return out;
+  }
+
+  static inWindow(H) {
+    const scene = H.$$("#demo-stage [data-screen], #demo-terminal").find((e) => H.isVisible(e));
+    const ring = H.$("#demo-ring");
+    const s = scene ? scene.getBoundingClientRect() : null;
+    const r = H.isVisible(ring) ? ring.getBoundingClientRect() : null;
+    return { sceneInside: Boolean(s) && s.top >= -1 && s.top < innerHeight, ringInside: r === null || (r.top >= 0 && r.bottom <= innerHeight) };
   }
 
   static async narrowEntry(H, J) {

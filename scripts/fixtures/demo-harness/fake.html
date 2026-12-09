@@ -12,6 +12,10 @@ html,body{margin:0;padding:0;background:#fff;color:#111;font:16px sans-serif}
 #demo-agent{padding:8px 16px;min-height:24px}
 #demo-ring{position:absolute;box-sizing:border-box;border:3px solid #0050c8;pointer-events:none}
 [data-target]{height:40px;margin-bottom:8px}
+[data-break~=list_closed] #demo-list{display:none}
+[data-break~=next_outside] #demo-bar{top:900px}
+[data-break~=image_bg] [data-screen=pr]{background-image:linear-gradient(#fff,#eee)}
+#fake-dim{position:absolute;inset:0;background:rgba(0,0,0,.5);pointer-events:none}
 @media (max-width:899px){
 #demo-list{display:none}
 #demo-stage{margin-left:0}
@@ -84,6 +88,7 @@ function render() {
   const $ = (s) => document.querySelector(s);
   $("[data-screen=pr]").hidden = st.scene !== "pr";
   $("[data-screen=pr]").style.filter = has("dim") ? "brightness(0.6)" : "";
+  if (has("overlay") && !$("#fake-dim")) $("#demo-stage").insertAdjacentHTML("beforeend", '<div id="fake-dim"></div>');
   $("[data-screen=code]").hidden = !has("extra_scene");
   $("#demo-terminal").hidden = st.scene !== "terminal";
   $("#demo-memory").hidden = st.layout === "screen";
@@ -94,7 +99,6 @@ function render() {
   $("[data-target=body]").style.color = has("low_contrast") ? "rgb(190,190,190)" : "";
   if (has("overflow") && !$("[data-screen=pr] [data-wide]")) $("[data-screen=pr]").insertAdjacentHTML("beforeend", '<div data-wide style="width:2000px;height:10px"></div>');
   $("#demo-bar").style.height = has("bar_height") && st.step === "b" ? "80px" : "";
-  $("[data-action=next]").style.cssText = has("next_outside") ? "position:absolute;left:3000px" : "";
   $("#demo-links").innerHTML = has("links_narrow") && innerWidth < 900 ? '<path d="M0 0L5 5" stroke="black"></path>' : "";
   if (has("two_rings") && document.querySelectorAll("#demo-ring").length === 1) $("#demo-stage").insertAdjacentHTML("beforeend", '<div id="demo-ring" hidden></div>');
   placeRing(st);
@@ -114,8 +118,8 @@ function placeRing(st) {
   const s = document.querySelector("#demo-stage").getBoundingClientRect();
   const r = target.getBoundingClientRect();
   const off = has("ring_off") ? 20 : 0;
-  ring.style.left = r.left - s.left + off + "px";
-  ring.style.top = r.top - s.top + "px";
+  ring.style.left = r.left - s.left + "px";
+  ring.style.top = r.top - s.top + off + "px";
   ring.style.width = r.width + "px";
   ring.style.height = r.height + "px";
 }

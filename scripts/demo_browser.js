@@ -295,24 +295,63 @@ class DemoMeter {
     if (list && DemoMeter.isVisible(list) && list.scrollWidth > list.clientWidth + 1) add("overflow", "#demo-list scrolls horizontally");
   }
 
-  static checkText(add) {
-    const els = DemoMeter.textElements([DemoMeter.$("#demo-stage"), DemoMeter.$("#demo-bar"), DemoMeter.$("#demo-list")]);
+  static judgeContrast(el, color, host, low, warn) {
+    const bg = DemoMeter.backdrop(host);
+    if (!bg) {
+      warn("contrast", DemoMeter.label(el) + " sits on a background image or gradient: contrast not measured");
+      return;
+    }
+    const fg = color[3] < 1 ? DemoMeter.blend(color, bg) : color;
+    const r = DemoMeter.ratio(fg, bg);
+    if (r < 4.5) low.push(DemoMeter.label(el) + " contrast " + Math.round(r * 100) / 100 + ":1");
+  }
+
+  static svgTexts(roots) {
+    return roots.filter(Boolean).flatMap((root) => DemoMeter.$$("svg text, svg tspan", root))
+      .filter((t) => t.textContent.trim() && DemoMeter.isVisible(t));
+  }
+
+  static checkText(add, warn) {
+    const roots = [DemoMeter.$("#demo-stage"), DemoMeter.$("#demo-bar"), DemoMeter.$("#demo-list")];
     const faded = [];
     const low = [];
-    DemoMeter.dimmedPanels().forEach((m) => faded.push(m));
-    els.forEach((el) => {
+    DemoMeter.dimmedPanels().concat(DemoMeter.overlaidPanels()).forEach((m) => faded.push(m));
+    DemoMeter.textElements(roots).forEach((el) => {
       const o = DemoMeter.opacityOf(el);
       if (o < 0.99) faded.push(DemoMeter.label(el) + " opacity " + Math.round(o * 100) / 100);
       const color = DemoMeter.parseColor(getComputedStyle(el).color);
-      if (!color) return;
-      const bg = DemoMeter.backdrop(el);
-      if (!bg) return;
-      const fg = color[3] < 1 ? DemoMeter.blend(color, bg) : color;
-      const r = DemoMeter.ratio(fg, bg);
-      if (r < 4.5) low.push(DemoMeter.label(el) + " contrast " + Math.round(r * 100) / 100 + ":1");
+      if (!color) warn("contrast", DemoMeter.label(el) + " has a text color that cannot be measured");
+      else DemoMeter.judgeContrast(el, color, el, low, warn);
+    });
+    DemoMeter.svgTexts(roots).forEach((t) => {
+      const o = DemoMeter.opacityOf(t);
+      if (o < 0.99) faded.push(DemoMeter.label(t) + " opacity " + Math.round(o * 100) / 100);
+      const fill = DemoMeter.parseColor(getComputedStyle(t).fill);
+      if (!fill) warn("contrast", DemoMeter.label(t) + " (svg text) has a fill that cannot be measured");
+      else DemoMeter.judgeContrast(t, fill, t.ownerSVGElement.parentElement || t.ownerSVGElement, low, warn);
     });
     faded.slice(0, DemoMeter.MAX_PER_KIND).forEach((m) => add("faded", m));
     low.slice(0, DemoMeter.MAX_PER_KIND).forEach((m) => add("contrast", m));
+  }
+
+  static overlaidPanels() {
+    const allowed = "#demo-ring, #demo-modal, .demo-copy, #demo-links, #demo-bar, #demo-list, #demo-agent";
+    const stage = DemoMeter.$("#demo-stage");
+    const panels = [DemoMeter.$("#demo-terminal"), DemoMeter.$("#demo-memory")].concat(DemoMeter.$$("[data-screen]", stage)).filter((p) => p && DemoMeter.isVisible(p));
+    const found = [];
+    panels.forEach((p) => {
+      const pr = p.getBoundingClientRect();
+      DemoMeter.$$("*", stage).forEach((e) => {
+        if (p.contains(e) || e.contains(p) || e.closest(allowed) || e.closest("svg") || !DemoMeter.isVisible(e)) return;
+        const bg = DemoMeter.parseColor(getComputedStyle(e).backgroundColor);
+        if (!bg || bg[3] <= 0) return;
+        const r = e.getBoundingClientRect();
+        const w = Math.max(0, Math.min(r.right, pr.right) - Math.max(r.left, pr.left));
+        const h = Math.max(0, Math.min(r.bottom, pr.bottom) - Math.max(r.top, pr.top));
+        if (w * h >= 0.5 * pr.width * pr.height) found.push(DemoMeter.label(p) + " is dimmed by an overlay: " + DemoMeter.label(e));
+      });
+    });
+    return Array.from(new Set(found));
   }
 
   static dimmedPanels() {
@@ -344,23 +383,31 @@ class DemoMeter {
     return null;
   }
 
+  static checkList(add) {
+    const list = DemoMeter.$("#demo-list");
+    if (innerWidth >= 1200 && !(list && DemoMeter.isVisible(list))) add("list", "#demo-list is not open at " + innerWidth + " px");
+  }
+
   static measure(point, st) {
     const fails = [];
+    const warns = [];
     const add = DemoMeter.adder(fails);
+    const warn = DemoMeter.adder(warns);
     const narrow = innerWidth < 900;
-    if (!DemoMeter.$("#demo-stage")) return ["page: no #demo-stage"];
+    if (!DemoMeter.$("#demo-stage")) return { fails: ["page: no #demo-stage"], warns };
     DemoMeter.checkRing(st, add, narrow);
     DemoMeter.checkScene(st, add, narrow);
     DemoMeter.checkOverflow(add);
-    DemoMeter.checkText(add);
+    DemoMeter.checkText(add, warn);
     DemoMeter.checkBar(add, narrow);
+    DemoMeter.checkList(add);
     if (!DemoMeter.same(st, point.expected)) {
       const keys = DemoMeter.diffKeys(st, point.expected);
       const got = JSON.stringify(keys.map((k) => DemoMeter.canon(st)[k])).slice(0, 160);
       const want = JSON.stringify(keys.map((k) => DemoMeter.canon(point.expected)[k])).slice(0, 160);
       add("state", "demo.state() differs from states.json in " + keys.join(", ") + ": got " + got + " want " + want);
     }
-    return fails;
+    return { fails, warns };
   }
 
   static async goTo(step, beat, choices) {
@@ -390,12 +437,14 @@ class DemoMeter {
   static async points(job) {
     const results = [];
     for (const p of job.points) {
-      const r = { address: p.address, fails: [], bar_h: null };
+      const r = { address: p.address, fails: [], warns: [], bar_h: null };
       try {
         const ok = await DemoMeter.goTo(p.step, p.beat === null ? undefined : p.beat, p.choices);
         if (!ok) r.fails.push("ready: the page did not settle at " + p.address);
         else {
-          r.fails = DemoMeter.measure(p, window.demo.state());
+          const measured = DemoMeter.measure(p, window.demo.state());
+          r.fails = measured.fails;
+          r.warns = measured.warns;
           const bar = DemoMeter.$("#demo-bar");
           r.bar_h = bar ? Math.round(bar.getBoundingClientRect().height * 10) / 10 : null;
         }
