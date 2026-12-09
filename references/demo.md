@@ -133,7 +133,7 @@ The state is a pure function of the **path**, the **step** and the **beat**, nev
 - **Ring target per beat**: `focus` → its target; collect `select`/`fly` → `from`, `land`/`stamp`/`settle` → `memory.<line id>`; decide `evidence`/`link` → that evidence, `label`/`why` → the Memory line; classify `open`/`close`/`label` → the item, `option`/`choose` → `modal.<option id>`; a pending choice → `choice` with pulse; after the pick the ring stays on `choice` without pulse until an option moment moves it. `decide.target` and `classify.item` are written `memory.<id>` (a bare id is accepted).
 - **Labels**: a decide label is `{kind, text}`; a classify label is `{kind: "class", text}` (`label_text`, else the chosen option's label), with `reason` kept on the line.
 - **`check/states.json`**: a dict from address (without `#`) to canonical state. A step's own choice is left out of the address while it is pending.
-- **Transient vs kept**: the flying copy, the open modal and the pulse exist only between beats; everything else is kept. Links and the ring belong to the current step only.
+- **Transient vs kept**: the flying copy, the open modal and the pulse exist only between beats; everything else is kept. Links, the ring and the agent line belong to the current step only (the agent line is a caption of the call happening now: it resets at step entry, and changing it within a step is not motion-only text).
 
 Canonical state (the JSON both sides produce for a point; keys sorted, lists in order):
 
