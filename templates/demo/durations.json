@@ -1,0 +1,31 @@
+{
+  "speeds": {"slow": 0.6, "normal": 1.0, "fast": 1.6},
+  "default_speed": "normal",
+  "beats_ms": {
+    "enter": 300,
+    "agent": 900,
+    "terminal": 450,
+    "focus": 600,
+    "show": 350,
+    "hide": 300,
+    "mark": 450,
+    "text": 350,
+    "select": 650,
+    "fly": 750,
+    "land": 350,
+    "stamp": 350,
+    "settle": 550,
+    "evidence": 700,
+    "link": 500,
+    "label": 400,
+    "why": 600,
+    "open": 500,
+    "option": 650,
+    "choose": 700,
+    "close": 300,
+    "wait": 600
+  },
+  "fly_switch_ms": 150,
+  "reading_ms_per_char": 0,
+  "measure_tolerance_ms": 400
+}

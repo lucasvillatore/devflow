@@ -1,0 +1,18 @@
+{
+  "pt-BR": {
+    "next": "Próximo", "back": "Voltar", "repeat": "Repetir", "restart": "Recomeçar",
+    "your_turn": "Sua vez", "choose_below": "Escolha uma opção ↓", "change_choice": "Trocar a escolha",
+    "try": "Experimente:", "memory": "Memória", "steps": "Passos", "progress": "Progresso",
+    "show_list": "Mostrar passos", "hide_list": "Esconder passos",
+    "speed": "Velocidade", "slow": "Devagar", "normal": "Normal", "fast": "Rápido",
+    "step_of": "Passo {n} de {total}", "other_path": "outro caminho:", "memory_json": "Ver a memória em JSON"
+  },
+  "en": {
+    "next": "Next", "back": "Back", "repeat": "Repeat", "restart": "Restart",
+    "your_turn": "Your turn", "choose_below": "Pick an option ↓", "change_choice": "Change the choice",
+    "try": "Try it:", "memory": "Memory", "steps": "Steps", "progress": "Progress",
+    "show_list": "Show steps", "hide_list": "Hide steps",
+    "speed": "Speed", "slow": "Slow", "normal": "Normal", "fast": "Fast",
+    "step_of": "Step {n} of {total}", "other_path": "other path:", "memory_json": "See the memory as JSON"
+  }
+}
