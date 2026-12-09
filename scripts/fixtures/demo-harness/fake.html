@@ -21,7 +21,7 @@ html,body{margin:0;padding:0;background:#fff;color:#111;font:16px sans-serif}
 #demo-stage{margin-left:0}
 .row{display:block}
 [data-screen],#demo-memory,#demo-terminal{width:auto}
-[data-break~=narrow_ring] [data-target=title]{margin-top:1500px}
+[data-break~=narrow_ring] #demo-ring{margin-top:1500px}
 [data-break~=narrow_agent] #demo-agent{margin-top:1500px}
 }
 @media (prefers-reduced-motion: reduce){[data-break~=reduced_anim] #demo-ring{animation:spin 1s infinite}}
@@ -89,6 +89,7 @@ function render() {
   $("[data-screen=pr]").hidden = st.scene !== "pr";
   $("[data-screen=pr]").style.filter = has("dim") ? "brightness(0.6)" : "";
   if (has("overlay") && !$("#fake-dim")) $("#demo-stage").insertAdjacentHTML("beforeend", '<div id="fake-dim"></div>');
+  if (has("svg_text") && !$("#fake-svg")) $("[data-screen=pr]").insertAdjacentHTML("beforeend", '<svg id="fake-svg" width="200" height="30"><defs><linearGradient id="g"><stop offset="0" stop-color="#000"/></linearGradient></defs><text x="0" y="20" fill="url(#g)">grafico</text></svg>');
   $("[data-screen=code]").hidden = !has("extra_scene");
   $("#demo-terminal").hidden = st.scene !== "terminal";
   $("#demo-memory").hidden = st.layout === "screen";

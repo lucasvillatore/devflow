@@ -221,6 +221,7 @@ class Check:
         self.labels = self.load_labels()
         self.measured = {}
         self.points_measured = 0
+        self.unique_points = 0
         self.shot_records = []
 
     def load_script(self):
@@ -261,10 +262,25 @@ class Check:
                             self.add_beats(points, order, step, pending, index)
                 elif index not in points[final]["paths"]:
                     points[final]["paths"].append(index)
-        self.add_remaining(points, order, {e.get("step") for p in paths for e in p})
+        self.add_remaining(points, order, paths)
         return [points[k] for k in order]
 
-    def add_remaining(self, points, order, steps):
+    def path_of(self, paths, step, choices):
+        without = {k: v for k, v in choices.items() if k != step}
+        loose = None
+        for index, path in enumerate(paths):
+            for entry in path:
+                if entry.get("step") != step:
+                    continue
+                own = parse_choices(entry.get("choices"))
+                if own == choices:
+                    return index
+                if loose is None and {k: v for k, v in own.items() if k != step} == without:
+                    loose = index
+        return 0 if loose is None else loose
+
+    def add_remaining(self, points, order, paths):
+        steps = {e.get("step") for p in paths for e in p}
         for key, state in self.states.items():
             if key in points:
                 continue
@@ -273,7 +289,9 @@ class Check:
             if step not in steps:
                 continue
             beat = int(fields["beat"]) if "beat" in fields else None
-            points[key] = {"address": key, "step": step, "beat": beat, "choices": parse_choices(fields.get("choice")), "expected": state, "path": 0, "paths": [0]}
+            choices = parse_choices(fields.get("choice"))
+            index = self.path_of(paths, step, choices)
+            points[key] = {"address": key, "step": step, "beat": beat, "choices": choices, "expected": state, "path": index, "paths": [index]}
             order.append(key)
 
     def add_beats(self, points, order, step, choices, index):
@@ -395,12 +413,16 @@ class Check:
         if self.only is None:
             shutil.rmtree(shots_dir, ignore_errors=True)
         jobs = []
+        used = set()
         for width, height in VIEWPORTS:
             for point in points:
                 if width != WIDE[0] and point["beat"] is not None:
                     continue
                 suffix = "" if point["beat"] is None else "-b%d" % point["beat"]
                 name = "%02d-%s%s.png" % (point["path"], point["step"], suffix)
+                if (width, name) in used:
+                    name = name[:-4] + "-" + hashlib.md5(point["address"].encode("utf-8")).hexdigest()[:6] + ".png"
+                used.add((width, name))
                 jobs.append({"w": width, "h": height, "point": point, "file": shots_dir / str(width) / name})
         page = self.dir / "demo.html"
         notes = self.pool_map(lambda j: browser.shot(page, j["point"]["address"], j["file"], j["w"], j["h"]), jobs)
@@ -558,6 +580,7 @@ class Check:
         self.path_keys = [self.path_key(path) for path in whole]
         paths = [self.narrowed(path) for path in whole]
         points = self.build_points(paths)
+        self.unique_points = len(points)
         (self.dir / "check").mkdir(exist_ok=True)
         for width, height in VIEWPORTS:
             self.run_points(browser, page_text, points, width, height, False, width != WIDE[0])
@@ -586,6 +609,7 @@ class Check:
             "warnings": self.warnings,
             "measured_ms": self.measured,
             "points": self.points_measured,
+            "unique_points": self.unique_points,
             "shots": len(self.shot_records),
             "chrome": self.chrome,
             "exit_code": 1 if (nobody or failures) else 0,

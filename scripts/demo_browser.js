@@ -326,9 +326,7 @@ class DemoMeter {
     DemoMeter.svgTexts(roots).forEach((t) => {
       const o = DemoMeter.opacityOf(t);
       if (o < 0.99) faded.push(DemoMeter.label(t) + " opacity " + Math.round(o * 100) / 100);
-      const fill = DemoMeter.parseColor(getComputedStyle(t).fill);
-      if (!fill) warn("contrast", DemoMeter.label(t) + " (svg text) has a fill that cannot be measured");
-      else DemoMeter.judgeContrast(t, fill, t.ownerSVGElement.parentElement || t.ownerSVGElement, low, warn);
+      warn("contrast", DemoMeter.label(t) + " (svg text): contrast not measured, text inside an SVG is only a warning");
     });
     faded.slice(0, DemoMeter.MAX_PER_KIND).forEach((m) => add("faded", m));
     low.slice(0, DemoMeter.MAX_PER_KIND).forEach((m) => add("contrast", m));

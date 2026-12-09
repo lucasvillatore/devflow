@@ -35,7 +35,6 @@ STEPS = {
 BEATS_MS = {"a": [500, 500], "b": [450]}
 ENTER_MS = 300
 COMPUTED = {"a": 1300, "b": 750}
-NARROW_BREAKS = ("narrow_ring", "narrow_agent", "links_narrow", "reduced_anim", "reduced_state", "play_wrong_end")
 
 
 def make_state(step, beat):
@@ -94,7 +93,7 @@ def restore_env(name, saved):
 class BrowserCheckTests(unittest.TestCase):
     cache = {}
 
-    SINGLE = ("two_rings", "ring_off", "overflow", "faded", "low_contrast", "dim", "overlay", "image_bg", "list_closed", "extra_scene", "pulse", "bar_height", "next_outside", "state_diff", "memory_missing")
+    SINGLE = ("two_rings", "ring_off", "overflow", "faded", "low_contrast", "dim", "overlay", "image_bg", "svg_text", "narrow_ring", "narrow_agent", "links_narrow", "reduced_anim", "reduced_state", "play_wrong_end", "list_closed", "extra_scene", "pulse", "bar_height", "next_outside", "state_diff", "memory_missing")
 
     @classmethod
     def setUpClass(cls):
@@ -227,6 +226,11 @@ class BrowserCheckTests(unittest.TestCase):
         self.assertEqual(result["exit_code"], 0, result["failures"])
         self.assertTrue(any("contrast not measured" in w for w in result["warnings"]), result["warnings"])
 
+    def test_svg_text_with_an_unmeasurable_fill_is_a_warning_not_a_silent_skip(self):
+        _, result = self.result("svg_text")
+        self.assertEqual(result["exit_code"], 0, result["failures"])
+        self.assertTrue(any("svg text" in w for w in result["warnings"]), result["warnings"])
+
     def test_the_list_must_be_open_at_1280(self):
         self.only("list_closed", "list:")
 
@@ -243,28 +247,57 @@ class BrowserCheckTests(unittest.TestCase):
         self.only("next_outside", "Next outside the window")
 
     def test_state_equal_to_states_json(self):
+        self.failing(("state_diff",), "state: demo.state() differs from states.json in agent")
         self.only("state_diff", "state: demo.state() differs from states.json in agent", "agent: line is", "play: ")
 
     def test_memory_lines_in_the_page(self):
         self.only("memory_missing", "memory: lines")
 
-    def test_narrow_ring_agent_and_links(self):
-        self.failing(NARROW_BREAKS, "narrow: ring outside the window", "narrow: agent line outside the window", "narrow: links drawn")
+    def test_narrow_ring_outside_the_window(self):
+        self.only("narrow_ring", "narrow: ring outside the window", "ring: does not cover", "overflow:")
+        self.failing(("narrow_ring",), "narrow: ring outside the window")
+
+    def test_narrow_agent_line_outside_the_window(self):
+        self.only("narrow_agent", "narrow: agent line outside the window", "overflow:")
+        self.failing(("narrow_agent",), "narrow: agent line outside the window")
+
+    def test_links_drawn_on_a_narrow_screen(self):
+        self.only("links_narrow", "narrow: links drawn")
 
     def test_narrow_failures_only_come_from_the_narrow_window(self):
-        _, result = self.result(*NARROW_BREAKS)
-        narrow = [f for f in result["failures"] if "narrow:" in f]
-        self.assertTrue(narrow)
-        self.assertTrue(all("@390" in f for f in narrow))
+        for brk in ("narrow_ring", "narrow_agent", "links_narrow"):
+            _, result = self.result(brk)
+            narrow = [f for f in result["failures"] if "narrow:" in f]
+            with self.subTest(brk=brk):
+                self.assertTrue(narrow)
+                self.assertTrue(all("@390" in f for f in narrow))
 
     def test_reduced_motion_ends_in_the_same_state(self):
-        self.failing(NARROW_BREAKS, "reduced-motion")
+        self.only("reduced_state", "reduced-motion")
 
     def test_reduced_motion_ring_does_not_animate(self):
-        self.failing(NARROW_BREAKS, "reduced: ring still animates")
+        self.only("reduced_anim", "reduced: ring still animates")
 
     def test_state_after_playing_equals_the_final_state(self):
-        self.failing(NARROW_BREAKS, "play: the state after playing differs")
+        self.only("play_wrong_end", "play: the state after playing differs")
+
+    def test_a_viewport_different_from_the_requested_one_fails(self):
+        folder, _ = self.result()
+        states = json.loads((folder / "check" / "states.json").read_text(encoding="utf-8"))
+        check = demo_browser.Check(folder, states, COMPUTED, {}, [], 400, None)
+        check.absorb([], {"vw": 1000, "vh": 800, "results": []}, None, 1280, False)
+        check.absorb([], {"vw": 1280, "vh": 713, "results": []}, None, 1280, False)
+        check.absorb([], {"vw": 1280, "vh": 800, "results": []}, None, 1280, False)
+        self.assertEqual(len([f for f in check.failures if f.startswith("viewport ")]), 2, check.failures)
+
+    def test_the_screenshots_have_the_requested_size_the_measurement_saw(self):
+        folder, result = self.result(shoot=True)
+        self.assertEqual(result["failures"], [])
+        for width, expected in ((1280, (1280, 800)), (1200, (1200, 800)), (390, (500, 800))):
+            shot = next((folder / "check" / "shots" / str(width)).glob("*.png"))
+            head = shot.read_bytes()[16:24]
+            with self.subTest(width=width):
+                self.assertEqual((int.from_bytes(head[:4], "big"), int.from_bytes(head[4:], "big")), expected)
 
     def test_measured_duration_against_computed(self):
         self.failing(("slow",), "measured", "computed")
@@ -539,6 +572,25 @@ class EngineBehaviorTests(unittest.TestCase):
         done = demo_browser.subprocess.run([sys.executable, str(HERE / "demo.py"), "check", "--dir", str(target)], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, (done.stdout + done.stderr)[-1500:])
         self.assertIn("0 failures", done.stdout)
+        states = json.loads((target / "check" / "states.json").read_text(encoding="utf-8"))
+        browser = json.loads((target / "check" / "browser.json").read_text(encoding="utf-8"))
+        self.assertEqual(browser["unique_points"], len(states))
+        records = json.loads((target / "check" / "index.json").read_text(encoding="utf-8"))
+        wide = [r for r in records if r["viewport"] == 1280]
+        self.assertEqual({r["address"] for r in wide}, set(states))
+        self.assertEqual(len({r["shot"] for r in wide}), len(states))
+        keys = {r["address"]: r["path"] for r in wide}
+        drop = keys["step=your-call&beat=2&choice=your-call:drop"]
+        test = keys["step=your-call&beat=2&choice=your-call:test"]
+        self.assertNotEqual(drop, test)
+        self.assertIn("default", (drop, test))
+        part = demo_browser.subprocess.run([sys.executable, str(HERE / "demo_browser.py"), "--dir", str(target), "--only", "read-code"], capture_output=True, text=True)
+        self.assertEqual(part.returncode, 0, (part.stdout + part.stderr)[-1500:])
+        narrowed = json.loads((target / "check" / "browser.json").read_text(encoding="utf-8"))
+        self.assertGreater(narrowed["unique_points"], 0)
+        self.assertLess(narrowed["unique_points"], browser["unique_points"])
+        merged = json.loads((target / "check" / "index.json").read_text(encoding="utf-8"))
+        self.assertEqual({r["address"] for r in merged if r["viewport"] == 1280}, set(states))
 
     def test_focus_goes_to_the_first_option_then_to_next(self):
         r = self.scenario("focusChoice")

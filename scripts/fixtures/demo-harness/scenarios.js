@@ -439,7 +439,7 @@ class Scenarios {
     const ring = H.$("#demo-ring");
     const s = scene ? scene.getBoundingClientRect() : null;
     const r = H.isVisible(ring) ? ring.getBoundingClientRect() : null;
-    return { sceneInside: Boolean(s) && s.top >= -1 && s.top < innerHeight, ringInside: r === null || (r.top >= 0 && r.bottom <= innerHeight) };
+    return { sceneInside: Boolean(s) && s.top >= -1 && s.top < innerHeight, ringInside: r !== null && r.top >= 0 && r.bottom <= innerHeight };
   }
 
   static async narrowEntry(H, J) {
