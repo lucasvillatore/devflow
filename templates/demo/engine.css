@@ -171,5 +171,4 @@ body[data-list="open"] #demo-main { margin-left: var(--list-w); }
   .demo-term-body { font-size: 11.5px; }
   #demo-modal { position: absolute; }
   #demo-links { display: none; }
-  #demo [data-secondary] { display: none !important; }
-}
+  #demo [data-secondary] { display: none !important; }}

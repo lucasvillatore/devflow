@@ -870,7 +870,18 @@ class Engine {
     );
   }
 
+  fitScreens() {
+    document.querySelectorAll(".demo-screen").forEach((sec) => {
+      sec.style.zoom = "";
+      if (!D.narrow() || sec.hidden) return;
+      const natural = sec.scrollWidth;
+      const room = sec.clientWidth;
+      if (room > 0 && natural > room + 1) sec.style.zoom = String(Math.max(0.6, room / natural));
+    });
+  }
+
   layoutOverlays(info, ctx) {
+    this.fitScreens();
     this.placeModal(info);
     this.placeRing(info, ctx);
     this.drawLinks(info.c);
@@ -1020,6 +1031,12 @@ class Engine {
     window.scrollBy({ top: r.top - bar - 24, behavior: "instant" });
   }
 
+  scrollToRing(info) {
+    if (!D.narrow()) return;
+    const el = this.resolveEl(info.c.ring.target);
+    if (el && D.visible(el)) this.scrollInto(el);
+  }
+
   scrollToStage() {
     if (!D.narrow()) return;
     window.scrollTo({ top: Math.max(0, this.stage.getBoundingClientRect().top + window.scrollY - this.barEl.offsetHeight - 8), behavior: "instant" });
@@ -1072,6 +1089,7 @@ class Engine {
     this.cur = { id: stepId, K: K == null ? null : Number(K) };
     const info = this.show(this.cur.K, false, { reset: changed });
     if (changed) this.scrollToStage();
+    this.scrollToRing(info);
     this.writeHash(info, this.cur.K != null);
     this.settled();
     return info;
