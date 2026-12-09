@@ -1,0 +1,128 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>fake demo</title>
+<style>
+html,body{margin:0;padding:0;background:#fff;color:#111;font:16px sans-serif}
+[hidden]{display:none!important}
+#demo-bar{position:fixed;top:0;left:0;right:0;height:60px;background:#ebeeff;display:flex;align-items:center;gap:8px;padding:0 8px;box-sizing:border-box}
+#demo-list{position:fixed;top:60px;left:0;bottom:0;width:200px;background:#f5f5f5;overflow:hidden;padding:8px;box-sizing:border-box}
+#demo-stage{position:relative;margin:60px 0 0 200px;min-height:500px}
+.row{display:flex}
+[data-screen]{width:58%;padding:16px;box-sizing:border-box}
+#demo-memory{width:42%;padding:16px;box-sizing:border-box}
+#demo-terminal{width:100%;padding:16px;box-sizing:border-box;background:#111;color:#f0f0f0}
+#demo-agent{padding:8px 16px;min-height:24px}
+#demo-ring{position:absolute;box-sizing:border-box;border:3px solid #0050c8;pointer-events:none}
+[data-target]{height:40px;margin-bottom:8px}
+@media (max-width:899px){
+#demo-list{display:none}
+#demo-stage{margin-left:0}
+.row{display:block}
+[data-screen],#demo-memory,#demo-terminal{width:auto}
+[data-break~=narrow_ring] [data-target=title]{margin-top:1500px}
+[data-break~=narrow_agent] #demo-agent{margin-top:1500px}
+}
+@media (prefers-reduced-motion: reduce){[data-break~=reduced_anim] #demo-ring{animation:spin 1s infinite}}
+@keyframes spin{from{opacity:1}to{opacity:1}}
+</style></head><body>
+<div id="demo-bar"><button data-action="back">Voltar</button><button data-action="next">Próximo</button><span>narração</span></div>
+<div id="demo-list"><div aria-current="step">Passo a</div></div>
+<div id="demo-stage">
+<div class="row">
+<div data-screen="pr"><div data-target="title">Título do PR</div><div data-target="body">Corpo do PR</div></div>
+<div data-screen="code" hidden><div data-target="line">linha</div></div>
+<div id="demo-terminal" hidden></div>
+<div id="demo-memory" hidden></div>
+</div>
+<div id="demo-agent"></div>
+<svg id="demo-links" width="10" height="10"></svg>
+<div id="demo-modal" hidden></div>
+<div id="demo-ring" hidden></div>
+</div>
+<script>
+const STATES = __STATES__;
+const BREAKS = __BREAKS__;
+const BEATS_MS = __BEATS__;
+const ENTER_MS = __ENTER__;
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const FACTOR = BREAKS.includes("slow") ? 3 : 1;
+const cur = { state: null };
+const has = (name) => BREAKS.includes(name);
+document.body.setAttribute("data-break", BREAKS.join(" "));
+window.demo = {
+  errors: [],
+  paths() { return [[{ step: "a", choices: {} }, { step: "b", choices: {} }]]; },
+  state() {
+    const copy = JSON.parse(JSON.stringify(cur.state));
+    if (has("state_diff")) copy.agent = "outro texto";
+    if (has("reduced_state") && REDUCED) copy.agent = "movimento";
+    return copy;
+  },
+  go(step, beat) {
+    document.body.dataset.ready = "0";
+    const k = beat === undefined || beat === null ? BEATS_MS[step].length : beat;
+    cur.state = STATES["step=" + step + "&beat=" + k];
+    if (!has("static_render")) render();
+    if (!has("never_ready")) document.body.dataset.ready = "1";
+  },
+  finish() { this.go(cur.state.step); },
+  play() {
+    if (has("timeout")) return new Promise(() => {});
+    const step = cur.state.step;
+    document.body.dataset.ready = "0";
+    return new Promise((resolve) => {
+      const times = BEATS_MS[step].reduce((acc, ms) => acc.concat([acc[acc.length - 1] + ms * FACTOR]), [ENTER_MS * FACTOR]);
+      times.slice(1).forEach((t, i) => setTimeout(() => { cur.state = STATES["step=" + step + "&beat=" + (i + 1)]; render(); }, t));
+      setTimeout(() => {
+        if (has("play_wrong_end")) { cur.state = JSON.parse(JSON.stringify(cur.state)); cur.state.agent = "zzz"; }
+        document.body.dataset.ready = "1";
+        resolve();
+      }, times[times.length - 1]);
+    });
+  },
+};
+function render() {
+  const st = cur.state;
+  const $ = (s) => document.querySelector(s);
+  $("[data-screen=pr]").hidden = st.scene !== "pr";
+  $("[data-screen=pr]").style.filter = has("dim") ? "brightness(0.6)" : "";
+  $("[data-screen=code]").hidden = !has("extra_scene");
+  $("#demo-terminal").hidden = st.scene !== "terminal";
+  $("#demo-memory").hidden = st.layout === "screen";
+  $("#demo-agent").textContent = st.agent;
+  $("#demo-terminal").innerHTML = st.terminal.map((l) => '<div data-line-id="' + l.id + '">' + l.text + "</div>").join("");
+  $("#demo-memory").innerHTML = st.memory.filter(() => !has("memory_missing")).map((l) => '<div data-line-id="' + l.id + '">' + l.text + "</div>").join("");
+  $("[data-target=title]").style.opacity = has("faded") ? "0.5" : "1";
+  $("[data-target=body]").style.color = has("low_contrast") ? "rgb(190,190,190)" : "";
+  if (has("overflow") && !$("[data-screen=pr] [data-wide]")) $("[data-screen=pr]").insertAdjacentHTML("beforeend", '<div data-wide style="width:2000px;height:10px"></div>');
+  $("#demo-bar").style.height = has("bar_height") && st.step === "b" ? "80px" : "";
+  $("[data-action=next]").style.cssText = has("next_outside") ? "position:absolute;left:3000px" : "";
+  $("#demo-links").innerHTML = has("links_narrow") && innerWidth < 900 ? '<path d="M0 0L5 5" stroke="black"></path>' : "";
+  if (has("two_rings") && document.querySelectorAll("#demo-ring").length === 1) $("#demo-stage").insertAdjacentHTML("beforeend", '<div id="demo-ring" hidden></div>');
+  placeRing(st);
+}
+function findTarget(t) {
+  const [scope, name] = t.split(".");
+  if (scope === "terminal") return document.querySelector('#demo-terminal [data-line-id="' + name + '"]');
+  return document.querySelector('[data-screen="' + scope + '"] [data-target="' + name + '"]');
+}
+function placeRing(st) {
+  const ring = document.querySelector("#demo-ring");
+  const target = st.ring.target ? findTarget(st.ring.target) : null;
+  ring.hidden = !target;
+  ring.removeAttribute("data-pulse");
+  if (has("pulse")) ring.setAttribute("data-pulse", "1");
+  if (!target) return;
+  const s = document.querySelector("#demo-stage").getBoundingClientRect();
+  const r = target.getBoundingClientRect();
+  const off = has("ring_off") ? 20 : 0;
+  ring.style.left = r.left - s.left + off + "px";
+  ring.style.top = r.top - s.top + "px";
+  ring.style.width = r.width + "px";
+  ring.style.height = r.height + "px";
+}
+function boot() {
+  const m = location.hash.match(/step=(\w+)(?:&beat=(\d+))?/);
+  window.demo.go(m ? m[1] : "a", m && m[2] !== undefined ? Number(m[2]) : undefined);
+}
+if (has("js_error")) setTimeout(() => { throw new Error("boom in the page"); }, 10);
+document.addEventListener("DOMContentLoaded", boot);
+</script></body></html>
