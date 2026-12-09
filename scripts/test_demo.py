@@ -802,7 +802,8 @@ class BuildTest(unittest.TestCase):
         self.assertTrue(any("link" in f for f in found))
         self.assertTrue(any("url(" in f for f in found))
         self.assertTrue(any("src=" in f for f in found))
-        clean = '<p data-copy="see http://example.com" title="https://x">see http://example.com</p><a href="#x">a</a><style>.a{color:#111}</style>'
+        clean = ('<p data-copy="see http://example.com" title="https://x">see http://example.com</p><a href="#x">a</a>'
+                 '<style>.a{background:url(data:image/png;base64,AAAA)}</style>')
         self.assertEqual(demo.external_refs(clean), [])
 
     def test_every_way_to_reach_outside_is_found_in_the_built_page(self):
@@ -822,7 +823,7 @@ class BuildTest(unittest.TestCase):
             '<style>.a{background:image-set("a.png" 1x)}</style>',
             '<style>.a{background:URL( a.png )}</style>',
             '<style>.a{background:u\\72l(a.png)}</style>',
-            '<style>.a{background:url(data:image/png;base64,AAAA)}</style>',
+            '<style>.a{background:image-set("data:image/png;base64,AAAA" 1x, "http://x.example/a.png" 2x)}</style>',
             '<style>@import "x.css";</style>',
             '<meta http-equiv="refresh" content="0;url=http://x.example">',
             '<a href="//x.example">a</a>',
@@ -858,6 +859,75 @@ class BuildTest(unittest.TestCase):
                     append_screen(path, "pr", snippet)
                     rules = {e["rule"] for e in demo.run_static(path)["report"].errors}
                     self.assertTrue(rules & wanted, f"{snippet}: {rules}")
+
+    def test_data_is_refused_in_a_screen_and_accepted_in_the_built_page(self):
+        cases = ['<style>.a{background:url(data:image/png;base64,AAAA)}</style>',
+                 '<svg><rect fill="url(data:image/svg+xml;base64,AAAA)"/></svg>',
+                 '<style>.a{background:image-set("data:image/png;base64,AAAA" 1x)}</style>']
+        for snippet in cases:
+            with self.subTest(snippet=snippet):
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = fixture_copy(tmp)
+                    append_screen(path, "pr", snippet)
+                    errors = demo.run_static(path)["report"].errors
+                    self.assertTrue([e for e in errors if e["rule"] in ("screen_url", "screen_image_set")], snippet)
+                    self.assertTrue(any("data:" in e["message"] for e in errors), errors)
+        self.assertEqual(demo.external_refs('<style>.a{background:url(data:image/png;base64,AAAA)}</style>'), [])
+        self.assertEqual(demo.external_refs('<style>.a{background:image-set("data:image/png;base64,AAAA" 1x)}</style>'), [])
+        self.assertEqual(demo.external_refs('<svg><rect fill="url(data:image/svg+xml;base64,AAAA)"/></svg>'), [])
+
+    def test_hand_drawn_svg_with_namespaces_passes_and_builds(self):
+        drawing = ('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="40" height="20" '
+                   'viewBox="0 0 40 20"><defs><linearGradient id="g"><stop offset="0" stop-color="#111"/></linearGradient>'
+                   '<mask id="m"><rect width="40" height="20" fill="#fff"/></mask></defs>'
+                   '<rect width="40" height="20" fill="url(#g)" mask="url(#m)" filter="url(#f)" clip-path="url(#c)" '
+                   'marker-start="url(#s)" marker-end="url(#e)"/><use xlink:href="#g"/></svg>'
+                   '<div itemscope itemtype="https://schema.org/Thing">x</div>')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = fixture_copy(tmp)
+            append_screen(path, "pr", drawing)
+            self.assertEqual([demo.format_finding(e) for e in demo.run_static(path)["report"].errors], [])
+            page, result = demo.build_page(path, make_templates(tmp))
+            self.assertIsNotNone(page, [demo.format_finding(e) for e in result["report"].errors])
+            self.assertIn('xmlns="http://www.w3.org/2000/svg"', page)
+        self.assertEqual(demo.external_refs(drawing), [])
+
+    def test_svg_presentation_attributes_follow_the_same_rule_as_css(self):
+        for attribute in ("mask", "filter", "fill", "clip-path", "marker-start", "marker-mid", "marker-end", "stroke"):
+            external = f'<svg><rect {attribute}="url(https://x.example/a.svg#m)"/></svg>'
+            local = f'<svg><rect {attribute}="url(#m)"/></svg>'
+            with self.subTest(attribute=attribute):
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = fixture_copy(tmp)
+                    append_screen(path, "pr", external)
+                    rules = {e["rule"] for e in demo.run_static(path)["report"].errors}
+                    self.assertIn("screen_url", rules)
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = fixture_copy(tmp)
+                    append_screen(path, "pr", local)
+                    self.assertEqual(demo.run_static(path)["report"].errors, [])
+                self.assertTrue(demo.external_refs(external))
+                self.assertEqual(demo.external_refs(local), [])
+
+    def test_local_url_is_accepted_and_other_targets_are_refused_in_css_and_style(self):
+        accepted = ['<style>.a{mask:url(#m)}</style>', '<div style="mask: url(#m)">x</div>',
+                    '<style>.a{background:image-set(url(#m) 1x)}</style>', "<style>.a{fill:url('#m')}</style>"]
+        refused = ['<style>.a{mask:url(https://x.example/m.svg#m)}</style>', '<div style="mask: url(m.svg#m)">x</div>',
+                   '<style>.a{fill:url("//x.example/m.svg")}</style>', '<style>.a{fill:url()}</style>']
+        for snippet in accepted:
+            with self.subTest(accepted=snippet):
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = fixture_copy(tmp)
+                    append_screen(path, "pr", snippet)
+                    self.assertEqual([demo.format_finding(e) for e in demo.run_static(path)["report"].errors], [])
+                self.assertEqual(demo.external_refs(snippet), [])
+        for snippet in refused:
+            with self.subTest(refused=snippet):
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = fixture_copy(tmp)
+                    append_screen(path, "pr", snippet)
+                    self.assertIn("screen_url", {e["rule"] for e in demo.run_static(path)["report"].errors})
+                self.assertTrue(demo.external_refs(snippet))
 
     def test_plain_text_in_attributes_is_not_a_reference(self):
         with tempfile.TemporaryDirectory() as tmp:

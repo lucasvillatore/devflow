@@ -146,6 +146,9 @@ class ScreenParser(HTMLParser):
             problem = external_attr_problem(name, value)
             if problem:
                 self.bad("screen_external_ref", problem)
+            if name != "style" and not plain_attr(name):
+                for kind, message in css_reference_problems(value, False):
+                    self.bad("screen_url" if kind == "url" else "screen_image_set", message)
             if name == "style":
                 check_declarations(value, self.bad)
         if (tag == "a" and "href" in a) or tag in FOCUSABLE_TAGS or "tabindex" in a or "contenteditable" in a:
@@ -218,9 +221,67 @@ REF_ATTRS = {"href", "src", "xlink:href", "poster", "srcset", "background", "dat
 TEXT_ATTRS = {"title", "alt", "placeholder", "label", "summary", "abbr", "lang", "dir", "id", "class", "name"}
 
 
+URL_CALL = re.compile(r"url\(\s*(?:\"([^\"]*)\"|'([^']*)'|([^)\"']*))\s*\)", re.I)
+QUOTED = re.compile(r"\"([^\"]*)\"|'([^']*)'")
+
+
+def plain_attr(name):
+    name = name.lower()
+    return name.startswith(("on", "data-", "aria-", "xmlns")) or name in TEXT_ATTRS or name == "itemtype"
+
+
+def target_ok(target, allow_data):
+    text = target.strip().lower()
+    return text.startswith("#") or (allow_data and text.startswith("data:"))
+
+
+def image_set_bodies(text):
+    bodies = []
+    for m in re.finditer(r"image-set\(", text, re.I):
+        depth, i, quote = 1, m.end(), None
+        while i < len(text) and depth:
+            ch = text[i]
+            if quote:
+                if ch == "\\":
+                    i += 1
+                elif ch == quote:
+                    quote = None
+            elif ch in "\"'":
+                quote = ch
+            elif ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+            i += 1
+        bodies.append(text[m.end():i - 1] if depth == 0 else text[m.end():])
+    return bodies
+
+
+def css_reference_problems(text, allow_data):
+    flat = css_unescape(strip_css_comments(text))
+    problems = []
+    found = list(URL_CALL.finditer(flat))
+    if len(found) != len(re.findall(r"url\s*\(", flat, re.I)):
+        problems.append(("url", "an unreadable url( call"))
+    for m in found:
+        target = next(g for g in m.groups() if g is not None).strip()
+        if not target_ok(target, allow_data):
+            note = ": data: is an image through another door" if target.lower().startswith("data:") else ""
+            problems.append(("url", f"url({target[:40]}) points outside the page{note}"))
+    for body in image_set_bodies(flat):
+        targets = [a or b for a, b in QUOTED.findall(body)]
+        targets += [next(g for g in m.groups() if g is not None) for m in URL_CALL.finditer(body)]
+        if not targets:
+            problems.append(("image-set", "an image-set( with no readable target"))
+        for target in targets:
+            if not target_ok(target, allow_data):
+                problems.append(("image-set", f"image-set( points at '{target.strip()[:40]}', outside the page"))
+    return problems
+
+
 def external_attr_problem(name, value):
     name = name.lower()
-    if name == "style" or name.startswith(("on", "data-", "aria-")) or name in TEXT_ATTRS:
+    if name == "style" or plain_attr(name):
         return None
     text = (value or "").strip()
     if name in REF_ATTRS:
@@ -326,10 +387,8 @@ def check_declarations(body, bad):
         bad("screen_animation", "animation is not allowed in a screen")
     if re.search(r"(^|;)transition[a-z-]*:", flat):
         bad("screen_transition", "transition is not allowed in a screen")
-    if "url(" in flat:
-        bad("screen_url", "url( is not allowed in a screen")
-    if "image-set(" in flat:
-        bad("screen_image_set", "image-set( is not allowed in a screen")
+    for kind, message in css_reference_problems(body, False):
+        bad("screen_url" if kind == "url" else "screen_image_set", message)
     if "@import" in flat:
         bad("screen_import", "@import is not allowed in a screen")
 
@@ -1286,6 +1345,8 @@ class ExternalRefs(HTMLParser):
             problem = external_attr_problem(name, value)
             if problem:
                 self.found.append(problem)
+            if name != "style" and not plain_attr(name):
+                self.found += [message for _, message in css_reference_problems(value, True)]
         if a.get("style"):
             self.style.append("x{" + a["style"] + "}")
 
@@ -1303,11 +1364,9 @@ def external_refs(page):
     parser.feed(page)
     parser.close()
     found = list(parser.found)
-    css = re.sub(r"\s+", "", css_unescape(strip_css_comments("\n".join(parser.style))).lower())
-    if "url(" in css:
-        found.append("url( in CSS")
-    if "image-set(" in css:
-        found.append("image-set( in CSS")
+    sheet = "\n".join(parser.style)
+    found += [message + " (in CSS)" for _, message in css_reference_problems(sheet, True)]
+    css = re.sub(r"\s+", "", css_unescape(strip_css_comments(sheet)).lower())
     if "@import" in css:
         found.append("@import in CSS")
     return found
