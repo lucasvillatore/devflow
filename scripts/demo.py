@@ -143,8 +143,9 @@ class ScreenParser(HTMLParser):
         for name, value in a.items():
             if name.startswith("on"):
                 self.bad("screen_on_attr", f"event attribute '{name}' is not allowed")
-            if name in ("href", "src", "xlink:href") and not value.startswith("#"):
-                self.bad("screen_external_ref", f"{name}=\"{value[:40]}\" points outside the page")
+            problem = external_attr_problem(name, value)
+            if problem:
+                self.bad("screen_external_ref", problem)
             if name == "style":
                 check_declarations(value, self.bad)
         if (tag == "a" and "href" in a) or tag in FOCUSABLE_TAGS or "tabindex" in a or "contenteditable" in a:
@@ -211,50 +212,114 @@ def parse_screen(sid, text, report):
     return {"id": sid, "targets": parser.targets, "lines": parser.lines, "visible": visible}
 
 
+EXTERNAL_VALUE = re.compile(r"^\s*(?:https?:|//|data:|file:|ftp:|javascript:)", re.I)
+REF_ATTRS = {"href", "src", "xlink:href", "poster", "srcset", "background", "data", "action", "formaction", "ping",
+             "manifest", "longdesc", "archive", "codebase", "cite", "usemap", "icon", "profile"}
+TEXT_ATTRS = {"title", "alt", "placeholder", "label", "summary", "abbr", "lang", "dir", "id", "class", "name"}
+
+
+def external_attr_problem(name, value):
+    name = name.lower()
+    if name == "style" or name.startswith(("on", "data-", "aria-")) or name in TEXT_ATTRS:
+        return None
+    text = (value or "").strip()
+    if name in REF_ATTRS:
+        return None if not text or text.startswith("#") else f"{name}=\"{text[:40]}\" points outside the page"
+    if EXTERNAL_VALUE.match(text):
+        return f"{name}=\"{text[:40]}\" points outside the page"
+    return None
+
+
+def css_unescape(text):
+    text = re.sub(r"\\([0-9a-fA-F]{1,6})\s?", lambda m: chr(min(int(m.group(1), 16), 0x10FFFF)) if int(m.group(1), 16) else "", text)
+    return re.sub(r"\\(.)", r"\1", text, flags=re.S)
+
+
+def strip_css_comments(css):
+    out, i, quote = [], 0, None
+    while i < len(css):
+        ch = css[i]
+        if quote:
+            out.append(ch)
+            if ch == "\\" and i + 1 < len(css):
+                out.append(css[i + 1])
+                i += 1
+            elif ch == quote:
+                quote = None
+        elif ch in "\"'":
+            quote = ch
+            out.append(ch)
+        elif css.startswith("/*", i):
+            end = css.find("*/", i + 2)
+            i = len(css) if end < 0 else end + 1
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def scan_unquoted(css, i, chars):
+    quote = None
+    while i < len(css):
+        ch = css[i]
+        if quote:
+            if ch == "\\":
+                i += 1
+            elif ch == quote:
+                quote = None
+        elif ch in "\"'":
+            quote = ch
+        elif ch in chars:
+            return i
+        i += 1
+    return len(css)
+
+
 def split_top(text, sep):
-    parts, depth, quote, current = [], 0, None, []
-    for ch in text:
+    parts, depth, quote, current, i = [], 0, None, [], 0
+    while i < len(text):
+        ch = text[i]
         if quote:
             current.append(ch)
-            if ch == quote:
+            if ch == "\\" and i + 1 < len(text):
+                current.append(text[i + 1])
+                i += 1
+            elif ch == quote:
                 quote = None
-            continue
-        if ch in "\"'":
+        elif ch in "\"'":
             quote = ch
+            current.append(ch)
         elif ch in "([":
             depth += 1
+            current.append(ch)
         elif ch in ")]":
             depth -= 1
+            current.append(ch)
         elif ch == sep and depth == 0:
             parts.append("".join(current))
             current = []
-            continue
-        current.append(ch)
+        else:
+            current.append(ch)
+        i += 1
     parts.append("".join(current))
     return parts
 
 
 def block_end(css, i):
-    depth, quote = 1, None
+    depth = 1
     while i < len(css):
-        ch = css[i]
-        if quote:
-            if ch == quote:
-                quote = None
-        elif ch in "\"'":
-            quote = ch
-        elif ch == "{":
-            depth += 1
-        elif ch == "}":
-            depth -= 1
-            if depth == 0:
-                return i
+        i = scan_unquoted(css, i, "{}")
+        if i >= len(css):
+            break
+        depth += 1 if css[i] == "{" else -1
+        if depth == 0:
+            return i
         i += 1
     return len(css)
 
 
 def check_declarations(body, bad):
-    flat = re.sub(r"\s+", "", body.lower())
+    flat = re.sub(r"\s+", "", css_unescape(strip_css_comments(body)).lower())
     if "position:fixed" in flat:
         bad("screen_position_fixed", "position: fixed is not allowed in a screen")
     if re.search(r"(^|;)animation[a-z-]*:", flat):
@@ -263,12 +328,14 @@ def check_declarations(body, bad):
         bad("screen_transition", "transition is not allowed in a screen")
     if "url(" in flat:
         bad("screen_url", "url( is not allowed in a screen")
+    if "image-set(" in flat:
+        bad("screen_image_set", "image-set( is not allowed in a screen")
     if "@import" in flat:
         bad("screen_import", "@import is not allowed in a screen")
 
 
 def scope_css(css, sid, bad):
-    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = strip_css_comments(css)
     out, i = [], 0
     prefix = f'[data-screen="{sid}"] '
     while i < len(css):
@@ -276,9 +343,7 @@ def scope_css(css, sid, bad):
             i += 1
             continue
         if css[i] == "@":
-            j = i
-            while j < len(css) and css[j] not in "{;":
-                j += 1
+            j = scan_unquoted(css, i, "{;")
             prelude = css[i:j].strip()
             name = prelude.split()[0].lower() if prelude.split() else "@"
             if j >= len(css) or css[j] == ";":
@@ -300,8 +365,8 @@ def scope_css(css, sid, bad):
                 bad("screen_at_rule", f"{name} is not supported in a screen")
             i = end + 1
             continue
-        j = css.find("{", i)
-        if j < 0:
+        j = scan_unquoted(css, i, "{")
+        if j >= len(css):
             break
         end = block_end(css, j + 1)
         body = css[j + 1:end]
@@ -955,22 +1020,31 @@ def check_graph(script, report, limits):
         report.error("cycle", sid, "next", f"the main path comes back to '{sid}'")
     position = {s: n for n, s in enumerate(main)}
     reached = set(main)
+    visited = set()
+
+    def follow(target, origin):
+        current, run = target, []
+        while current and current in index and current not in position and current not in run:
+            run.append(current)
+            reached.add(current)
+            here = steps[index[current]]
+            for option in (here.get("choice") or {}).get("options", []):
+                nested = option.get("goto") if isinstance(option, dict) else None
+                if nested and nested in index and (nested, origin) not in visited:
+                    visited.add((nested, origin))
+                    follow(nested, origin)
+            current = default_next(steps, index[current], here)
+        if current in run:
+            report.error("cycle", current, "next", f"the branch of '{origin}' loops at '{current}'")
+        elif current in position and position[current] <= position[origin]:
+            report.error("branch_rejoin", origin, "choice.options",
+                         f"the branch to '{target}' goes back to '{current}', which is not after the choice")
+
     for sid in main:
-        step = steps[index[sid]]
-        for option in (step.get("choice") or {}).get("options", []):
+        for option in (steps[index[sid]].get("choice") or {}).get("options", []):
             target = option.get("goto") if isinstance(option, dict) else None
-            if not target or target not in index:
-                continue
-            run, current = [], target
-            while current and current in index and current not in position and current not in run:
-                run.append(current)
-                reached.add(current)
-                current = default_next(steps, index[current], steps[index[current]])
-            if current in run:
-                report.error("cycle", current, "next", f"the branch of '{sid}' loops at '{current}'")
-            elif current in position and position[current] <= position[sid]:
-                report.error("branch_rejoin", sid, "choice.options",
-                             f"the branch to '{target}' goes back to '{current}', which is not after the choice")
+            if target and target in index:
+                follow(target, sid)
     for step in steps:
         if step["id"] not in reached:
             report.error("unreachable", step["id"], "id", "no path reaches this step")
@@ -1027,6 +1101,29 @@ def check_path_moments(script, screens, report, limits, paths):
                 report.error("moment_field", step["id"], "choice.options", "moments is a list")
 
 
+def valid_moments(items):
+    return [m for m in items or [] if isinstance(m, dict) and m.get("type") in MOMENT_TYPES]
+
+
+def check_motion_only(report, sid, field, moments):
+    last_text, shown = {}, {}
+    for n, m in enumerate(moments):
+        target = m.get("target")
+        if m["type"] == "text" and isinstance(target, str):
+            if target in last_text:
+                report.error("motion_only", sid, f"{field}[{last_text[target]}]",
+                             f"the text on '{target}' is replaced by a later moment of the same step, so it lives only in motion")
+            last_text[target] = n
+        if m["type"] == "show" and isinstance(target, str):
+            shown[target] = n
+        if m["type"] == "hide" and target in shown:
+            report.error("motion_only", sid, f"{field}[{shown[target]}]",
+                         f"'{target}' is shown and hidden again in the same step, so it lives only in motion")
+    lines = [m for m in moments if m["type"] == "terminal"]
+    if len(lines) > TERMINAL_LINES:
+        report.error("motion_only", sid, field, f"{len(lines)} terminal lines in one step: the first ones scroll out of the {TERMINAL_LINES} shown")
+
+
 def check_step_shape(script, screens, report, table):
     shorts = {s["id"]: s.get("short", "") for s in script["screens"] if isinstance(s, dict)}
     for step in script["steps"]:
@@ -1039,21 +1136,11 @@ def check_step_shape(script, screens, report, table):
                 refs = [m.get(k) for k in ("target", "item", "from") if isinstance(m.get(k), str)]
                 if m["type"] in ("focus", "show", "hide", "mark", "text", "collect") or any(not r.startswith("memory.") for r in refs):
                     report.error("layout_memory_scene", sid, f"moments[{n}]", f"a '{m['type']}' cannot touch a screen when only the Memory is shown")
-        last_text, shown_then_hidden = {}, {}
-        for n, m in enumerate(moments):
-            if m["type"] == "text" and isinstance(m.get("target"), str):
-                if m["target"] in last_text:
-                    report.error("motion_only", sid, f"moments[{last_text[m['target']]}]",
-                                 f"the text on '{m['target']}' is replaced by moment {n} in the same step, so it lives only in motion")
-                last_text[m["target"]] = n
-            if m["type"] == "show" and isinstance(m.get("target"), str):
-                shown_then_hidden[m["target"]] = n
-            if m["type"] == "hide" and m.get("target") in shown_then_hidden:
-                report.error("motion_only", sid, f"moments[{shown_then_hidden[m['target']]}]",
-                             f"'{m['target']}' is shown and hidden again in the same step, so it lives only in motion")
-        lines = [m for m in moments if m["type"] == "terminal"]
-        if len(lines) > TERMINAL_LINES:
-            report.error("motion_only", sid, "moments", f"{len(lines)} terminal lines in one step: the first ones scroll out of the {TERMINAL_LINES} shown")
+        check_motion_only(report, sid, "moments", moments)
+        for option in (step.get("choice") or {}).get("options", []):
+            if isinstance(option, dict) and isinstance(option.get("moments", []), list):
+                played = moments + valid_moments(option.get("moments"))
+                check_motion_only(report, sid, f"choice.options[{option.get('id')}].moments", played)
         classifies = [m for m in moments if m["type"] == "classify"]
         durations = {series_ms(m, shorts, table) for m in classifies}
         if len(durations) > 1:
@@ -1186,17 +1273,21 @@ class ExternalRefs(HTMLParser):
         self.found, self.style, self.json_script, self.in_style = [], [], False, False
 
     def handle_starttag(self, tag, attrs):
-        a = dict(attrs)
+        a = {k: (v or "") for k, v in attrs}
         if tag == "style":
             self.in_style = True
         if tag == "script":
             self.json_script = (a.get("type") or "") == "application/json"
         if tag == "link":
             self.found.append("<link> element")
-        for name in ("src", "href", "xlink:href", "action", "data"):
-            value = a.get(name)
-            if value and not (value.startswith("#") or value.startswith("data:")):
-                self.found.append(f"{name}=\"{value[:50]}\"")
+        if tag == "meta" and a.get("http-equiv", "").lower() == "refresh":
+            self.found.append("<meta http-equiv=refresh>")
+        for name, value in a.items():
+            problem = external_attr_problem(name, value)
+            if problem:
+                self.found.append(problem)
+        if a.get("style"):
+            self.style.append("x{" + a["style"] + "}")
 
     def handle_endtag(self, tag):
         if tag == "style":
@@ -1212,10 +1303,12 @@ def external_refs(page):
     parser.feed(page)
     parser.close()
     found = list(parser.found)
-    css = "\n".join(parser.style)
-    if re.search(r"url\(\s*['\"]?(?!data:|#)", css, re.I):
+    css = re.sub(r"\s+", "", css_unescape(strip_css_comments("\n".join(parser.style))).lower())
+    if "url(" in css:
         found.append("url( in CSS")
-    if re.search(r"@import", css, re.I):
+    if "image-set(" in css:
+        found.append("image-set( in CSS")
+    if "@import" in css:
         found.append("@import in CSS")
     return found
 
@@ -1604,8 +1697,12 @@ def cmd_package(args):
                 shutil.copy2(os.path.join(source, name), os.path.join(out, folder, name))
                 copied.append(f"{folder}/{name}")
     lines = [f"# Review package: {script['title']}", "",
-             "Answer with one line per finding: `step id | path | checklist item | what is wrong | the fix | severity`,",
-             "severity being `required`, `important` or `nice`. Look at the screens before reading the script.", "",
+             "Answer with JSON lines, one finding per line, nothing else, in a file `devflow demo review-answer` will read.",
+             "Fields: `step` (a step id), `path` (a path key from the list below, or `all`), `item` (a checklist number from 1 to 22),",
+             "`problem`, `fix`, `severity` (`required`, `important` or `nice`). Look at the screens before reading the script.", "",
+             "Example line:", "",
+             "```", json.dumps({"step": script["steps"][0]["id"], "path": "default", "item": 6, "problem": "what is wrong",
+                               "fix": "what to change", "severity": "important"}), "```", "",
              f"Steps in this package: {', '.join(include) or 'none'}" + (" (only the ones changed since the last package)" if args.changed else ""),
              ""]
     if not browser_found:

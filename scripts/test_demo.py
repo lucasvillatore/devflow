@@ -495,6 +495,102 @@ class StaticRulesTest(unittest.TestCase):
             self.assertEqual(report["static"]["exceptions"][0]["step"], "sort-criteria")
             self.assertIn("nobody saw", report["headline"])
 
+    def test_explain_max_is_enforced_with_its_limit_in_the_message(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = fixture_copy(tmp)
+            script = load(path)
+            step_of(script, "sort-criteria")["moments"][0]["options"][0]["explain"] = "e" * 81
+            save(path, script)
+            errors = [e for e in demo.run_static(path)["report"].errors if e["rule"] == "classify_option_explain"]
+            self.assertEqual(len(errors), 1)
+            self.assertIn("limit 80", errors[0]["message"])
+            script["limits"]["explain_max"] = 90
+            save(path, script)
+            self.assertEqual(demo.run_static(path)["report"].errors, [])
+
+    def test_show_then_hide_in_one_step_is_motion_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = fixture_copy(tmp)
+            script = load(path)
+            step_of(script, "read-pr")["moments"] += [{"type": "show", "target": "pr.needs-work"},
+                                                      {"type": "hide", "target": "pr.needs-work"}]
+            save(path, script)
+            errors = [e for e in demo.run_static(path)["report"].errors if e["rule"] == "motion_only"]
+            self.assertEqual([e["step"] for e in errors], ["read-pr"])
+            self.assertIn("shown and hidden", errors[0]["message"])
+
+    def test_motion_only_counts_the_moments_of_the_option_that_plays(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = fixture_copy(tmp)
+            script = load(path)
+            option = step_of(script, "your-call")["choice"]["options"][0]
+            option["moments"].append({"type": "text", "target": "code.verdict", "text": "second"})
+            save(path, script)
+            errors = [e for e in demo.run_static(path)["report"].errors if e["rule"] == "motion_only"]
+            self.assertEqual([e["step"] for e in errors], ["your-call"])
+            self.assertIn("choice.options[test]", errors[0]["field"])
+
+    def test_text_set_before_a_choice_and_replaced_by_the_option_is_motion_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = fixture_copy(tmp)
+            script = load(path)
+            step_of(script, "your-call")["moments"].append({"type": "text", "target": "code.verdict", "text": "before"})
+            save(path, script)
+            errors = [e for e in demo.run_static(path)["report"].errors if e["rule"] == "motion_only"]
+            self.assertTrue(any("choice.options[test]" in e["field"] for e in errors))
+            self.assertFalse(any("choice.options[drop]" in e["field"] for e in errors))
+
+    def test_the_agent_line_belongs_to_the_step_so_changing_it_is_not_motion_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = fixture_copy(tmp)
+            script = load(path)
+            script["limits"]["step_ms_max"] = 8000
+            moments = step_of(script, "compare")["moments"]
+            moments.insert(0, {"type": "agent", "text": "First thought"})
+            moments.append({"type": "agent", "text": "Second thought"})
+            save(path, script)
+            result = demo.run_static(path)
+            self.assertEqual(result["report"].errors, [])
+            states = {p["address"]: p["state"] for p in result["points"]}
+            self.assertEqual(states["step=compare"]["agent"], "Second thought")
+            self.assertEqual(states["step=your-call&beat=0"]["agent"], "")
+
+    def test_a_choice_inside_a_branch_is_reachable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = fixture_copy(tmp)
+            script = load(path)
+            branch = step_of(script, "drop-refused")
+            branch["choice"] = {"prompt": "Ask again or add a check?", "options": [
+                {"id": "again", "key": "1", "label": "Ask again", "default": True, "moments": []},
+                {"id": "extra-go", "key": "2", "label": "Add a check", "moments": [], "goto": "extra"}]}
+            script["steps"].insert(script["steps"].index(branch) + 1, {
+                "id": "extra", "chapter": "judge", "title": "An extra check", "scene": "terminal", "layout": "screen",
+                "narration": "The agent runs one more check before it answers.",
+                "note": "A choice inside a branch leads to its own step.",
+                "moments": [{"type": "terminal", "line": {"id": "x2", "kind": "result", "text": "Extra check done"}}],
+                "next": "verdict"})
+            save(path, script)
+            result = demo.run_static(path)
+            self.assertEqual([demo.format_finding(e) for e in result["report"].errors], [])
+            keys = [p["path"] for p in demo.path_summary(result)]
+            self.assertIn("your-call:drop,drop-refused:extra-go", keys)
+            self.assertIn("step=verdict&choice=your-call:drop,drop-refused:extra-go", {p["address"] for p in result["points"]})
+            step_of(script, "extra")["next"] = "compare"
+            save(path, script)
+            rules = [e["rule"] for e in demo.run_static(path)["report"].errors]
+            self.assertIn("branch_rejoin", rules)
+
+    def test_an_orphan_next_to_a_nested_choice_is_still_unreachable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = fixture_copy(tmp)
+            script = load(path)
+            script["steps"].insert(script["steps"].index(step_of(script, "verdict")), {
+                "id": "orphan", "chapter": "judge", "title": "Orphan", "scene": "terminal", "layout": "screen",
+                "narration": "Nobody gets here.", "note": "Unreachable.", "moments": [], "next": "verdict"})
+            save(path, script)
+            errors = demo.run_static(path)["report"].errors
+            self.assertEqual([e["step"] for e in errors if e["rule"] == "unreachable"], ["orphan"])
+
     def test_bare_memory_id_is_accepted_for_decide_and_classify(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = fixture_copy(tmp)
@@ -519,6 +615,32 @@ class ScopeCssTest(unittest.TestCase):
     def test_comments_are_dropped(self):
         scoped = demo.scope_css("/* x */ .a { color: #111 }", "pr", lambda *a: None)
         self.assertNotIn("/*", scoped)
+
+    def test_quotes_and_comments_do_not_hide_a_rule(self):
+        bad = []
+        scoped = demo.scope_css('.a[title="{"]{color:red} body{display:none} #demo-bar{display:none}', "pr",
+                                lambda rule, msg: bad.append(rule))
+        self.assertEqual(scoped.count('[data-screen="pr"] '), 3)
+        self.assertIn('[data-screen="pr"] body{display:none}', scoped)
+        self.assertIn('[data-screen="pr"] #demo-bar{display:none}', scoped)
+        self.assertIn("screen_selector_global", bad)
+        self.assertIn("screen_demo_prefix", bad)
+
+    def test_a_quote_inside_a_comment_and_a_comment_inside_a_quote(self):
+        bad = []
+        scoped = demo.scope_css('/* " { */ .a::before{content:"/*"} .b{color:red} .c[title="a,b"], .d{margin:0}', "pr",
+                                lambda rule, msg: bad.append(rule))
+        self.assertEqual(bad, [])
+        self.assertEqual(scoped.count('[data-screen="pr"] '), 4)
+        self.assertIn('[data-screen="pr"] .b{color:red}', scoped)
+        self.assertIn('[data-screen="pr"] .c[title="a,b"],[data-screen="pr"] .d{margin:0}', scoped)
+
+    def test_media_rule_with_a_quoted_brace(self):
+        bad = []
+        scoped = demo.scope_css('@media (min-width: 1px) { .a[title="}"]{color:red} body{margin:0} }', "pr",
+                                lambda rule, msg: bad.append(rule))
+        self.assertIn("screen_selector_global", bad)
+        self.assertEqual(scoped.count('[data-screen="pr"] '), 2)
 
 
 class StateTest(unittest.TestCase):
@@ -680,8 +802,68 @@ class BuildTest(unittest.TestCase):
         self.assertTrue(any("link" in f for f in found))
         self.assertTrue(any("url(" in f for f in found))
         self.assertTrue(any("src=" in f for f in found))
-        clean = '<p>see http://example.com</p><a href="#x">a</a><style>.a{background:url(data:image/png;base64,AAAA)}</style>'
+        clean = '<p data-copy="see http://example.com" title="https://x">see http://example.com</p><a href="#x">a</a><style>.a{color:#111}</style>'
         self.assertEqual(demo.external_refs(clean), [])
+
+    def test_every_way_to_reach_outside_is_found_in_the_built_page(self):
+        cases = [
+            '<video poster="https://x.example/a.png"></video>',
+            '<picture><source srcset="https://x.example/a.png 1x"></picture>',
+            '<table><tr><td background="https://x.example/a.png">x</td></tr></table>',
+            '<object data="https://x.example/a.swf"></object>',
+            '<form action="https://x.example/post"></form>',
+            '<button formaction="//x.example/p">x</button>',
+            '<svg><image xlink:href="https://x.example/a.png"></image></svg>',
+            '<svg><use href="https://x.example/s.svg#a"></use></svg>',
+            '<div foo="data:text/html,x">x</div>',
+            '<div foo="file:///etc/hosts">x</div>',
+            '<div style="background-image: image-set(\'a.png\' 1x)">x</div>',
+            '<div style="background:url(a.png)">x</div>',
+            '<style>.a{background:image-set("a.png" 1x)}</style>',
+            '<style>.a{background:URL( a.png )}</style>',
+            '<style>.a{background:u\\72l(a.png)}</style>',
+            '<style>.a{background:url(data:image/png;base64,AAAA)}</style>',
+            '<style>@import "x.css";</style>',
+            '<meta http-equiv="refresh" content="0;url=http://x.example">',
+            '<a href="//x.example">a</a>',
+        ]
+        for snippet in cases:
+            with self.subTest(snippet=snippet):
+                self.assertTrue(demo.external_refs("<html><body>" + snippet + "</body></html>"), snippet)
+
+    def test_every_way_to_reach_outside_is_refused_in_a_screen(self):
+        cases = [
+            '<video poster="https://x.example/a.png"></video>',
+            '<picture><source srcset="https://x.example/a.png 1x"></picture>',
+            '<table><tr><td background="https://x.example/a.png">x</td></tr></table>',
+            '<object data="https://x.example/a.swf"></object>',
+            '<form action="https://x.example/post"></form>',
+            '<div formaction="//x.example/p">x</div>',
+            '<svg><image xlink:href="https://x.example/a.png"></image></svg>',
+            '<svg><use href="https://x.example/s.svg#a"></use></svg>',
+            '<div foo="data:text/html,x">x</div>',
+            '<div style="background-image: image-set(\'a.png\' 1x)">x</div>',
+            '<div style="background:url(a.png)">x</div>',
+            '<style>.a{background:image-set("a.png" 1x)}</style>',
+            '<style>.a{background:-webkit-image-set("a.png" 1x)}</style>',
+            '<style>.a{background:URL( a.png )}</style>',
+            '<style>.a{background:u\\72l(a.png)}</style>',
+            '<style>@import url("x.css");</style>',
+        ]
+        wanted = {"screen_external_ref", "screen_url", "screen_image_set", "screen_import"}
+        for snippet in cases:
+            with self.subTest(snippet=snippet):
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = fixture_copy(tmp)
+                    append_screen(path, "pr", snippet)
+                    rules = {e["rule"] for e in demo.run_static(path)["report"].errors}
+                    self.assertTrue(rules & wanted, f"{snippet}: {rules}")
+
+    def test_plain_text_in_attributes_is_not_a_reference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = fixture_copy(tmp)
+            append_screen(path, "pr", '<p title="https://example.com" data-copy="see https://example.com" lang="en">see https://example.com</p>')
+            self.assertEqual(demo.run_static(path)["report"].errors, [])
 
     def test_real_engine_builds_when_it_exists(self):
         missing = [n for n in ("shell.html", "engine.js", "engine.css") if not os.path.isfile(os.path.join(REAL_TEMPLATES, n))]
@@ -779,6 +961,25 @@ class HelpersTest(unittest.TestCase):
             append_screen(path, "code", "<style>.cd-extra { color: #111 }</style>")
             code, out = run(["changed", "--dir", path, "--json"])
             self.assertEqual(set(json.loads(out)["changed"]), {"read-code", "compare", "your-call"})
+
+    def test_the_example_line_of_the_package_is_accepted_by_review_answer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = fixture_copy(tmp)
+            code, out = run(["package", "--dir", path])
+            self.assertEqual(code, 0, out)
+            with open(os.path.join(path, "check", "review-package", "package.md"), encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("JSON lines", text)
+            self.assertNotIn("what is wrong | the fix", text)
+            examples = [line for line in text.splitlines() if line.startswith('{"step"')]
+            self.assertEqual(len(examples), 1)
+            self.assertEqual(set(json.loads(examples[0])), {"step", "path", "item", "problem", "fix", "severity"})
+            source = os.path.join(tmp, "answer.jsonl")
+            with open(source, "w", encoding="utf-8") as f:
+                f.write(examples[0] + "\n")
+            code, out = run(["review-answer", "--dir", path, "--input", source])
+            self.assertEqual(code, 0, out)
+            self.assertIn("0 required, 1 important, 0 nice", out)
 
     def test_state_command_writes_every_point(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -911,6 +1112,15 @@ class SpeedTest(unittest.TestCase):
         start = time.time()
         demo.run_static(FIXTURE)
         self.assertLess(time.time() - start, 5)
+
+
+STARTED = time.time()
+
+
+def tearDownModule():
+    elapsed = time.time() - STARTED
+    if elapsed > 30:
+        raise AssertionError(f"the whole suite took {elapsed:.1f}s, the limit is 30s")
 
 
 if __name__ == "__main__":
