@@ -6,6 +6,8 @@ import sys
 import tempfile
 import traceback
 
+import review_memory
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "review_memory.py")
 GUARD = os.path.join(HERE, "task_guard.py")
@@ -562,12 +564,21 @@ def test_close_builds_the_page_and_the_record(box):
     page = open(os.path.join(box.folder, "review.html"), encoding="utf-8").read()
     record = open(os.path.join(box.folder, "review.md"), encoding="utf-8").read()
     assert 'lang="en"' in page and "Fix retries in the sync job" in page and "{{" not in page
-    assert 'class="verdict test"' in page and "Can go up after the tests" in page
+    assert 'class="card verdict test"' in page and "Can go up after the tests" in page
     assert "&lt;script&gt;" in page and "<script>x" not in page and "&lt;b&gt;leaves&lt;/b&gt;" in page
-    title = page.split("<h3>The &quot;token&quot; can leave")[1].split("</summary>")[0]
+    title = page.split('<article class="card finding">')[1].split("<dl>")[0]
+    assert "<h3>1. The &quot;token&quot; can leave through the log</h3>" in title, title
+    assert '<span class="tag test">Test before merging</span>' in title, title
     assert title.count('class="chip') == 1 and "chip deduced" in title, title
     assert "wrapper.py:94" in page and "error logs" in page and "30 days" in page
-    assert "Unclear name" in page and "docs/readme.md is old" in page
+    assert '<article class="card"><h3>2. Unclear name</h3><div>rename at sync.py:3</div></article>' in page, "one card per suggestion"
+    assert '<article class="card"><h3>Docs are old</h3><div>docs/readme.md is old</div></article>' in page
+    order = [page.index(mark) for mark in (
+        'class="card verdict', "In a few words</h2>", "What needs action before merging</h2>", 'class="answers"',
+        "Suggestions, the author decides</h2>", "Outside this PR</h2>", "Details</h2>", "<summary>Checked and fine (",
+        "<summary>Proof we ask the author for (1)", "<summary>Author&#x27;s decisions (2)", "<summary>The path of the change", "<footer>")]
+    assert order == sorted(order), order
+    assert "<details open" not in page and '<a href="https://github.com/acme/shop/pull/7">Open the pull request</a>' in page
     assert "we have no run of the revert" in page and "Not looked at" in page and "nightly job" in page
     assert page.count("Reversible: revert the PR.") == 1, "an unchecked claim appears once"
     assert "Reproduced on an imitation" in page and "a local script that mimics the runtime" in page
@@ -599,6 +610,8 @@ def test_pt_br_page():
         record = open(os.path.join(box.folder, "revisao.md"), encoding="utf-8").read()
         assert 'lang="pt-BR"' in page and "Pode subir depois dos testes" in page and "Testar antes de subir" in page, page[:300]
         assert "Fix before merging" not in page and "Test before merging" not in page and "Not looked at" not in page
+        for words in ("O que precisa de ação antes de subir", "Detalhes", "Abrir o pull request", "Conferido e certo (", "Fora deste PR"):
+            assert words in page, words
         assert "verdict: after-tests" in record and "# Pontos" in record and "# Não olhamos" in record, record
 
 
@@ -609,7 +622,29 @@ def test_a_page_with_no_points_says_can_go_up(box):
     out = box.ok("close")
     assert "verdict: can-go-up" in out
     page = open(os.path.join(box.folder, "review.html"), encoding="utf-8").read()
-    assert 'class="verdict ok"' in page and "Fix before merging" not in page and "Checked and fine" in page
+    assert 'class="card verdict ok"' in page and "Fix before merging" not in page and "Checked and fine" in page
+    assert "What needs action" not in page and 'class="answers"' not in page and "Nothing was left out." in page
+
+
+def test_a_markdown_table_becomes_a_table():
+    body = "\n".join(["Results:", "| Input | Result |", "|---|:---:|", "| `a\\|b` | **422** <b>x</b> |", "| | kept |", "", "After."])
+    items = [item["text"] for item in review_memory.split_items(body)]
+    assert len(items) == 2 and "\n" not in items[0], "the record keeps the table in one line"
+    for text in (items[0], body):
+        page = review_memory.md(text)
+        assert page.startswith("Results:") and "<thead><tr><th>Input</th><th>Result</th></tr></thead>" in page, page
+        assert "<tr><td><code>a|b</code></td><td><strong>422</strong> &lt;b&gt;x&lt;/b&gt;</td></tr>" in page, page
+        assert "<tr><td></td><td>kept</td></tr>" in page and "---" not in page, page
+    assert review_memory.md(body).endswith("</table></div>\n\nAfter.")
+    two = review_memory.md("| A | |---| | 1 | then | B | C | |---|---| | 2 | 3 | see `x|y`")
+    assert two.count("<table>") == 2 and "then" in two and two.endswith("see <code>x|y</code>"), two
+
+
+def test_a_table_that_does_not_add_up_stays_as_text():
+    for text in ("| a | b | |---|---| | 1 | | 2 | 3 |", "| a | b | |---|---| | 1 | 2 | 3 |", "| a | |---|---| | 1 | 2 |",
+                 "the rule is `|---|---|`", "a | b", "```\n| a |\n|---|\n| 1 |\n```"):
+        page = review_memory.md(text)
+        assert "<table" not in page and page.count("|") == text.count("|"), page
 
 
 @sandbox
@@ -1162,7 +1197,7 @@ def test_the_page_renders_markdown_and_shows_what_the_data_says(box):
     assert "<strong>502</strong>" in page and "<code>worker.py:30</code>" in page, "markdown is rendered"
     assert "<pre><code>" in page and "line one &lt;b&gt;" in page and "```" not in page
     assert "the alert fired 32 times, not about 20" in page and "the count moved because the window moved" in page
-    decisions = page.split("Author&#x27;s decisions")[1].split("</section>")[0]
+    decisions = page.split("Author&#x27;s decisions")[1].split("</details>")[0]
     assert decisions.count("Matches the code") == 1, "only the decision where the code does nothing extra"
     assert "also no retry for 502" in page and "No retry for timeouts" in decisions
     suggestion = page.split("Suggestions, the author decides")[1].split("</section>")[0]
@@ -1397,7 +1432,7 @@ def test_a_drop_without_strong_proof_keeps_the_point_in_test(box):
     assert box.group_of(p).startswith(f"point {p} [test]"), box.group_of(p)
     assert "verdict: after-tests" in box.ok("show")
     box.ok("close")
-    weak = page_of(box).split("<h4>Weak point</h4>")[1].split("</div>")[0]
+    weak = page_of(box).split("<dt>Weak point</dt>")[1].split("</dd>")[0]
     assert "Drop attempted" in weak and "no other line carries headers" in weak, weak
     assert "the 192 lines without the key" in page_of(box)
 
@@ -1422,7 +1457,7 @@ def test_a_refuted_drop_with_code_leaves_the_verdict_and_shows_its_proof(box):
     box.rec_refused("points", {"point": p, "drop": {"reason": "duplicate", "point": p}}, "itself")
     box.rec_refused("points", {"point": p, "drop": {"reason": "no-concrete-case"}}, "tried")
     box.ok("close")
-    dropped = page_of(box).split("<h2>Dropped</h2>")[1].split("</section>")[0]
+    dropped = page_of(box).split("<summary>Dropped (1)</summary>")[1].split("</details>")[0]
     assert "Token leaks" in dropped and "Refuted" in dropped and "validate.py:12" in dropped, dropped
     record = record_of(box)
     assert "# Dropped" in record and "Token leaks" in record.split("# Dropped")[1], record
@@ -1963,14 +1998,18 @@ def test_the_page_opens_in_plain_words(box):
               links=[code], **five(ask="Open one log line and look for the header"))
     box.ok("close")
     page = open(os.path.join(box.folder, "review.html"), encoding="utf-8").read()
-    assert page.index('class="verdict') < page.index('class="short"') < page.index("<h2>Before the diff"), \
+    assert page.index('class="card verdict') < page.index('class="short"') < page.index("<summary>Before the diff"), \
         "the plain summary comes right after the verdict"
-    assert "In a few words" in page and "Orders &lt;b&gt;stop&lt;/b&gt; failing on one timeout." in page
-    assert "It can go up once the retry is tested." in page
-    card = page.split('<div class="finding">')[1]
+    verdict = page.split('class="card verdict')[1].split("</header>")[0]
+    opening = page.split('class="short"')[1].split("</section>")[0]
+    assert "It can go up once the retry is tested." in verdict, verdict
+    assert "In a few words" in opening and "Orders &lt;b&gt;stop&lt;/b&gt; failing on one timeout." in opening, opening
+    assert "The alert fires daily." in opening and "A timeout fails the batch." in page.split("<summary>Before the diff")[1]
+    card = page.split('<article class="card finding">')[1].split("</article>")[0]
     shown, proof = card.split('<details class="proof">', 1)
-    assert "Open one log line and look for the header" in shown and "What we ask" in shown, shown
-    assert "wrapper.py:94" not in shown and "wrapper.py:94" in proof and "Weak point" in proof, proof
+    labels = [shown.index(label) for label in ("What happens", "If nothing is done", "Weak point", "What we ask")]
+    assert labels == sorted(labels) and "Open one log line and look for the header" in shown, shown
+    assert "wrapper.py:94" not in shown and "wrapper.py:94" in proof, proof
     record = open(os.path.join(box.folder, "review.md"), encoding="utf-8").read()
     assert "Orders <b>stop</b> failing on one timeout." in record, record
 

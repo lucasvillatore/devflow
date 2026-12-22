@@ -178,7 +178,7 @@ WORDS = {
                    "request. Silence closes nothing.",
         "unused": "Facts recorded that no conclusion cites: {facts}",
         "short": "In a few words", "short_labels": {"pr": "What the PR does", "verdict": "The verdict"},
-        "see_proof": "See the proof",
+        "see_proof": "See the proof", "action": "What needs action before merging", "details": "Details", "open_pr": "Open the pull request",
     },
     "pt-BR": {
         "files": ("revisao.html", "revisao.md"), "page_title": "Revisão de impacto", "no_issue": "sem Issue",
@@ -218,7 +218,7 @@ WORDS = {
                    "no pull request. Silêncio não fecha nada.",
         "unused": "Fatos gravados que nenhuma conclusão cita: {facts}",
         "short": "Em poucas palavras", "short_labels": {"pr": "O que o PR faz", "verdict": "O veredito"},
-        "see_proof": "Ver a prova",
+        "see_proof": "Ver a prova", "action": "O que precisa de ação antes de subir", "details": "Detalhes", "open_pr": "Abrir o pull request",
     },
 }
 CHIP = {"seen": "seen", "code": "code", "deduced": "deduced", "unverified": "unchecked"}
@@ -1712,22 +1712,58 @@ def esc(text):
     return html.escape(str(text), quote=True)
 
 
+TABLE_RULE = re.compile(r"\|(?:(?:\s*:?-{2,}:?\s*|:?-:?)\|)+")
+PIPE = re.compile(r"(?<!\\)\|")
+
+
+def table_parts(text):
+    rule = TABLE_RULE.search(text)
+    if not rule:
+        return [text]
+    columns = rule.group().count("|") - 1
+    before = PIPE.split(text[:rule.start()])
+    if len(before) < columns + 2 or before[-1].strip():
+        return [text]
+    rows, rest = [before[-columns - 1:-1]], text[rule.end():]
+    while rest.lstrip().startswith("|"):
+        cells = PIPE.split(rest.lstrip()[1:], maxsplit=columns)
+        if len(cells) <= columns:
+            return [text]
+        rows.append(cells[:columns])
+        rest = cells[columns]
+    after = table_parts(rest)
+    if PIPE.search(re.sub(r"`[^`\n]*`", "", after[0])):
+        return [text]
+    return ["|".join(before[:-columns - 1]), rows] + after
+
+
+def inline(text):
+    text = re.sub(r"`([^`\n]+)`", r"<code>\1</code>", esc(text))
+    return re.sub(r"\*\*([^*\n]+)\*\*", r"<strong>\1</strong>", text)
+
+
+def table_html(rows):
+    head, *body = [[inline(cell.strip().replace("\\|", "|")) for cell in row] for row in rows]
+    return ('<div class="wrap"><table><thead><tr>' + "".join(f"<th>{cell}</th>" for cell in head) + "</tr></thead><tbody>"
+            + "".join("<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>" for row in body) + "</tbody></table></div>")
+
+
 def md(text):
-    escaped = esc(text if text is not None else "")
-    escaped = re.sub(r"```[^\n]*\n(.*?)\n?```", lambda m: f"<pre><code>{m.group(1)}</code></pre>", escaped, flags=re.S)
-    pieces = re.split(r"(<pre><code>.*?</code></pre>)", escaped, flags=re.S)
-    for index in range(0, len(pieces), 2):
-        piece = re.sub(r"`([^`\n]+)`", r"<code>\1</code>", pieces[index])
-        pieces[index] = re.sub(r"\*\*([^*\n]+)\*\*", r"<strong>\1</strong>", piece)
-    return "".join(pieces)
+    out = []
+    for index, piece in enumerate(re.split(r"```[^\n]*\n(.*?)\n?```", str(text if text is not None else ""), flags=re.S)):
+        if index % 2:
+            out.append(f"<pre><code>{esc(piece)}</code></pre>")
+        else:
+            out += [inline(p) if isinstance(p, str) else table_html(p) for p in table_parts(piece)]
+    return "".join(out)
 
 
 def chip(words, origin):
     return f'<span class="chip {CHIP[origin]}">{esc(words["origins"][origin])}</span>'
 
 
-def part(heading, inner, extra=""):
-    return f'<div class="part{extra}"><h4>{esc(heading)}</h4>{inner}</div>'
+def part(heading, inner):
+    return f'<div class="part"><h4>{esc(heading)}</h4>{inner}</div>'
 
 
 def fact_html(fact, words, muted=""):
@@ -1763,8 +1799,8 @@ def drop_proof(state, point, words):
         return "<ul>" + "".join(fact_html(find(state["facts"], n, "fact"), words) for n in drop["facts"]) + "</ul>"
     if drop["reason"] == "duplicate":
         target = next((p for p in state["points"] if p["id"] == drop["point"]), None)
-        return f"<p>{esc(target['title'] if target else drop['point'])}</p>"
-    return f"<p>{esc(words['tried'])}: {md(drop['tried'])}</p>"
+        return f"<div>{esc(target['title'] if target else drop['point'])}</div>"
+    return f"<div>{esc(words['tried'])}: {md(drop['tried'])}</div>"
 
 
 def point_html(state, point, number, words):
@@ -1775,40 +1811,41 @@ def point_html(state, point, number, words):
         fact = find(state["facts"], link["fact"], "fact")
         muted = f" ({esc(words['not_decisive'])})" if not link["depends"] else ""
         links.append(fact_html(fact, words, muted))
-    shown = [part(words["what"], f"<p>{md(point['case'])}</p>"), part(words["ifnot"], f"<p>{md(point['if_nothing'])}</p>")]
-    exits = point["exits"]
-    ask = f"<p>{md(point['ask'])}</p>"
+    exits, kind = point["exits"], group(state, point)
+    ask = f"<div><b>{esc(words['ask'])}:</b> {md(point['ask'])}</div>"
     if exits:
-        ask += f"<ul><li>{esc(words['exit_code'])}: {esc(exits.get('code', ''))}</li><li>{esc(words['exit_statement'])}: {esc(exits.get('statement', ''))}</li></ul>"
-    shown.append(part(words["ask"], ask, " suggest"))
-    proof = []
+        ask += "<ul>" + "".join(f"<li>{esc(words['exit_' + key])}: {md(exits.get(key))}</li>" for key in EXIT_FIELDS) + "</ul>"
+    weak, proof = md(point["weak_point"]), []
     if claim:
-        proof.append(part(words["states"], f"<p>{md(claim['text'])}</p>"))
+        proof.append(part(words["states"], f"<div>{md(claim['text'])}</div>"))
     if point["two_readings"]:
         proof.append(part(words["readings"], "<ul>" + "".join(f"<li>{esc(r)}</li>" for r in point["readings"]) + "</ul>"))
     proof.append(part(words["comes"], "<ul>" + "".join(links) + "</ul>"))
-    weak = f"<p>{md(point['weak_point'])}</p>"
     if isinstance(point["drop"], dict):
         reason = words["drop_reasons"][point["drop"]["reason"]]
-        weak += f"<p>{esc(words['drop_attempt'].format(reason=reason))}</p>{drop_proof(state, point, words)}"
-    proof.append(part(words["weak"], weak))
-    return ('<div class="finding"><div class="head">'
-            f'<span class="num">{number}</span><span class="sum"><h3>{esc(point["title"])}</h3>'
-            f'<span class="origin">{chip(words, origin)}</span></span></div>'
-            f'<div class="body">{"".join(shown)}</div>'
-            f'<details class="proof"><summary>{esc(words["see_proof"])}</summary><div class="body">{"".join(proof)}</div></details></div>')
+        weak += f'<div class="soft">{esc(words["drop_attempt"].format(reason=reason))}{drop_proof(state, point, words)}</div>'
+    shown = "".join(f"<dt>{esc(label)}</dt><dd>{text}</dd>" for label, text in (
+        (words["what"], md(point["case"])), (words["ifnot"], md(point["if_nothing"])), (words["weak"], weak)))
+    return (f'<article class="card finding"><div class="tags"><span class="tag {kind}">{esc(words[kind])}</span>{chip(words, origin)}</div>'
+            f'<h3>{number}. {esc(point["title"])}</h3><dl>{shown}</dl><div class="ask">{ask}</div>'
+            f'<details class="proof"><summary>{esc(words["see_proof"])}</summary>{"".join(proof)}</details></article>')
 
 
 def section(title, inner):
     return f"<section><h2>{esc(title)}</h2>{inner}</section>"
 
 
-def titled(point, state=None, words=None):
-    line = esc(point["title"]) + (f": {md(point['note'])}" if point["note"] else "")
-    source = next((i for i in state["items"] if i["id"] == point["from_item"]), None) if state and point["from_item"] else None
-    if source:
-        line += f" ({esc(words['from_decision'])}: {esc(source['text'])})"
-    return line
+def fold(title, inner, count=0):
+    counted = f"{title} ({count})" if count else title
+    return f'<details class="fold"><summary>{esc(counted)}</summary><div>{inner}</div></details>'
+
+
+def note_card(state, point, words, number=None):
+    title = f"{number}. {point['title']}" if number else point["title"]
+    source = next((i for i in state["items"] if i["id"] == point["from_item"]), None) if point["from_item"] else None
+    return (f'<article class="card"><h3>{esc(title)}</h3>'
+            + (f"<div>{md(point['note'])}</div>" if point["note"] else "")
+            + (f'<div class="soft">{esc(words["from_decision"])}: {md(source["text"])}</div>' if source else "") + "</article>")
 
 
 def plain(lines):
@@ -1830,28 +1867,28 @@ def build_page(state, result, words, language):
     summary = words["summary"].format(fix=len(groups.get("fix", [])), test=len(groups.get("test", []))) \
         + (words["skipped"].format(count=total) if total else "")
     issue = state["issue"]["key"] if state["issue"] and state["issue"].get("key") else words["no_issue"]
-    out = [f'<header><div class="eyebrow">{esc(pr["repository"])} · {esc(issue)} · {esc(state["opened"])}</div><h1>{esc(title)}</h1>'
-           f'<p class="lead">{esc(words["lead"].format(commit=(pr["commit"] or "")[:7], base=pr["base"] or ""))}</p></header>',
-           f'<div class="verdict {words["verdict_class"][result]}"><span class="verdict-pill">{esc(words["verdicts"][result])}</span><p>{esc(summary)}</p></div>']
-    if state.get("plain"):
-        labels = words["short_labels"]
-        out.append(f'<section class="short"><h2>{esc(words["short"])}</h2>'
-                   + plain(f"<strong>{esc(labels[k])}</strong>: {md(state['plain'][k])}" for k in PLAIN_FIELDS) + "</section>")
-    if state.get("before") and any(state["before"].values()):
-        labels = words["before_labels"]
-        out.append(section(words["before"], plain(f"<strong>{esc(labels[k])}</strong>: {md(v)}" for k, v in state["before"].items() if v)))
-    number = 0
-    for key in ("fix", "test"):
-        if groups.get(key):
-            cards = []
-            for point in groups[key]:
-                number += 1
-                cards.append(point_html(state, point, number, words))
-            out.append(section(words[key], "".join(cards)))
-    if number:
-        out.append(f'<p class="answers">{esc(words["answers"])}</p>')
+    said, before = state.get("plain") or {}, state.get("before") or {}
+    link = f' · <a href="{esc(pr["url"])}">{esc(words["open_pr"])}</a>' if re.match(r"https?://", pr.get("url") or "") else ""
+    out = [f'<header><p class="soft small">{esc(pr["repository"])} · {esc(issue)} · {esc(state["opened"])}</p><h1>{esc(title)}</h1>'
+           f'<p class="soft small">{esc(words["lead"].format(commit=(pr["commit"] or "")[:7], base=pr["base"] or ""))}{link}</p>'
+           f'<div class="card verdict {words["verdict_class"][result]}"><strong>{esc(words["verdicts"][result])}</strong>'
+           + (f"<div>{md(said['verdict'])}</div>" if said.get("verdict") else "")
+           + f'<p class="small">{esc(summary)}</p></div></header>']
+    opening = [(label, text) for label, text in ((words["before_labels"]["problem"], before.get("problem")),
+                                                 (words["short_labels"]["pr"], said.get("pr"))) if text]
+    if opening:
+        out.append(f'<section class="short"><h2>{esc(words["short"])}</h2><dl>'
+                   + "".join(f"<dt>{esc(label)}</dt><dd>{md(text)}</dd>" for label, text in opening) + "</dl></section>")
+    acting = groups.get("fix", []) + groups.get("test", [])
+    if acting:
+        out.append(section(words["action"], "".join(point_html(state, p, n, words) for n, p in enumerate(acting, 1))
+                           + f'<p class="answers">{esc(words["answers"])}</p>'))
     if groups.get("suggestion"):
-        out.append(section(words["suggestion"], plain(titled(p, state, words) for p in groups["suggestion"])))
+        out.append(section(words["suggestion"], "".join(
+            note_card(state, p, words, n) for n, p in enumerate(groups["suggestion"], len(acting) + 1))))
+    for key in ("already", "outside"):
+        if groups.get(key):
+            out.append(section(words[key], "".join(note_card(state, p, words) for p in groups[key])))
     decisions = []
     for item in state["items"]:
         if item["kind"] == "decision":
@@ -1861,23 +1898,28 @@ def build_page(state, result, words, language):
             if not item["only_in_author_list"] and not extra:
                 line += f"<br>{esc(words['matches'])}"
             decisions.append(line)
-    if decisions:
-        out.append(section(words["decisions"], plain(decisions)))
-    diverging = [i for i in state["items"] if i["kind"] == "claim" and i["result"] == "diverges" and i["no_point_reason"]]
-    if diverging:
-        out.append(section(words["diverges_title"], plain(
-            f"{md(i['text'])}<br>{md(i['evidence'])}<br>{esc(words['diverges_reason'])}: {md(i['no_point_reason'])}" for i in diverging)))
     checked = []
     for entry in checked_entries(state):
         if "kind" in entry:
             checked.append((entry["text"], entry["evidence"]))
         else:
             checked.append((question_text(entry, language), entry["answer"]))
-    out.append(section(words["checked"], '<div class="checked">' + "".join(
-        f'<div><span class="claim">{md(c)}</span><span class="result">{md(r)}</span></div>' for c, r in checked) + "</div>"))
+    folds = [fold(words["checked"], '<div class="checked">' + "".join(
+        f'<div><div class="claim">{md(c)}</div><div class="soft">{md(r)}</div></div>' for c, r in checked) + "</div>", len(checked))]
+    diverging = [i for i in state["items"] if i["kind"] == "claim" and i["result"] == "diverges" and i["no_point_reason"]]
+    if diverging:
+        folds.append(fold(words["diverges_title"], plain(
+            f"{md(i['text'])}<br>{md(i['evidence'])}<br>{esc(words['diverges_reason'])}: {md(i['no_point_reason'])}" for i in diverging),
+            len(diverging)))
     unverifiable = [i for i in state["items"] if i["result"] == "unverifiable"]
     if unverifiable:
-        out.append(section(words["proof"], plain(f"{md(i['text'])}<br>{esc(words['unverifiable'])}: {md(i['evidence'])}" for i in unverifiable)))
+        folds.append(fold(words["proof"], plain(
+            f"{md(i['text'])}<br>{esc(words['unverifiable'])}: {md(i['evidence'])}" for i in unverifiable), len(unverifiable)))
+    if decisions:
+        folds.append(fold(words["decisions"], plain(decisions), len(decisions)))
+    rest = [(key, value) for key, value in before.items() if value and key != "problem"]
+    if rest:
+        folds.append(fold(words["before"], plain(f"<strong>{esc(words['before_labels'][k])}</strong>: {md(v)}" for k, v in rest)))
     if state["path"] and (state["path"]["steps"] or state["path"]["consumers"]):
         steps = "".join(
             f'<li class="{s["mark"] if s["mark"] != "none" else ""}"><span class="step-name">{esc(s["name"])}'
@@ -1888,24 +1930,21 @@ def build_page(state, result, words, language):
             inner += f'<h3>{esc(words["consumers"])}</h3>' + plain(
                 f"{esc(c['who'])}: {esc(c['what'])} ({esc(words['mentioned'] if c['mentioned'] else words['not_mentioned'])})"
                 for c in state["path"]["consumers"])
-        out.append(section(words["path"], inner))
-    if groups.get("already"):
-        out.append(section(words["already"], plain(titled(p, state, words) for p in groups["already"])))
-    if groups.get("outside"):
-        out.append(section(words["outside"], plain(titled(p, state, words) for p in groups["outside"])))
-    left = [f"{esc(question_text(q, language))}<br>{esc(words['tried'])}: {esc(q['tried'])}<br>{esc(words['blocked'])}: {esc(q['blocked_by'])}"
+        folds.append(fold(words["path"], inner))
+    left =[f"{esc(question_text(q, language))}<br>{esc(words['tried'])}: {esc(q['tried'])}<br>{esc(words['blocked'])}: {esc(q['blocked_by'])}"
             for q in state["questions"] if q["status"] == "not-looked"]
     left += [f"{esc(question_text(q, language))}<br>{md(n)}" for q in state["questions"] for n in q.get("not_checked") or []]
     if left or not unverifiable:
-        out.append(section(words["notlooked"], plain(left or [esc(words["nothing_left"])])))
+        folds.append(fold(words["notlooked"], plain(left or [esc(words["nothing_left"])]), len(left)))
     if groups.get("dropped"):
-        out.append(section(words["dropped"], plain(
+        folds.append(fold(words["dropped"], plain(
             f"<strong>{esc(p['title'])}</strong>: {esc(words['drop_reasons'][p['drop']['reason']])}{drop_proof(state, p, words)}"
-            for p in groups["dropped"])))
+            for p in groups["dropped"]), len(groups["dropped"])))
+    out.append(section(words["details"], "".join(folds)))
     unused = unused_facts(state)
     if unused:
         listed_facts = "; ".join(f"{md(f['text'])} ({md(f['evidence'])})" for f in unused)
-        out.append(f'<p class="unused">{esc(words["unused"]).replace("{facts}", listed_facts)}</p>')
+        out.append(f'<div class="unused">{esc(words["unused"]).replace("{facts}", listed_facts)}</div>')
     out.append(f'<footer>{esc(words["footer"])}</footer>')
     return head + "\n" + "\n".join(out) + "\n</main>\n</body>\n</html>\n"
 
