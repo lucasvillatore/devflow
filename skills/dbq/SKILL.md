@@ -1,6 +1,6 @@
 ---
 name: dbq
-description: Query databases (MongoDB, MySQL, Redis) read-only through `dbq`, which reads the connection from the `pass` store and never prints it. Use whenever the user asks to look at, query, count or investigate data in a database.
+description: Query databases (MongoDB, MySQL, Redis) read-only through `dbq`, which reads the connection from the `pass` store and never prints it. Use whenever the user asks to look at, query, count or investigate data in a database, to configure or add a database, or to test a connection.
 ---
 
 # Databases through dbq
@@ -17,6 +17,26 @@ dbq shop stg main --eval 'JSON.stringify(db.orders.find({}, {status:1}).limit(5)
 dbq shop stg main -e 'SELECT id, status FROM orders ORDER BY id DESC LIMIT 5'   # MySQL
 dbq shop stg cache --scan --pattern 'session:*' | head -20                      # Redis
 ```
+
+## Configure a database
+
+When the user asks to configure or add a database, ask which type it is (MySQL, MongoDB or Redis) if they did not say. Then answer with **only** the command, the URI format of that type and the encoding line; do not explore the repository, write a script or explain further. Fill in the project, environment and name the user gave; leave the rest as placeholders. The user runs the command in their own terminal and pastes the URI there: never ask for the password in the chat.
+
+```
+pass insert <project>/<env>/db/<name>
+```
+
+| Type | URI |
+| :-- | :-- |
+| MySQL | `mysql://<user>:<password>@<host>:3306/<database>` |
+| MongoDB | `mongodb://<user>:<password>@<host>:27017/<database>?authSource=admin` (Atlas: `mongodb+srv://<user>:<password>@<host>/<database>`) |
+| Redis | `redis://<user>:<password>@<host>:6379/0` (no user: `redis://:<password>@<host>:6379/0`; TLS: `rediss://`) |
+
+Encoding line: special characters in the password must be percent-encoded (`@` is `%40`, `/` is `%2F`, `#` is `%23`, `%` is `%25`).
+
+## Test a connection
+
+Run `dbq --test <project> <env> <name>` and tell the user whether it worked, with the reason it gives when it did not. Nothing else: no commands of your own, no investigation unless the user asks. It prints one line, `OK` (exit 0) or `FAILED: <reason>` (exit 1), and gives up on a server that does not answer in 10 seconds.
 
 ## Rules
 

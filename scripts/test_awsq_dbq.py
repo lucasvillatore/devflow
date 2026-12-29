@@ -47,8 +47,13 @@ with tempfile.TemporaryDirectory() as home:
     script(fakes, "pass", 'case "$FAKE_PASS" in\n'
                           '  missing) echo "Error: $2 is not in the password store." >&2; exit 1 ;;\n'
                           '  gpg) echo "gpg: decryption failed: No secret key" >&2; exit 2 ;;\n'
+                          '  hang) sleep 20 ;;\n'
+                          '  uri) printf "%s\\nnotes\\n" "$FAKE_URI" ;;\n'
                           '  *) printf "redis://h:6379\\nnotes\\n" ;;\nesac\n')
-    script(fakes, "redis-cli", 'echo "redis-cli $*"\n')
+    script(fakes, "redis-cli", 'echo "${FAKE_SAYS:-redis-cli $*}"\n')
+    for client in ("mysql", "mongosh"):
+        script(fakes, client, 'if [[ -n "${FAKE_HANG:-}" ]]; then sleep 20; fi\n'
+                              'echo "$* ${MYSQL_PWD:-}"; echo "${FAKE_SAYS:-}" >&2; exit "${FAKE_EXIT:-0}"\n')
     base = {**os.environ, "HOME": home, "USERPROFILE": home, "PATH": fakes + os.pathsep + os.environ["PATH"], "AWSQ_LOGIN_WAIT": "2",
             "XDG_CACHE_HOME": os.path.join(home, ".cache")}
     run = lambda tool, *args, **env: subprocess.run([*SHELL, os.path.join(SCRIPTS, tool + ".sh"), *args], capture_output=True, text=True,
@@ -95,4 +100,51 @@ with tempfile.TemporaryDirectory() as home:
     r = run("dbq", "shop", "stg", "cache", FAKE_PASS="gpg")
     assert r.returncode == 1 and "could not read" in r.stderr and "decryption failed" in r.stderr and "not in the pass store" not in r.stderr, r.stderr
 
-print("ok: awsq maps profiles, exits 75 only on an expired session (not on network, config or missing-aws errors), passes aws errors through, reports a failed login; dbq tells a missing entry from a GPG failure")
+    uri_of = lambda scheme, rest, word="s3cr%40t": f"{scheme}://{'bob'}:{word}@{rest}"
+    uris = {"mysql": uri_of("mysql", "db.host:3306/shop"), "mongo": uri_of("mongodb", "db.host/shop"), "redis": uri_of("redis", "db.host:6379")}
+    r = run("dbq", "shop", "stg", "main", "-e", "SELECT 2", FAKE_PASS="uri", FAKE_URI=uris["mysql"])
+    assert r.returncode == 0 and r.stdout.strip() == "-h db.host -P 3306 -u bob shop -e SELECT 2 s3cr@t", (r.stdout, r.stderr)
+
+    def check(uri, expected, code=1, **env):
+        r = run("dbq", "--test", "shop", "stg", "main",
+                **{"FAKE_PASS": "uri", "FAKE_URI": uris.get(uri, uri), "DBQ_TEST_TIMEOUT": "2", **env})
+        said = r.stdout + r.stderr
+        assert r.returncode == code and expected in r.stdout and said.count("\n") == 1, (uri, env, r.returncode, r.stdout, r.stderr)
+        assert not any(secret in said for secret in ("bob", "s3cr", "db.host")), said
+
+    check("mysql", "OK", 0)
+    check("mongo", "OK", 0)
+    check("redis", "OK", 0, FAKE_SAYS="PONG")
+    for kind, says, expected in (
+            ("mysql", "ERROR 2003 (HY000): Can't connect to MySQL server on 'db.host:3306' (110)", "timeout"),
+            ("mysql", "ERROR 2003 (HY000): Can't connect to MySQL server on 'db.host:3306' (111)", "connection refused"),
+            ("mysql", "ERROR 2003 (HY000): Can't connect to MySQL server on 'db.host:3306' (113)", "no route"),
+            ("mysql", "ERROR 2005 (HY000): Unknown MySQL server host 'db.host' (-2)", "DNS"),
+            ("mysql", "ERROR 1045 (28000): Access denied for user 'bob'@'x' (using password: YES)", "user or password refused"),
+            ("mysql", "ERROR 1049 (42000): Unknown database 'shop'", "does not exist"),
+            ("mysql", "ERROR 1040 (HY000): Too many connections for bob", "(ERROR 1040)"),
+            ("mongo", "MongoServerError: Authentication failed.", "user or password refused"),
+            ("mongo", "MongoNetworkError: getaddrinfo ENOTFOUND db.host", "DNS"),
+            ("mongo", "MongoNetworkError: connect ECONNREFUSED db.host:27017", "connection refused"),
+            ("mongo", "MongoParseError: Password contains unescaped characters " + uri_of("mongodb", "db.host", "s3cr@t"), "invalid URI"),
+            ("redis", "Could not connect to Redis at db.host:6379: Name or service not known", "DNS"),
+            ("redis", "AUTH failed: WRONGPASS invalid username-password pair\nPONG", "user or password refused"),
+            ("redis", "NOAUTH Authentication required.", "user or password refused"),
+            ("redis", "Error: something about db.host", "(redis-cli, exit 0)")):
+        check(kind, expected, FAKE_SAYS=says, FAKE_EXIT="1")
+    check("mysql", "timeout", FAKE_HANG="1")
+    check("mongo", "timeout", FAKE_HANG="1")
+    check("mysql", "is not in the pass store", FAKE_PASS="missing")
+    check("mysql", "GPG agent locked", FAKE_PASS="gpg")
+    check("mysql", "GPG agent locked", FAKE_PASS="hang")
+    check(uri_of("postgres", "db.host/x"), "unsupported scheme")
+    check("mysql://db.host", "invalid mysql URI")
+    if os.name != "nt":
+        for tool in ("mktemp", "rm", "sleep"):
+            os.symlink(shutil.which(tool), os.path.join(no_aws, tool))
+        shutil.copy(os.path.join(fakes, "pass"), no_aws)
+        check("mysql", "mysql is not installed", PATH=no_aws)
+    r = run("dbq", "--test", "shop", "stg")
+    assert r.returncode == 2 and "usage: dbq" in r.stderr, r.stderr
+
+print("ok: awsq maps profiles, exits 75 only on an expired session (not on network, config or missing-aws errors), passes aws errors through, reports a failed login; dbq tells a missing entry from a GPG failure; dbq --test answers in one line, with the reason and no secret")
